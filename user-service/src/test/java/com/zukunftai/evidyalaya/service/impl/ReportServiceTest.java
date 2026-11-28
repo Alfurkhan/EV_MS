@@ -285,8 +285,8 @@ class ReportServiceTest {
         try (var workbook = WorkbookFactory.create(new ByteArrayInputStream(excel))) {
             var sheet = workbook.getSheet("Report");
             assertEquals("Assignment Report", sheet.getRow(2).getCell(0).getStringCellValue());
-            assertEquals("Assignment", sheet.getRow(8).getCell(0).getStringCellValue());
-            assertEquals("Result", sheet.getRow(8).getCell(11).getStringCellValue());
+            assertEquals("Assignment", sheet.getRow(10).getCell(0).getStringCellValue());
+            assertEquals("Result", sheet.getRow(10).getCell(11).getStringCellValue());
         }
     }
 
