@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import ContextualReportButton from "../../reports/components/ContextualReportButton";
 import toast from "react-hot-toast";
 import { ClipboardList, Download, Eye, RefreshCw, Search, X } from "lucide-react";
 import {
@@ -134,6 +135,7 @@ export default function AdminAssignmentsPage() {
                         </tr>)}</tbody>
                     </table></div>
                 </div>}
+            <ContextualReportButton report="assignments" />
         </div>
     );
 }
