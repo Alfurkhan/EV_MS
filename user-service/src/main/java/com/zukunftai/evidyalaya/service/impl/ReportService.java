@@ -25,6 +25,7 @@ import org.apache.poi.xssf.usermodel.XSSFFont;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFDrawing;
 import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,9 +58,177 @@ public class ReportService {
     private final TimetableRepository timetableRepository;
     private final AttendanceRepository attendanceRepository;
     private final ClassSessionRepository classSessionRepository;
+    private final AssignmentRepository assignmentRepository;
+    private final AssignmentSubmissionRepository assignmentSubmissionRepository;
+
+    @Value("${app.assignment-time-zone:Asia/Kolkata}")
+    private String assignmentTimeZone;
     private final SchoolSettingsService schoolSettingsService;
     private final UserService userService;
     private final SchoolBrandingStorageService brandingStorageService;
+
+
+    public ReportData getAssignmentReport(Long academicYearId, Long gradeId, Long sectionId,
+                                          Long subjectId, Long facultyId, Long assignmentId,
+                                          java.time.LocalDate dueStartDate, java.time.LocalDate dueEndDate,
+                                          String assignmentStatusFilter, String submissionStatusFilter) {
+        User actor = userService.getPrincipal();
+        boolean isAdmin = hasRole(actor, RoleName.ROLE_ADMIN);
+        boolean isFaculty = hasRole(actor, RoleName.ROLE_FACULTY);
+        if (!isAdmin && !isFaculty) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Assignment reports are available to administrators and faculty.");
+        }
+
+        AcademicYear year = resolveAcademicYear(academicYearId);
+        Grade selectedGrade = gradeId == null ? null : gradeRepository.findById(gradeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Grade not found."));
+        if (selectedGrade != null && !selectedGrade.getAcademicYear().getId().equals(year.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected grade does not belong to the selected academic year.");
+        }
+        Section selectedSection = sectionId == null ? null : sectionRepository.findById(sectionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Section not found."));
+        if (selectedSection != null && !selectedSection.getGrade().getAcademicYear().getId().equals(year.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected section does not belong to the selected academic year.");
+        }
+        if (selectedSection != null && selectedGrade != null
+                && !selectedSection.getGrade().getId().equals(selectedGrade.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected section does not belong to the selected grade.");
+        }
+        if (dueStartDate != null && dueEndDate != null && dueStartDate.isAfter(dueEndDate)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The due-date start must be on or before the end date.");
+        }
+        String assignmentStatus = assignmentStatusFilter == null || assignmentStatusFilter.isBlank()
+                ? "ALL" : assignmentStatusFilter.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("ALL", "DRAFT", "PUBLISHED").contains(assignmentStatus)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid assignment status filter.");
+        }
+        String submissionStatus = submissionStatusFilter == null || submissionStatusFilter.isBlank()
+                ? "ALL" : submissionStatusFilter.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("ALL", "SUBMITTED", "PENDING", "LATE", "ON_TIME", "GRADED", "UNGRADED").contains(submissionStatus)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid submission status filter.");
+        }
+        if (isFaculty && facultyId != null && !facultyId.equals(actor.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Faculty may only view their own assignments.");
+        }
+        if (isAdmin && facultyId != null && !userRepository.existsById(facultyId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Faculty not found.");
+        }
+        if (subjectId != null && !subjectRepository.existsById(subjectId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found.");
+        }
+
+        List<Assignment> assignments = assignmentRepository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(item -> item.getAcademicYear().getId().equals(year.getId()))
+                .filter(item -> selectedGrade == null || item.getGrade().getId().equals(selectedGrade.getId()))
+                .filter(item -> selectedSection == null || item.getSection().getId().equals(selectedSection.getId()))
+                .filter(item -> subjectId == null || item.getSubject().getId().equals(subjectId))
+                .filter(item -> isFaculty ? item.getFaculty().getId().equals(actor.getId())
+                        : facultyId == null || item.getFaculty().getId().equals(facultyId))
+                .filter(item -> assignmentId == null || item.getId().equals(assignmentId))
+                .filter(item -> assignmentStatus.equals("ALL") || item.getStatus().name().equals(assignmentStatus))
+                .filter(item -> dueStartDate == null || !item.getDueAt().toLocalDate().isBefore(dueStartDate))
+                .filter(item -> dueEndDate == null || !item.getDueAt().toLocalDate().isAfter(dueEndDate))
+                .sorted(Comparator.comparing(Assignment::getDueAt).reversed()
+                        .thenComparing(Assignment::getTitle, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+
+        java.time.ZoneId assignmentZone = java.time.ZoneId.of(assignmentTimeZone);
+        List<List<String>> rows = new ArrayList<>();
+        Set<Long> distinctStudents = new HashSet<>();
+        long studentRecords = 0;
+        long submittedCount = 0;
+        long pendingCount = 0;
+        long lateCount = 0;
+        long gradedCount = 0;
+
+        for (Assignment assignment : assignments) {
+            List<StudentEnrollment> enrollments = assignment.getStatus() == AssignmentStatus.PUBLISHED
+                    ? enrollmentRepository.findByAcademicYearAndGradeAndSectionAndActiveTrue(
+                            assignment.getAcademicYear(), assignment.getGrade(), assignment.getSection())
+                    : List.of();
+            Map<Long, AssignmentSubmission> submissions = new HashMap<>();
+            for (AssignmentSubmission submission : assignmentSubmissionRepository.findByAssignmentOrderBySubmittedAtDesc(assignment)) {
+                submissions.put(submission.getStudent().getId(), submission);
+            }
+
+            if (assignment.getStatus() == AssignmentStatus.DRAFT) {
+                if (submissionStatus.equals("ALL")) {
+                    rows.add(List.of(
+                            String.valueOf(assignment.getId()), safe(assignment.getTitle()), "Draft",
+                            assignment.getDueAt().toString(), safe(assignment.getGrade().getName()),
+                            safe(assignment.getSection().getName()), safe(assignment.getSubject().getName()),
+                            safe(assignment.getFaculty().getFullName()), "", "", "Not Published", "", "Not Evaluated", "", "", ""
+                    ));
+                }
+                continue;
+            }
+
+            for (StudentEnrollment enrollment : enrollments) {
+                User student = enrollment.getStudent();
+                AssignmentSubmission submission = submissions.get(student.getId());
+                boolean submitted = submission != null && submission.getSubmittedAt() != null;
+                boolean late = submitted && submission.getSubmittedAt().isAfter(assignment.getDueAt().atZone(assignmentZone).toInstant());
+                boolean graded = submitted && submission.getGradedAt() != null;
+                String rowSubmissionStatus = !submitted ? "Pending" : late ? "Late" : "Submitted";
+                String rowEvaluationStatus = graded ? "Evaluated" : submitted ? "Awaiting Evaluation" : "Not Submitted";
+
+                if (!submissionStatus.equals("ALL")
+                        && !(submissionStatus.equals("SUBMITTED") && submitted)
+                        && !(submissionStatus.equals("PENDING") && !submitted)
+                        && !(submissionStatus.equals("LATE") && late)
+                        && !(submissionStatus.equals("ON_TIME") && submitted && !late)
+                        && !(submissionStatus.equals("GRADED") && graded)
+                        && !(submissionStatus.equals("UNGRADED") && submitted && !graded)) {
+                    continue;
+                }
+
+                studentRecords++;
+                distinctStudents.add(student.getId());
+                if (submitted) submittedCount++; else pendingCount++;
+                if (late) lateCount++;
+                if (graded) gradedCount++;
+
+                String marks = submission == null || submission.getMarks() == null
+                        ? "" : submission.getMarks().stripTrailingZeros().toPlainString();
+                String maxMarks = submission == null || submission.getMaxMarks() == null
+                        ? "" : submission.getMaxMarks().stripTrailingZeros().toPlainString();
+                String percentage = submission == null || submission.getMarks() == null
+                        || submission.getMaxMarks() == null || submission.getMaxMarks().signum() == 0
+                        ? "" : submission.getMarks().multiply(java.math.BigDecimal.valueOf(100))
+                                .divide(submission.getMaxMarks(), 2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + "%";
+
+                rows.add(List.of(
+                        String.valueOf(assignment.getId()), safe(assignment.getTitle()), "Published",
+                        assignment.getDueAt().toString(), safe(assignment.getGrade().getName()),
+                        safe(assignment.getSection().getName()), safe(assignment.getSubject().getName()),
+                        safe(assignment.getFaculty().getFullName()), String.valueOf(student.getId()),
+                        safe(student.getFullName()), rowSubmissionStatus,
+                        submitted ? submission.getSubmittedAt().atZone(assignmentZone).toLocalDateTime().toString() : "",
+                        rowEvaluationStatus, marks, maxMarks, percentage
+                ));
+            }
+        }
+
+        List<ReportData.SummaryMetric> summary = List.of(
+                ReportData.SummaryMetric.builder().label("Assignments").value(String.valueOf(assignments.size())).build(),
+                ReportData.SummaryMetric.builder().label("Students").value(String.valueOf(distinctStudents.size())).build(),
+                ReportData.SummaryMetric.builder().label("Student Records").value(String.valueOf(studentRecords)).build(),
+                ReportData.SummaryMetric.builder().label("Submitted").value(String.valueOf(submittedCount)).build(),
+                ReportData.SummaryMetric.builder().label("Pending").value(String.valueOf(pendingCount)).build(),
+                ReportData.SummaryMetric.builder().label("Late Submissions").value(String.valueOf(lateCount)).build(),
+                ReportData.SummaryMetric.builder().label("Evaluated").value(String.valueOf(gradedCount)).build()
+        );
+        String subtitle = "Due dates: " + (dueStartDate == null ? "Any" : dueStartDate)
+                + " to " + (dueEndDate == null ? "Any" : dueEndDate)
+                + " · Assignment status: " + assignmentStatus
+                + " · Submission status: " + submissionStatus
+                + (isFaculty ? " · Faculty: " + safe(actor.getFullName()) : "");
+        return buildReport("Assignment Report", year.getName(),
+                List.of("Assignment ID", "Assignment", "Assignment Status", "Due Date", "Grade", "Section",
+                        "Subject", "Faculty", "Student ID", "Student", "Submission Status", "Submitted At",
+                        "Evaluation Status", "Marks", "Max Marks", "Percentage"),
+                rows, subtitle, summary, List.of());
+    }
 
     public ReportData getStudentRoster(Long academicYearId, Long gradeId, Long sectionId) {
         AcademicYear year = resolveAcademicYear(academicYearId);
