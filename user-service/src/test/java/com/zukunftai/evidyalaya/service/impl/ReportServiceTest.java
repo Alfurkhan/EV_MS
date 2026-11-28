@@ -4,6 +4,9 @@ import com.zukunftai.evidyalaya.database.Role;
 import com.zukunftai.evidyalaya.database.RoleName;
 import com.zukunftai.evidyalaya.database.User;
 import com.zukunftai.evidyalaya.database.AcademicYear;
+import com.zukunftai.evidyalaya.database.Assignment;
+import com.zukunftai.evidyalaya.database.AssignmentStatus;
+import com.zukunftai.evidyalaya.database.AssignmentSubmission;
 import com.zukunftai.evidyalaya.repository.AttendanceRepository;
 import com.zukunftai.evidyalaya.repository.ClassSessionRepository;
 import com.zukunftai.evidyalaya.repository.*;
@@ -40,6 +43,8 @@ class ReportServiceTest {
     @Mock private TimetableRepository timetableRepository;
     @Mock private AttendanceRepository attendanceRepository;
     @Mock private ClassSessionRepository classSessionRepository;
+    @Mock private AssignmentRepository assignmentRepository;
+    @Mock private AssignmentSubmissionRepository assignmentSubmissionRepository;
     @Mock private SchoolSettingsService schoolSettingsService;
     @Mock private UserService userService;
     @Mock private SchoolBrandingStorageService brandingStorageService;
@@ -211,6 +216,77 @@ class ReportServiceTest {
             assertEquals(24, sheet.getColumnWidth(2) / 256, "Student ID column should be readable.");
             assertEquals(36, sheet.getColumnWidth(4) / 256, "Email column should be wide enough for addresses.");
             assertEquals(18, sheet.getColumnWidth(5) / 256, "Phone column should have consistent sizing.");
+        }
+    }
+
+    @Test
+    void assignmentReportIncludesRoleScopedSubmissionDetailsAndBrandedExports() throws Exception {
+        AcademicYear year = AcademicYear.builder().id(7L).name("2026-2027")
+                .startDate(LocalDate.of(2026, 6, 1)).endDate(LocalDate.of(2027, 3, 31)).active(true).build();
+        var grade = org.mockito.Mockito.mock(com.zukunftai.evidyalaya.database.Grade.class);
+        var section = org.mockito.Mockito.mock(com.zukunftai.evidyalaya.database.Section.class);
+        var subject = org.mockito.Mockito.mock(com.zukunftai.evidyalaya.database.Subject.class);
+        var faculty = org.mockito.Mockito.mock(User.class);
+        var student = org.mockito.Mockito.mock(User.class);
+        var enrollment = org.mockito.Mockito.mock(com.zukunftai.evidyalaya.database.StudentEnrollment.class);
+        var assignment = org.mockito.Mockito.mock(Assignment.class);
+        var submission = org.mockito.Mockito.mock(AssignmentSubmission.class);
+        var dueAt = java.time.LocalDateTime.of(2026, 6, 2, 12, 0);
+
+        when(academicYearRepository.findById(7L)).thenReturn(Optional.of(year));
+        when(assignmentRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(assignment));
+        when(assignment.getId()).thenReturn(41L);
+        when(assignment.getAcademicYear()).thenReturn(year);
+        when(assignment.getGrade()).thenReturn(grade);
+        when(assignment.getSection()).thenReturn(section);
+        when(assignment.getSubject()).thenReturn(subject);
+        when(assignment.getFaculty()).thenReturn(faculty);
+        when(assignment.getTitle()).thenReturn("Fractions Worksheet");
+        when(assignment.getStatus()).thenReturn(AssignmentStatus.PUBLISHED);
+        when(assignment.getDueAt()).thenReturn(dueAt);
+        when(grade.getId()).thenReturn(3L);
+        when(grade.getName()).thenReturn("Grade 8");
+        when(section.getId()).thenReturn(4L);
+        when(section.getName()).thenReturn("B");
+        when(subject.getName()).thenReturn("Mathematics");
+        when(faculty.getFullName()).thenReturn("Assigned Teacher");
+        when(student.getId()).thenReturn(10L);
+        when(student.getFullName()).thenReturn("Sample Student");
+        when(enrollment.getGrade()).thenReturn(grade);
+        when(enrollment.getSection()).thenReturn(section);
+        when(enrollment.getStudent()).thenReturn(student);
+        when(enrollmentRepository.findByAcademicYearAndActiveTrue(year)).thenReturn(List.of(enrollment));
+        when(assignmentSubmissionRepository.findByAssignmentIn(List.of(assignment))).thenReturn(List.of(submission));
+        when(submission.getAssignment()).thenReturn(assignment);
+        when(submission.getStudent()).thenReturn(student);
+        when(submission.getSubmittedAt()).thenReturn(java.time.Instant.parse("2026-06-03T08:00:00Z"));
+        when(submission.getGradedAt()).thenReturn(java.time.Instant.parse("2026-06-04T08:00:00Z"));
+        when(submission.getMarks()).thenReturn(new java.math.BigDecimal("8.00"));
+        when(submission.getMaxMarks()).thenReturn(new java.math.BigDecimal("10.00"));
+
+        var report = reportService.getAssignmentReport(7L, null, null, null, null, null,
+                null, null, "ALL", "ALL");
+
+        assertEquals("Assignment Report", report.getReportTitle());
+        assertEquals("Example School", report.getSchool().getName());
+        assertEquals("#0D9488", report.getSchool().getPrimaryColor());
+        assertEquals(12, report.getColumns().size());
+        assertEquals(1, report.getRows().size());
+        assertEquals("Late", report.getRows().get(0).get(8));
+        assertEquals("Evaluated", report.getRows().get(0).get(10));
+        assertEquals("8 / 10 (80%)", report.getRows().get(0).get(11));
+        assertEquals("1", report.getSummary().stream().filter(metric -> metric.getLabel().equals("Late Submissions")).findFirst().orElseThrow().getValue());
+        assertEquals("1", report.getSummary().stream().filter(metric -> metric.getLabel().equals("Evaluated")).findFirst().orElseThrow().getValue());
+
+        byte[] pdf = reportService.exportCustomReport(report, "pdf");
+        byte[] excel = reportService.exportCustomReport(report, "xlsx");
+        assertEquals("%PDF", new String(pdf, 0, 4));
+        assertEquals("PK", new String(excel, 0, 2));
+        try (var workbook = WorkbookFactory.create(new ByteArrayInputStream(excel))) {
+            var sheet = workbook.getSheet("Report");
+            assertEquals("Assignment Report", sheet.getRow(2).getCell(0).getStringCellValue());
+            assertEquals("Assignment", sheet.getRow(8).getCell(0).getStringCellValue());
+            assertEquals("Result", sheet.getRow(8).getCell(11).getStringCellValue());
         }
     }
 
