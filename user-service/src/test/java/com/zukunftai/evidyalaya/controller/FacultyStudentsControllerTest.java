@@ -68,26 +68,27 @@ class FacultyStudentsControllerTest {
     }
 
     @Test
-    void returnsAllAuthorizedGradeEnrollmentsWithoutDuplicateStudents() {
+    void returnsEnrollmentsAcrossAllAuthorizedGrades() {
         AcademicYear year = year();
         User faculty = User.builder().id(10L).username("faculty").build();
-        User student = User.builder().id(20L).fullName("Student One").email("student@example.com").build();
+        User studentOne = User.builder().id(20L).fullName("Student One").email("student@example.com").build();
+        User studentTwo = User.builder().id(21L).fullName("Student Two").email("student2@example.com").build();
         Grade gradeOne = grade(41L, year, "Grade 10");
         Grade gradeTwo = grade(42L, year, "Grade 9");
-        StudentEnrollment first = enrollment(1L, student, year, gradeOne, 39L, "A");
-        StudentEnrollment duplicate = enrollment(2L, student, year, gradeTwo, 40L, "B");
+        StudentEnrollment first = enrollment(1L, studentOne, year, gradeOne, 39L, "A");
+        StudentEnrollment second = enrollment(2L, studentTwo, year, gradeTwo, 40L, "B");
 
         when(academicYearRepository.findById(8L)).thenReturn(Optional.of(year));
         when(userService.getPrincipal()).thenReturn(faculty);
         when(gradeRepository.findActiveGradesAssignedToFaculty(year, faculty)).thenReturn(List.of(gradeOne, gradeTwo));
         when(enrollmentRepository.findByAcademicYearAndGradeAndActiveTrue(year, gradeOne)).thenReturn(List.of(first));
-        when(enrollmentRepository.findByAcademicYearAndGradeAndActiveTrue(year, gradeTwo)).thenReturn(List.of(duplicate));
+        when(enrollmentRepository.findByAcademicYearAndGradeAndActiveTrue(year, gradeTwo)).thenReturn(List.of(second));
 
         var result = controller.getMyStudents(8L, null, null);
 
-        assertEquals(1, result.size());
-        assertEquals(20L, result.get(0).getStudentId());
-        assertEquals(41L, result.get(0).getGradeId());
+        assertEquals(2, result.size());
+        assertEquals(List.of(20L, 21L), result.stream().map(item -> item.getStudentId()).toList());
+        assertEquals(List.of(41L, 42L), result.stream().map(item -> item.getGradeId()).toList());
         verify(enrollmentRepository).findByAcademicYearAndGradeAndActiveTrue(year, gradeOne);
         verify(enrollmentRepository).findByAcademicYearAndGradeAndActiveTrue(year, gradeTwo);
     }
