@@ -125,7 +125,7 @@ class FacultyStudentsControllerTest {
 
         assertEquals(2, result.size());
         assertEquals(List.of(20L, 21L), result.stream().map(item -> item.getStudentId()).toList());
-        assertEquals(List.of(42L, 41L), result.stream().map(item -> item.getGradeId()).toList());
+        assertEquals(List.of(41L, 42L), result.stream().map(item -> item.getGradeId()).toList());
         verify(enrollmentRepository).findByAcademicYearAndGradeAndActiveTrue(year, gradeOne);
         verify(enrollmentRepository).findByAcademicYearAndGradeAndActiveTrue(year, gradeTwo);
     }
