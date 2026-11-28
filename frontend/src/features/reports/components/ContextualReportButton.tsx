@@ -6,6 +6,7 @@ import { getAcademicYears, type AcademicYear } from "../../academic/services/aca
 import { getGradesByAcademicYear, type Grade } from "../../academic/services/gradeService";
 import { getSectionsByGrade, type Section } from "../../academic/services/sectionService";
 import { getAllSubjects, type Subject } from "../../academic/services/subjectService";
+import { getMySubjects } from "../../courses/services/subjectService";
 import { getFaculties } from "../../faculty/services/facultyService";
 import type { Faculty } from "../../faculty/types/faculty";
 import {
