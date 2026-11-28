@@ -291,6 +291,50 @@ class ReportServiceTest {
     }
 
     @Test
+    void facultyAssignmentReportOnlyIncludesAssignmentsOwnedByCurrentFaculty() {
+        AcademicYear year = AcademicYear.builder().id(7L).name("2026-2027")
+                .startDate(LocalDate.of(2026, 6, 1)).endDate(LocalDate.of(2027, 3, 31)).active(true).build();
+        User faculty = User.builder().id(2L).fullName("Current Faculty")
+                .roles(Set.of(new Role(2L, RoleName.ROLE_FACULTY))).build();
+        var ownAssignment = org.mockito.Mockito.mock(Assignment.class);
+        var otherAssignment = org.mockito.Mockito.mock(Assignment.class);
+        var grade = org.mockito.Mockito.mock(com.zukunftai.evidyalaya.database.Grade.class);
+        var section = org.mockito.Mockito.mock(com.zukunftai.evidyalaya.database.Section.class);
+        var subject = org.mockito.Mockito.mock(com.zukunftai.evidyalaya.database.Subject.class);
+        var otherFaculty = org.mockito.Mockito.mock(User.class);
+
+        when(userService.getPrincipal()).thenReturn(faculty);
+        when(academicYearRepository.findById(7L)).thenReturn(Optional.of(year));
+        when(assignmentRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(ownAssignment, otherAssignment));
+        for (Assignment assignment : List.of(ownAssignment, otherAssignment)) {
+            when(assignment.getAcademicYear()).thenReturn(year);
+            when(assignment.getGrade()).thenReturn(grade);
+            when(assignment.getSection()).thenReturn(section);
+            when(assignment.getSubject()).thenReturn(subject);
+            when(assignment.getStatus()).thenReturn(AssignmentStatus.DRAFT);
+            when(assignment.getDueAt()).thenReturn(java.time.LocalDateTime.of(2026, 6, 10, 12, 0));
+        }
+        when(ownAssignment.getId()).thenReturn(41L);
+        when(ownAssignment.getTitle()).thenReturn("My Draft");
+        when(ownAssignment.getFaculty()).thenReturn(faculty);
+        when(otherAssignment.getId()).thenReturn(42L);
+        when(otherAssignment.getFaculty()).thenReturn(otherFaculty);
+        when(grade.getName()).thenReturn("Grade 8");
+        when(section.getName()).thenReturn("B");
+        when(subject.getName()).thenReturn("Mathematics");
+        when(enrollmentRepository.findByAcademicYearAndActiveTrue(year)).thenReturn(List.of());
+        when(assignmentSubmissionRepository.findByAssignmentIn(List.of(ownAssignment))).thenReturn(List.of());
+
+        var report = reportService.getAssignmentReport(7L, null, null, null, null, null,
+                null, null, "ALL", "ALL");
+
+        assertEquals("Current Faculty", report.getPreparedBy());
+        assertEquals("1", report.getSummary().get(0).getValue());
+        assertEquals("My Draft", report.getRows().get(0).get(0));
+        assertEquals("Not Published", report.getRows().get(0).get(8));
+    }
+
+    @Test
     void facultyDirectoryPreviewUsesSchoolIdentityAndTheme() {
         var report = reportService.getFacultyDirectory();
 
