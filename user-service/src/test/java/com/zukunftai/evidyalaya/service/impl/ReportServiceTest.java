@@ -251,6 +251,7 @@ class ReportServiceTest {
         when(subject.getName()).thenReturn("Mathematics");
         when(faculty.getFullName()).thenReturn("Assigned Teacher");
         when(student.getId()).thenReturn(10L);
+        when(student.getUsername()).thenReturn("STU-010");
         when(student.getFullName()).thenReturn("Sample Student");
         when(enrollment.getGrade()).thenReturn(grade);
         when(enrollment.getSection()).thenReturn(section);
@@ -272,6 +273,7 @@ class ReportServiceTest {
         assertEquals("#0D9488", report.getSchool().getPrimaryColor());
         assertEquals(12, report.getColumns().size());
         assertEquals(1, report.getRows().size());
+        assertEquals("STU-010", report.getRows().get(0).get(6));
         assertEquals("Late", report.getRows().get(0).get(8));
         assertEquals("Evaluated", report.getRows().get(0).get(10));
         assertEquals("8 / 10 (80%)", report.getRows().get(0).get(11));
