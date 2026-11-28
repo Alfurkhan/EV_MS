@@ -1534,7 +1534,7 @@ public class ReportService {
             for (ReportData.ReportSection section : sections) {
                 String sheetName = section.getTitle().replaceAll("[\\\\/?*\\[\\]:]", " ").trim();
                 if (sheetName.length() > 31) sheetName = sheetName.substring(0, 31);
-                XSSFSheet sheet = (XSSFSheet) workbook.createSheet(sheetName);
+                Sheet sheet = workbook.createSheet(sheetName);
                 sheet.setTabColor(toXssfColor(workbook, primary));
                 sheet.setDisplayGridlines(false);
                 for (int c = 0; c < widths.length; c++) sheet.setColumnWidth(c, widths[c] * 256);
