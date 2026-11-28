@@ -628,7 +628,10 @@ public class ReportService {
         List<Grade> authorizedGrades = authorizedGradeIds.stream()
                 .map(id -> gradeRepository.findById(id)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assigned grade not found.")))
-                .filter(grade -> grade.isActive() && grade.getAcademicYear().getId().equals(year.getId()))
+                .filter(grade -> grade.isActive()
+                        && grade.getAcademicYear() != null
+                        && grade.getAcademicYear().getId() != null
+                        && grade.getAcademicYear().getId().equals(year.getId()))
                 .filter(grade -> gradeId == null || grade.getId().equals(gradeId))
                 .toList();
 
@@ -638,6 +641,7 @@ public class ReportService {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Selected section not found."));
             Grade selectedGrade = selectedSection.getGrade();
             if (!selectedSection.isActive() || selectedGrade == null || !selectedGrade.isActive()
+                    || selectedGrade.getAcademicYear() == null || selectedGrade.getAcademicYear().getId() == null
                     || !selectedGrade.getAcademicYear().getId().equals(year.getId())
                     || !authorizedGradeIds.contains(selectedGrade.getId())
                     || (gradeId != null && !selectedGrade.getId().equals(gradeId))) {
