@@ -23,3 +23,15 @@ export async function getMyStudents(params?: {
     const response = await api.get<FacultyStudent[]>("/faculty/my-students", { params });
     return response.data;
 }
+
+export type FacultyStudentGrade = {
+    gradeId: number;
+    gradeName: string;
+};
+
+export async function getMyStudentGrades(academicYearId?: number): Promise<FacultyStudentGrade[]> {
+    const response = await api.get<FacultyStudentGrade[]>("/faculty/my-students/grades", {
+        params: academicYearId === undefined ? undefined : { academicYearId },
+    });
+    return response.data;
+}
