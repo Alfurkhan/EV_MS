@@ -74,7 +74,7 @@ public class ReportService {
                                           String assignmentStatusFilter, String submissionStatusFilter) {
         User actor = userService.getPrincipal();
         boolean isAdmin = hasRole(actor, RoleName.ROLE_ADMIN);
-        boolean isFaculty = hasRole(actor, RoleName.ROLE_FACULTY);
+        boolean isFaculty = !isAdmin && hasRole(actor, RoleName.ROLE_FACULTY);
         if (!isAdmin && !isFaculty) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Assignment reports are available to administrators and faculty.");
         }
