@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Search, X, MoreVertical, Eye, Users, SearchX, AlertCircle, Phone, Mail, GraduationCap } from "lucide-react";
 import { getActiveAcademicYear, type AcademicYear } from "../../academic/services/academicYearService";
-import { getMyStudents, type FacultyStudent } from "../services/myStudentsService";
+import { getMyStudents, getMyStudentGrades, type FacultyStudent, type FacultyStudentGrade } from "../services/myStudentsService";
 import ContextualReportButton from "../../reports/components/ContextualReportButton";
 import toast from "react-hot-toast";
-import { getFacultyReportScope, type FacultyReportScopeOption } from "../../reports/services/reportService";
 import { getSectionsByGrade, type Section } from "../../academic/services/sectionService";
 
 function initials(name: string) {
@@ -14,7 +13,7 @@ function initials(name: string) {
 export default function MyStudentsPage() {
     const [year, setYear] = useState<AcademicYear | null>(null);
     const [students, setStudents] = useState<FacultyStudent[]>([]);
-    const [facultyScope, setFacultyScope] = useState<FacultyReportScopeOption[]>([]);
+    const [facultyGrades, setFacultyGrades] = useState<FacultyStudentGrade[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [search, setSearch] = useState("");
@@ -31,12 +30,12 @@ export default function MyStudentsPage() {
         try {
             const activeYear = await getActiveAcademicYear();
             setYear(activeYear);
-            const [roster, scope] = await Promise.all([
+            const [roster, authorizedGrades] = await Promise.all([
                 getMyStudents({ academicYearId: activeYear.id }),
-                getFacultyReportScope(activeYear.id, "my-class-strength"),
+                getMyStudentGrades(activeYear.id),
             ]);
             setStudents(roster);
-            setFacultyScope(scope);
+            setFacultyGrades(authorizedGrades);
             if (showSuccessToast) toast.success("Student roster refreshed successfully.");
         } catch (err: any) {
             const message = err?.response?.data?.message || err?.response?.data?.error || err?.message || "Unable to load your students. Please try again.";
@@ -48,7 +47,9 @@ export default function MyStudentsPage() {
     };
     useEffect(() => { void load(); }, []);
 
-    const grades = useMemo(() => [...new Map(facultyScope.map(item => [item.gradeId, { id: item.gradeId, name: item.gradeName }])).values()].sort((a, b) => a.name.localeCompare(b.name)), [facultyScope]);
+    const grades = useMemo(() => facultyGrades
+        .map(item => ({ id: item.gradeId, name: item.gradeName }))
+        .sort((a, b) => a.name.localeCompare(b.name)), [facultyGrades]);
     const sections = useMemo(() => gradeSections.filter(section => section.active).sort((a, b) => a.name.localeCompare(b.name)), [gradeSections]);
 
     useEffect(() => {
