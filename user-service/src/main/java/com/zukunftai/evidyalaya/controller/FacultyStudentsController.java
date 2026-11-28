@@ -34,11 +34,7 @@ public class FacultyStudentsController {
             @RequestParam(required = false) Long gradeId,
             @RequestParam(required = false) Long sectionId
     ) {
-        AcademicYear academicYear = academicYearId == null
-                ? academicYearRepository.findByActiveTrue()
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Active academic year not found"))
-                : academicYearRepository.findById(academicYearId)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Academic year not found"));
+        AcademicYear academicYear = resolveAcademicYear(academicYearId);
 
         var faculty = userService.getPrincipal();
         List<Grade> authorizedGrades = gradeRepository.findActiveGradesAssignedToFaculty(academicYear, faculty);
@@ -47,16 +43,49 @@ public class FacultyStudentsController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not assigned to this Grade.");
         }
 
-        return authorizedGrades.stream()
+        List<StudentEnrollment> enrollments = authorizedGrades.stream()
                 .filter(g -> gradeId == null || g.getId().equals(gradeId))
                 .flatMap(g -> enrollmentRepository
                         .findByAcademicYearAndGradeAndActiveTrue(academicYear, g)
                         .stream())
                 .filter(e -> sectionId == null || e.getSection().getId().equals(sectionId))
+                .collect(java.util.stream.Collectors.toMap(
+                        enrollment -> enrollment.getStudent().getId(),
+                        enrollment -> enrollment,
+                        (first, duplicate) -> first,
+                        java.util.LinkedHashMap::new
+                ))
+                .values()
+                .stream()
+                .toList();
+
+        return enrollments.stream()
                 .map(this::toResponse)
                 .sorted(Comparator.comparing(FacultyStudentResponse::getFullName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                 .toList();
     }
+
+    @GetMapping("/grades")
+    @PreAuthorize("hasRole('FACULTY')")
+    public List<FacultyStudentGradeOption> getMyStudentGrades(
+            @RequestParam(required = false) Long academicYearId
+    ) {
+        AcademicYear academicYear = resolveAcademicYear(academicYearId);
+        var faculty = userService.getPrincipal();
+        return gradeRepository.findActiveGradesAssignedToFaculty(academicYear, faculty).stream()
+                .map(grade -> new FacultyStudentGradeOption(grade.getId(), grade.getName()))
+                .toList();
+    }
+
+    private AcademicYear resolveAcademicYear(Long academicYearId) {
+        return academicYearId == null
+                ? academicYearRepository.findByActiveTrue()
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Active academic year not found"))
+                : academicYearRepository.findById(academicYearId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Academic year not found"));
+    }
+
+    public record FacultyStudentGradeOption(Long gradeId, String gradeName) {}
 
     private FacultyStudentResponse toResponse(StudentEnrollment enrollment) {
         var student = enrollment.getStudent();
