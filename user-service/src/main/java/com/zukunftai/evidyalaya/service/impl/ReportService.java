@@ -1807,6 +1807,8 @@ public class ReportService {
             if (logoStartColumn < maxColumnCount) {
                 sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(
                         0, 4, logoStartColumn, maxColumnCount - 1));
+                embedTimetableExcelLogo(workbook, sheet, data.getSchool().getLogoUrl(),
+                        logoStartColumn, maxColumnCount, 0, 5);
             }
             Row schoolRow = sheet.getRow(0);
             int headerTextColumn = 0;
