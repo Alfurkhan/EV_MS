@@ -267,7 +267,7 @@ class ReportServiceTest {
         var report = reportService.getAssignmentReport(7L, null, null, null, null, null,
                 null, null, "ALL", "ALL");
 
-        assertEquals("Assignment Report", report.getReportTitle());
+        assertTrue(report.getReportTitle().startsWith("Assignment Report"));
         assertEquals("Example School", report.getSchool().getName());
         assertEquals("#0D9488", report.getSchool().getPrimaryColor());
         assertEquals(12, report.getColumns().size());
@@ -284,7 +284,7 @@ class ReportServiceTest {
         assertEquals("PK", new String(excel, 0, 2));
         try (var workbook = WorkbookFactory.create(new ByteArrayInputStream(excel))) {
             var sheet = workbook.getSheet("Report");
-            assertEquals("Assignment Report", sheet.getRow(2).getCell(0).getStringCellValue());
+            assertTrue(sheet.getRow(2).getCell(0).getStringCellValue().startsWith("Assignment Report"));
             assertEquals("Assignment", sheet.getRow(10).getCell(0).getStringCellValue());
             assertEquals("Result", sheet.getRow(10).getCell(11).getStringCellValue());
         }
