@@ -165,7 +165,7 @@ public class ReportService {
             if (assignment.getStatus() == AssignmentStatus.DRAFT) {
                 if (submissionStatus.equals("ALL")) {
                     rows.add(List.of(
-                            safe(assignment.getTitle()), "Draft", assignment.getDueAt().toString(),
+                            safe(assignment.getTitle()), "Draft", assignment.getDueAt().format(GENERATED_AT),
                             safe(assignment.getGrade().getName() + " · " + assignment.getSection().getName()),
                             safe(assignment.getSubject().getName()), safe(assignment.getFaculty().getFullName()),
                             "", "", "Not Published", "", "Not Evaluated", ""
@@ -215,7 +215,7 @@ public class ReportService {
                         safe(assignment.getGrade().getName() + " · " + assignment.getSection().getName()),
                         safe(assignment.getSubject().getName()), safe(assignment.getFaculty().getFullName()),
                         safe(student.getUsername()), safe(student.getFullName()), rowSubmissionStatus,
-                        submitted ? submission.getSubmittedAt().atZone(assignmentZone).toLocalDateTime().toString() : "",
+                        submitted ? submission.getSubmittedAt().atZone(assignmentZone).toLocalDateTime().format(GENERATED_AT) : "",
                         rowEvaluationStatus, result
                 ));
             }
