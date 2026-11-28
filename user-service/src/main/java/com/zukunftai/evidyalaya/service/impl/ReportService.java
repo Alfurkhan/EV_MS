@@ -132,6 +132,14 @@ public class ReportService {
                         .thenComparing(Assignment::getTitle, String.CASE_INSENSITIVE_ORDER))
                 .toList();
 
+        List<StudentEnrollment> activeEnrollments = enrollmentRepository.findByAcademicYearAndActiveTrue(year);
+        Map<Long, Map<Long, AssignmentSubmission>> submissionsByAssignment = new HashMap<>();
+        if (!assignments.isEmpty()) {
+            for (AssignmentSubmission submission : assignmentSubmissionRepository.findByAssignmentIn(assignments)) {
+                submissionsByAssignment.computeIfAbsent(submission.getAssignment().getId(), ignored -> new HashMap<>())
+                        .put(submission.getStudent().getId(), submission);
+            }
+        }
         java.time.ZoneId assignmentZone = java.time.ZoneId.of(assignmentTimeZone);
         List<List<String>> rows = new ArrayList<>();
         Set<Long> distinctStudents = new HashSet<>();
@@ -143,13 +151,12 @@ public class ReportService {
 
         for (Assignment assignment : assignments) {
             List<StudentEnrollment> enrollments = assignment.getStatus() == AssignmentStatus.PUBLISHED
-                    ? enrollmentRepository.findByAcademicYearAndGradeAndSectionAndActiveTrue(
-                            assignment.getAcademicYear(), assignment.getGrade(), assignment.getSection())
+                    ? activeEnrollments.stream()
+                            .filter(enrollment -> enrollment.getGrade().getId().equals(assignment.getGrade().getId()))
+                            .filter(enrollment -> enrollment.getSection().getId().equals(assignment.getSection().getId()))
+                            .toList()
                     : List.of();
-            Map<Long, AssignmentSubmission> submissions = new HashMap<>();
-            for (AssignmentSubmission submission : assignmentSubmissionRepository.findByAssignmentOrderBySubmittedAtDesc(assignment)) {
-                submissions.put(submission.getStudent().getId(), submission);
-            }
+            Map<Long, AssignmentSubmission> submissions = submissionsByAssignment.getOrDefault(assignment.getId(), Map.of());
 
             if (assignment.getStatus() == AssignmentStatus.DRAFT) {
                 if (submissionStatus.equals("ALL")) {
