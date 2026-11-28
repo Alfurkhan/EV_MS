@@ -46,12 +46,20 @@ export type ReportFilters = {
     dayOfWeek?: string;
     classType?: string;
     active?: string;
+    assignmentId?: number;
+    assignmentStatus?: string;
+    submissionStatus?: string;
 };
 
 function queryParams(filters: ReportFilters) {
     return Object.fromEntries(
         Object.entries(filters).filter(([, value]) => value !== undefined && value !== null),
     );
+}
+
+export async function previewAssignmentReport(filters: ReportFilters): Promise<ReportData> {
+    const { data } = await api.get<ReportData>("/reports/assignments", { params: queryParams(filters) });
+    return data;
 }
 
 export async function previewTimetableReport(filters: ReportFilters): Promise<ReportData> {
@@ -128,7 +136,7 @@ export async function downloadTimetableReport(
 }
 
 export async function downloadReport(
-    report: "student-roster" | "faculty-directory" | "my-class-strength" | "attendance",
+    report: "student-roster" | "faculty-directory" | "my-class-strength" | "attendance" | "assignments",
     format: "pdf" | "xlsx",
     filters: ReportFilters = {},
     filenameStem?: string,
