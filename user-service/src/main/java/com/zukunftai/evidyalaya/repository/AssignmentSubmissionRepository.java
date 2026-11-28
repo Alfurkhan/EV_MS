@@ -11,6 +11,7 @@ import java.util.Optional;
 public interface AssignmentSubmissionRepository extends JpaRepository<AssignmentSubmission, Long> {
     Optional<AssignmentSubmission> findByAssignmentAndStudent(Assignment assignment, User student);
     List<AssignmentSubmission> findByAssignmentOrderBySubmittedAtDesc(Assignment assignment);
+    List<AssignmentSubmission> findByAssignmentIn(List<Assignment> assignments);
     List<AssignmentSubmission> findByStudentOrderByUpdatedAtDesc(User student);
     Optional<AssignmentSubmission> findByIdAndStudent(Long id, User student);
     long countByAssignment(Assignment assignment);
