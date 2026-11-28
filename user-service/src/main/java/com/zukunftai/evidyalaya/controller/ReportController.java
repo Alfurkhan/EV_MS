@@ -18,7 +18,44 @@ public class ReportController {
     private final ReportService reportService;
     private final com.zukunftai.evidyalaya.service.impl.AcademicPerformanceReportService academicPerformanceReportService;
 
-        @GetMapping("/timetable")
+
+    @GetMapping("/assignments")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY')")
+    public ReportData getAssignmentReport(
+            @RequestParam(required = false) Long academicYearId,
+            @RequestParam(required = false) Long gradeId,
+            @RequestParam(required = false) Long sectionId,
+            @RequestParam(required = false) Long subjectId,
+            @RequestParam(required = false) Long facultyId,
+            @RequestParam(required = false) Long assignmentId,
+            @RequestParam(required = false) java.time.LocalDate startDate,
+            @RequestParam(required = false) java.time.LocalDate endDate,
+            @RequestParam(required = false) String assignmentStatus,
+            @RequestParam(required = false) String submissionStatus) {
+        return reportService.getAssignmentReport(academicYearId, gradeId, sectionId, subjectId, facultyId,
+                assignmentId, startDate, endDate, assignmentStatus, submissionStatus);
+    }
+
+    @GetMapping("/assignments/export")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY')")
+    public ResponseEntity<byte[]> exportAssignmentReport(
+            @RequestParam(required = false) Long academicYearId,
+            @RequestParam(required = false) Long gradeId,
+            @RequestParam(required = false) Long sectionId,
+            @RequestParam(required = false) Long subjectId,
+            @RequestParam(required = false) Long facultyId,
+            @RequestParam(required = false) Long assignmentId,
+            @RequestParam(required = false) java.time.LocalDate startDate,
+            @RequestParam(required = false) java.time.LocalDate endDate,
+            @RequestParam(required = false) String assignmentStatus,
+            @RequestParam(required = false) String submissionStatus,
+            @RequestParam(defaultValue = "pdf") String format) {
+        ReportData data = reportService.getAssignmentReport(academicYearId, gradeId, sectionId, subjectId, facultyId,
+                assignmentId, startDate, endDate, assignmentStatus, submissionStatus);
+        return documentResponse(reportService.exportCustomReport(data, format), format, "assignment-report");
+    }
+
+    @GetMapping("/timetable")
     @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY')")
     public ReportData getTimetableReport(
             @RequestParam(required = false) Long academicYearId,
