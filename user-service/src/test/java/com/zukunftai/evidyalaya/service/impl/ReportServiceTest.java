@@ -119,7 +119,6 @@ class ReportServiceTest {
         when(grade.isActive()).thenReturn(true);
         when(grade.getAcademicYear()).thenReturn(year);
         when(assignedSection.getId()).thenReturn(6L);
-        when(assignedSection.getName()).thenReturn("A");
         when(assignedSection.isActive()).thenReturn(true);
         when(selectedSectionB.getId()).thenReturn(7L);
         when(selectedSectionB.getName()).thenReturn("B");
@@ -159,6 +158,7 @@ class ReportServiceTest {
         when(grade.getId()).thenReturn(5L);
         when(grade.getName()).thenReturn("Grade 10");
         when(grade.isActive()).thenReturn(true);
+        when(grade.getAcademicYear()).thenReturn(year);
         when(section.getId()).thenReturn(6L);
         when(section.getName()).thenReturn("A");
         when(section.isActive()).thenReturn(true);
