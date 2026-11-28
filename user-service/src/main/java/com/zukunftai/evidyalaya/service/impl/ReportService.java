@@ -214,7 +214,7 @@ public class ReportService {
                         safe(assignment.getTitle()), "Published", assignment.getDueAt().toString(),
                         safe(assignment.getGrade().getName() + " · " + assignment.getSection().getName()),
                         safe(assignment.getSubject().getName()), safe(assignment.getFaculty().getFullName()),
-                        String.valueOf(student.getId()), safe(student.getFullName()), rowSubmissionStatus,
+                        safe(student.getUsername()), safe(student.getFullName()), rowSubmissionStatus,
                         submitted ? submission.getSubmittedAt().atZone(assignmentZone).toLocalDateTime().toString() : "",
                         rowEvaluationStatus, result
                 ));
