@@ -230,11 +230,22 @@ public class ReportService {
                 ReportData.SummaryMetric.builder().label("Late Submissions").value(String.valueOf(lateCount)).build(),
                 ReportData.SummaryMetric.builder().label("Evaluated").value(String.valueOf(gradedCount)).build()
         );
-        String subtitle = "Due dates: " + (dueStartDate == null ? "Any" : dueStartDate)
+        String subjectLabel = subjectId == null ? "All subjects"
+                : subjectRepository.findById(subjectId).map(Subject::getName).orElse("Selected subject");
+        String facultyLabel = isFaculty ? safe(actor.getFullName())
+                : facultyId == null ? "All faculty"
+                : userRepository.findById(facultyId).map(User::getFullName).map(this::safe).orElse("Selected faculty");
+        String assignmentLabel = assignmentId == null ? "All assignments"
+                : assignments.stream().findFirst().map(Assignment::getTitle).orElse("Selected assignment");
+        String subtitle = "Grade: " + (selectedGrade == null ? "All grades" : safe(selectedGrade.getName()))
+                + " · Section: " + (selectedSection == null ? "All sections" : safe(selectedSection.getName()))
+                + " · Subject: " + subjectLabel
+                + " · Faculty: " + facultyLabel
+                + " · Assignment: " + assignmentLabel
+                + " · Due dates: " + (dueStartDate == null ? "Any" : dueStartDate)
                 + " to " + (dueEndDate == null ? "Any" : dueEndDate)
                 + " · Assignment status: " + assignmentStatus
-                + " · Submission status: " + submissionStatus
-                + (isFaculty ? " · Faculty: " + safe(actor.getFullName()) : "");
+                + " · Submission status: " + submissionStatus;
         return buildReport("Assignment Report", year.getName(),
                 List.of("Assignment", "Assignment Status", "Due Date", "Class", "Subject", "Faculty",
                         "Student ID", "Student", "Submission Status", "Submitted At", "Evaluation Status", "Result"),
