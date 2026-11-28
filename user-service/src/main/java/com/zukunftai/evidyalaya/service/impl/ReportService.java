@@ -62,7 +62,7 @@ public class ReportService {
     private final AssignmentSubmissionRepository assignmentSubmissionRepository;
 
     @Value("${app.assignment-time-zone:Asia/Kolkata}")
-    private String assignmentTimeZone;
+    private String assignmentTimeZone = "Asia/Kolkata";
     private final SchoolSettingsService schoolSettingsService;
     private final UserService userService;
     private final SchoolBrandingStorageService brandingStorageService;
