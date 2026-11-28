@@ -6,7 +6,6 @@ import { getAcademicYears, type AcademicYear } from "../../academic/services/aca
 import { getGradesByAcademicYear, type Grade } from "../../academic/services/gradeService";
 import { getSectionsByGrade, type Section } from "../../academic/services/sectionService";
 import { getAllSubjects, type Subject } from "../../academic/services/subjectService";
-import { getMySubjects } from "../../courses/services/subjectService";
 import { getFaculties } from "../../faculty/services/facultyService";
 import type { Faculty } from "../../faculty/types/faculty";
 import { getAdminAssignments, getFacultyAssignments } from "../../assignments/services/assignmentService";
@@ -90,11 +89,15 @@ export default function ContextualReportButton({ report, position = "default" }:
             getFacultyAssignments().then((items) => {
                 setAssignments(items);
                 setIsAssignmentFaculty(true);
-                getMySubjects().then(setSubjects).catch(() => toast.error("Unable to load your subjects."));
+                setSubjects([...new Map(items.map(item => [item.subjectId, {
+                    id: item.subjectId, name: item.subjectName, code: item.subjectCode, description: null, active: true,
+                }])).values()]);
             }).catch(() => getAdminAssignments().then((items) => {
                 setAssignments(items);
                 setIsAssignmentFaculty(false);
-                getAllSubjects().then(setSubjects).catch(() => toast.error("Unable to load subjects."));
+                setSubjects([...new Map(items.map(item => [item.subjectId, {
+                    id: item.subjectId, name: item.subjectName, code: item.subjectCode, description: null, active: true,
+                }])).values()]);
                 getFaculties().then(setFaculties).catch(() => toast.error("Unable to load faculty."));
             }).catch(() => toast.error("Unable to load assignments.")));
         }
@@ -293,7 +296,7 @@ export default function ContextualReportButton({ report, position = "default" }:
                             {isFacultyScope && facultyScope.length === 0 && ["student-roster", "attendance", "my-class-strength", "timetable"].includes(report) && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">No approved teaching assignments are available for this academic year.</div>}
 
                             {report === "assignments" && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Subject</span><select value={filters.subjectId ?? ""} onChange={event => updateReportFilters(current => ({...current, subjectId: event.target.value ? Number(event.target.value) : undefined, assignmentId: undefined}))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand"><option value="">All subjects</option>{subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.name} ({subject.code})</option>)}</select></label>
+                                <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Subject</span><select value={filters.subjectId ?? ""} onChange={event => updateReportFilters(current => ({...current, subjectId: event.target.value ? Number(event.target.value) : undefined, assignmentId: undefined}))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand"><option value="">All subjects</option>{subjects.filter(subject => assignments.some(item => item.academicYearId === filters.academicYearId && item.subjectId === subject.id)).map(subject => <option key={subject.id} value={subject.id}>{subject.name} ({subject.code})</option>)}</select></label>
                                 {!isAssignmentFaculty && <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Faculty</span><select value={filters.facultyId ?? ""} onChange={event => updateReportFilters(current => ({...current, facultyId: event.target.value ? Number(event.target.value) : undefined, assignmentId: undefined}))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand"><option value="">All faculty</option>{faculties.map(faculty => <option key={faculty.id} value={faculty.id}>{faculty.fullName}</option>)}</select></label>}
                                 <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Assignment</span><select value={filters.assignmentId ?? ""} onChange={event => updateReportFilters(current => ({...current, assignmentId: event.target.value ? Number(event.target.value) : undefined}))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand"><option value="">All assignments</option>{assignments.filter(item => (!filters.academicYearId || item.academicYearId === filters.academicYearId) && (!filters.gradeId || item.gradeId === filters.gradeId) && (!filters.sectionId || item.sectionId === filters.sectionId) && (!filters.subjectId || item.subjectId === filters.subjectId) && (!filters.facultyId || item.facultyId === filters.facultyId)).map(item => <option key={item.id} value={item.id}>{item.title} · {item.gradeName} {item.sectionName}</option>)}</select></label>
                                 <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">Assignment Status</span><select value={filters.assignmentStatus ?? "ALL"} onChange={event => updateReportFilters(current => ({...current, assignmentStatus: event.target.value}))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand"><option value="ALL">All statuses</option><option value="PUBLISHED">Published</option><option value="DRAFT">Draft</option></select></label>
