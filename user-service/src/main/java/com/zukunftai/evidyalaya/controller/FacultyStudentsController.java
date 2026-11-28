@@ -43,23 +43,12 @@ public class FacultyStudentsController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not assigned to this Grade.");
         }
 
-        List<StudentEnrollment> enrollments = authorizedGrades.stream()
+        return authorizedGrades.stream()
                 .filter(g -> gradeId == null || g.getId().equals(gradeId))
                 .flatMap(g -> enrollmentRepository
                         .findByAcademicYearAndGradeAndActiveTrue(academicYear, g)
                         .stream())
                 .filter(e -> sectionId == null || e.getSection().getId().equals(sectionId))
-                .collect(java.util.stream.Collectors.toMap(
-                        enrollment -> enrollment.getStudent().getId(),
-                        enrollment -> enrollment,
-                        (first, duplicate) -> first,
-                        java.util.LinkedHashMap::new
-                ))
-                .values()
-                .stream()
-                .toList();
-
-        return enrollments.stream()
                 .map(this::toResponse)
                 .sorted(Comparator.comparing(FacultyStudentResponse::getFullName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                 .toList();
