@@ -4,10 +4,12 @@ import com.zukunftai.evidyalaya.database.AcademicYear;
 import com.zukunftai.evidyalaya.database.Grade;
 import com.zukunftai.evidyalaya.database.Section;
 import com.zukunftai.evidyalaya.database.StudentEnrollment;
+import com.zukunftai.evidyalaya.database.Timetable;
+import com.zukunftai.evidyalaya.database.TimetableStatus;
 import com.zukunftai.evidyalaya.database.User;
 import com.zukunftai.evidyalaya.repository.AcademicYearRepository;
-import com.zukunftai.evidyalaya.repository.GradeRepository;
 import com.zukunftai.evidyalaya.repository.StudentEnrollmentRepository;
+import com.zukunftai.evidyalaya.repository.TimetableRepository;
 import com.zukunftai.evidyalaya.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,36 +31,67 @@ class FacultyStudentsControllerTest {
 
     @Mock private UserService userService;
     @Mock private AcademicYearRepository academicYearRepository;
-    @Mock private GradeRepository gradeRepository;
     @Mock private StudentEnrollmentRepository enrollmentRepository;
+    @Mock private TimetableRepository timetableRepository;
 
     @InjectMocks
     private FacultyStudentsController controller;
 
     @Test
-    void returnsGradesAuthorizedThroughFacultySubjectAssignments() {
-        AcademicYear year = year();
+    void returnsGradesAuthorizedByApprovedActiveTimetableAssignments() {
+        AcademicYear year = year(8L);
         User faculty = User.builder().id(10L).username("faculty").build();
-        Grade grade = grade(41L, year, "Grade 10");
+        Grade grade = grade(41L, year, "Grade 10", true);
+        Timetable assignment = timetable(faculty, year, grade, 39L, "A", true);
+
         when(academicYearRepository.findById(8L)).thenReturn(Optional.of(year));
         when(userService.getPrincipal()).thenReturn(faculty);
-        when(gradeRepository.findActiveGradesAssignedToFaculty(year, faculty)).thenReturn(List.of(grade));
+        when(timetableRepository.findByFacultyAndStatusAndActiveTrue(faculty, TimetableStatus.APPROVED))
+                .thenReturn(List.of(assignment, assignment));
 
         var result = controller.getMyStudentGrades(8L);
 
         assertEquals(1, result.size());
         assertEquals(41L, result.get(0).gradeId());
         assertEquals("Grade 10", result.get(0).gradeName());
-        verify(gradeRepository).findActiveGradesAssignedToFaculty(year, faculty);
+        verify(timetableRepository).findByFacultyAndStatusAndActiveTrue(faculty, TimetableStatus.APPROVED);
     }
 
     @Test
-    void rejectsGradeOutsideFacultySubjectAssignments() {
-        AcademicYear year = year();
+    void excludesGradesOutsideActiveAcademicYearOrWithInactiveGradeOrSection() {
+        AcademicYear year = year(8L);
+        AcademicYear previousYear = year(7L);
         User faculty = User.builder().id(10L).username("faculty").build();
+
+        Grade authorized = grade(41L, year, "Grade 10", true);
+        Grade wrongYear = grade(42L, previousYear, "Grade 9", true);
+        Grade inactiveGrade = grade(43L, year, "Grade 8", false);
+
+        Timetable activeAssignment = timetable(faculty, year, authorized, 39L, "A", true);
+        Timetable previousYearAssignment = timetable(faculty, previousYear, wrongYear, 40L, "A", true);
+        Timetable inactiveGradeAssignment = timetable(faculty, year, inactiveGrade, 41L, "A", true);
+        Timetable inactiveSectionAssignment = timetable(faculty, year, grade(44L, year, "Grade 7", true), 42L, "A", false);
+
         when(academicYearRepository.findById(8L)).thenReturn(Optional.of(year));
         when(userService.getPrincipal()).thenReturn(faculty);
-        when(gradeRepository.findActiveGradesAssignedToFaculty(year, faculty)).thenReturn(List.of(grade(41L, year, "Grade 10")));
+        when(timetableRepository.findByFacultyAndStatusAndActiveTrue(faculty, TimetableStatus.APPROVED))
+                .thenReturn(List.of(activeAssignment, previousYearAssignment, inactiveGradeAssignment, inactiveSectionAssignment));
+
+        var result = controller.getMyStudentGrades(8L);
+
+        assertEquals(1, result.size());
+        assertEquals(41L, result.get(0).gradeId());
+    }
+
+    @Test
+    void rejectsGradeOutsideFacultyTimetableAssignments() {
+        AcademicYear year = year(8L);
+        User faculty = User.builder().id(10L).username("faculty").build();
+        Grade authorized = grade(41L, year, "Grade 10", true);
+        when(academicYearRepository.findById(8L)).thenReturn(Optional.of(year));
+        when(userService.getPrincipal()).thenReturn(faculty);
+        when(timetableRepository.findByFacultyAndStatusAndActiveTrue(faculty, TimetableStatus.APPROVED))
+                .thenReturn(List.of(timetable(faculty, year, authorized, 39L, "A", true)));
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> controller.getMyStudents(8L, 99L, null));
@@ -69,18 +102,22 @@ class FacultyStudentsControllerTest {
 
     @Test
     void returnsEnrollmentsAcrossAllAuthorizedGrades() {
-        AcademicYear year = year();
+        AcademicYear year = year(8L);
         User faculty = User.builder().id(10L).username("faculty").build();
         User studentOne = User.builder().id(20L).fullName("Student One").email("student@example.com").build();
         User studentTwo = User.builder().id(21L).fullName("Student Two").email("student2@example.com").build();
-        Grade gradeOne = grade(41L, year, "Grade 10");
-        Grade gradeTwo = grade(42L, year, "Grade 9");
+        Grade gradeOne = grade(41L, year, "Grade 10", true);
+        Grade gradeTwo = grade(42L, year, "Grade 9", true);
         StudentEnrollment first = enrollment(1L, studentOne, year, gradeOne, 39L, "A");
         StudentEnrollment second = enrollment(2L, studentTwo, year, gradeTwo, 40L, "B");
 
         when(academicYearRepository.findById(8L)).thenReturn(Optional.of(year));
         when(userService.getPrincipal()).thenReturn(faculty);
-        when(gradeRepository.findActiveGradesAssignedToFaculty(year, faculty)).thenReturn(List.of(gradeOne, gradeTwo));
+        when(timetableRepository.findByFacultyAndStatusAndActiveTrue(faculty, TimetableStatus.APPROVED))
+                .thenReturn(List.of(
+                        timetable(faculty, year, gradeOne, 39L, "A", true),
+                        timetable(faculty, year, gradeTwo, 40L, "B", true)
+                ));
         when(enrollmentRepository.findByAcademicYearAndGradeAndActiveTrue(year, gradeOne)).thenReturn(List.of(first));
         when(enrollmentRepository.findByAcademicYearAndGradeAndActiveTrue(year, gradeTwo)).thenReturn(List.of(second));
 
@@ -88,17 +125,25 @@ class FacultyStudentsControllerTest {
 
         assertEquals(2, result.size());
         assertEquals(List.of(20L, 21L), result.stream().map(item -> item.getStudentId()).toList());
-        assertEquals(List.of(41L, 42L), result.stream().map(item -> item.getGradeId()).toList());
+        assertEquals(List.of(42L, 41L), result.stream().map(item -> item.getGradeId()).toList());
         verify(enrollmentRepository).findByAcademicYearAndGradeAndActiveTrue(year, gradeOne);
         verify(enrollmentRepository).findByAcademicYearAndGradeAndActiveTrue(year, gradeTwo);
     }
 
-    private AcademicYear year() {
-        return AcademicYear.builder().id(8L).name("2026-2027").active(true).build();
+    private AcademicYear year(Long id) {
+        return AcademicYear.builder().id(id).name("2026-2027").active(true).build();
     }
 
-    private Grade grade(Long id, AcademicYear year, String name) {
-        return Grade.builder().id(id).academicYear(year).name(name).active(true).build();
+    private Grade grade(Long id, AcademicYear year, String name, boolean active) {
+        return Grade.builder().id(id).academicYear(year).name(name).active(active).build();
+    }
+
+    private Timetable timetable(User faculty, AcademicYear year, Grade grade,
+                                Long sectionId, String sectionName, boolean sectionActive) {
+        Section section = Section.builder().id(sectionId).grade(grade)
+                .name(sectionName).active(sectionActive).build();
+        return Timetable.builder().academicYear(year).grade(grade).section(section)
+                .faculty(faculty).status(TimetableStatus.APPROVED).active(true).build();
     }
 
     private StudentEnrollment enrollment(Long id, User student, AcademicYear year,
