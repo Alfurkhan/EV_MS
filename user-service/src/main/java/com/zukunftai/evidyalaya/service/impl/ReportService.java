@@ -161,10 +161,10 @@ public class ReportService {
             if (assignment.getStatus() == AssignmentStatus.DRAFT) {
                 if (submissionStatus.equals("ALL")) {
                     rows.add(List.of(
-                            String.valueOf(assignment.getId()), safe(assignment.getTitle()), "Draft",
-                            assignment.getDueAt().toString(), safe(assignment.getGrade().getName()),
-                            safe(assignment.getSection().getName()), safe(assignment.getSubject().getName()),
-                            safe(assignment.getFaculty().getFullName()), "", "", "Not Published", "", "Not Evaluated", "", "", ""
+                            safe(assignment.getTitle()), "Draft", assignment.getDueAt().toString(),
+                            safe(assignment.getGrade().getName() + " · " + assignment.getSection().getName()),
+                            safe(assignment.getSubject().getName()), safe(assignment.getFaculty().getFullName()),
+                            "", "", "Not Published", "", "Not Evaluated", ""
                     ));
                 }
                 continue;
@@ -203,15 +203,16 @@ public class ReportService {
                         || submission.getMaxMarks() == null || submission.getMaxMarks().signum() == 0
                         ? "" : submission.getMarks().multiply(java.math.BigDecimal.valueOf(100))
                                 .divide(submission.getMaxMarks(), 2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + "%";
+                String result = marks.isBlank() || maxMarks.isBlank() ? "" : marks + " / " + maxMarks
+                        + (percentage.isBlank() ? "" : " (" + percentage + ")");
 
                 rows.add(List.of(
-                        String.valueOf(assignment.getId()), safe(assignment.getTitle()), "Published",
-                        assignment.getDueAt().toString(), safe(assignment.getGrade().getName()),
-                        safe(assignment.getSection().getName()), safe(assignment.getSubject().getName()),
-                        safe(assignment.getFaculty().getFullName()), String.valueOf(student.getId()),
-                        safe(student.getFullName()), rowSubmissionStatus,
+                        safe(assignment.getTitle()), "Published", assignment.getDueAt().toString(),
+                        safe(assignment.getGrade().getName() + " · " + assignment.getSection().getName()),
+                        safe(assignment.getSubject().getName()), safe(assignment.getFaculty().getFullName()),
+                        String.valueOf(student.getId()), safe(student.getFullName()), rowSubmissionStatus,
                         submitted ? submission.getSubmittedAt().atZone(assignmentZone).toLocalDateTime().toString() : "",
-                        rowEvaluationStatus, marks, maxMarks, percentage
+                        rowEvaluationStatus, result
                 ));
             }
         }
@@ -231,9 +232,8 @@ public class ReportService {
                 + " · Submission status: " + submissionStatus
                 + (isFaculty ? " · Faculty: " + safe(actor.getFullName()) : "");
         return buildReport("Assignment Report", year.getName(),
-                List.of("Assignment ID", "Assignment", "Assignment Status", "Due Date", "Grade", "Section",
-                        "Subject", "Faculty", "Student ID", "Student", "Submission Status", "Submitted At",
-                        "Evaluation Status", "Marks", "Max Marks", "Percentage"),
+                List.of("Assignment", "Assignment Status", "Due Date", "Class", "Subject", "Faculty",
+                        "Student ID", "Student", "Submission Status", "Submitted At", "Evaluation Status", "Result"),
                 rows, subtitle, summary, List.of());
     }
 
