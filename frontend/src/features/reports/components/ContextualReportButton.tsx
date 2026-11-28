@@ -9,6 +9,8 @@ import { getAllSubjects, type Subject } from "../../academic/services/subjectSer
 import { getMySubjects } from "../../courses/services/subjectService";
 import { getFaculties } from "../../faculty/services/facultyService";
 import type { Faculty } from "../../faculty/types/faculty";
+import { getAdminAssignments, getFacultyAssignments } from "../../assignments/services/assignmentService";
+import type { Assignment } from "../../assignments/types/assignment";
 import {
     downloadReport,
     previewFacultyDirectory,
@@ -16,6 +18,7 @@ import {
     previewStudentRoster,
     previewAttendanceReport,
     previewTimetableReport,
+    previewAssignmentReport,
     downloadTimetableReport,
     getFacultyReportScope,
     type FacultyReportScopeOption,
@@ -23,7 +26,7 @@ import {
     type ReportFilters,
 } from "../services/reportService";
 
-export type ContextReportKind = "student-roster" | "faculty-directory" | "my-class-strength" | "attendance" | "timetable";
+export type ContextReportKind = "student-roster" | "faculty-directory" | "my-class-strength" | "attendance" | "timetable" | "assignments";
 
 type Props = { report: ContextReportKind; position?: "default" | "higher" };
 
@@ -33,6 +36,7 @@ const reportTitles: Record<ContextReportKind, string> = {
     "my-class-strength": "My Class Strength",
     "attendance": "Attendance Report",
     "timetable": "Timetable Report",
+    "assignments": "Assignment Report",
 };
 
 export default function ContextualReportButton({ report, position = "default" }: Props) {
@@ -44,6 +48,8 @@ export default function ContextualReportButton({ report, position = "default" }:
     const [sections, setSections] = useState<Section[]>([]);
     const [subjects, setSubjects] = useState<Subject[]>([]);
     const [faculties, setFaculties] = useState<Faculty[]>([]);
+    const [assignments, setAssignments] = useState<Assignment[]>([]);
+    const [isAssignmentFaculty, setIsAssignmentFaculty] = useState(false);
     const [facultyScope, setFacultyScope] = useState<FacultyReportScopeOption[]>([]);
     const [isFacultyScope, setIsFacultyScope] = useState(false);
     const [filters, setFilters] = useState<ReportFilters>({ accountStatus: "all" });
@@ -79,6 +85,18 @@ export default function ContextualReportButton({ report, position = "default" }:
         if (report === "faculty-directory") {
             getAllSubjects().then(setSubjects).catch(() => toast.error("Unable to load subjects."));
             return;
+        }
+        if (report === "assignments") {
+            getFacultyAssignments().then((items) => {
+                setAssignments(items);
+                setIsAssignmentFaculty(true);
+                getMySubjects().then(setSubjects).catch(() => toast.error("Unable to load your subjects."));
+            }).catch(() => getAdminAssignments().then((items) => {
+                setAssignments(items);
+                setIsAssignmentFaculty(false);
+                getAllSubjects().then(setSubjects).catch(() => toast.error("Unable to load subjects."));
+                getFaculties().then(setFaculties).catch(() => toast.error("Unable to load faculty."));
+            }).catch(() => toast.error("Unable to load assignments.")));
         }
         getAcademicYears().then((years) => {
             setAcademicYears(years);
@@ -130,19 +148,23 @@ export default function ContextualReportButton({ report, position = "default" }:
             return;
         }
         getGradesByAcademicYear(filters.academicYearId).then(allGrades => {
-            setGrades(isFacultyScope ? allGrades.filter(grade => facultyScope.some(scope => scope.gradeId === grade.id)) : allGrades);
+            setGrades(report === "assignments"
+                ? allGrades.filter(grade => assignments.some(item => item.academicYearId === filters.academicYearId && item.gradeId === grade.id))
+                : isFacultyScope ? allGrades.filter(grade => facultyScope.some(scope => scope.gradeId === grade.id)) : allGrades);
         }).catch(() => toast.error("Unable to load grades."));
-    }, [open, report, filters.academicYearId, isFacultyScope, facultyScope]);
+    }, [open, report, filters.academicYearId, isFacultyScope, facultyScope, assignments]);
 
     useEffect(() => {
-        if (!open || !["student-roster", "attendance", "my-class-strength", "timetable"].includes(report) || !filters.gradeId) {
+        if (!open || !["student-roster", "attendance", "my-class-strength", "timetable", "assignments"].includes(report) || !filters.gradeId) {
             setSections([]);
             return;
         }
         getSectionsByGrade(filters.gradeId).then(allSections => {
-            setSections((report === "my-class-strength" ? allSections : isFacultyScope ? allSections.filter(section => facultyScope.some(scope => scope.gradeId === filters.gradeId && scope.sectionId === section.id)) : allSections).filter(section => section.active).sort((a, b) => a.name.localeCompare(b.name)));
+            setSections((report === "assignments"
+                ? allSections.filter(section => assignments.some(item => item.academicYearId === filters.academicYearId && item.gradeId === filters.gradeId && item.sectionId === section.id))
+                : report === "my-class-strength" ? allSections : isFacultyScope ? allSections.filter(section => facultyScope.some(scope => scope.gradeId === filters.gradeId && scope.sectionId === section.id)) : allSections).filter(section => section.active).sort((a, b) => a.name.localeCompare(b.name)));
         }).catch(() => toast.error("Unable to load sections."));
-    }, [open, report, filters.gradeId, isFacultyScope, facultyScope]);
+    }, [open, report, filters.gradeId, isFacultyScope, facultyScope, assignments, filters.academicYearId]);
 
     const preview = async () => {
         const requestId = ++previewRequestRef.current;
@@ -156,7 +178,9 @@ export default function ContextualReportButton({ report, position = "default" }:
                         ? await previewAttendanceReport(filters)
                         : report === "timetable"
                             ? await previewTimetableReport(filters)
-                            : await previewMyClassStrength(filters);
+                            : report === "assignments"
+                                ? await previewAssignmentReport(filters)
+                                : await previewMyClassStrength(filters);
             if (requestId === previewRequestRef.current) {
                 setData(result);
                 setPreviewStale(false);
@@ -239,7 +263,7 @@ export default function ContextualReportButton({ report, position = "default" }:
                                     </select></label>
                             </div>}
                             {report !== "faculty-directory" && (
-                                <div className={"grid gap-3 sm:grid-cols-2 " + (["student-roster", "attendance", "my-class-strength", "timetable"].includes(report) ? "lg:grid-cols-3" : "")}>
+                                <div className={"grid gap-3 sm:grid-cols-2 " + (["student-roster", "attendance", "my-class-strength", "timetable", "assignments"].includes(report) ? "lg:grid-cols-3" : "")}>
                                     <label className="block">
                                         <span className="mb-1.5 block text-sm font-medium text-slate-700">Academic Year</span>
                                         <select value={filters.academicYearId ?? ""} onChange={(event) => { const selectedYear = academicYears.find(year => year.id === Number(event.target.value)) ?? academicYears.find(year => year.active) ?? academicYears[0]; updateReportFilters((current) => ({ ...current, academicYearId: event.target.value ? Number(event.target.value) : undefined, gradeId: undefined, sectionId: undefined, ...(report === "attendance" ? { startDate: selectedYear?.startDate, endDate: selectedYear?.endDate } : {}) })); }} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand">
@@ -247,7 +271,7 @@ export default function ContextualReportButton({ report, position = "default" }:
                                             {academicYears.map((year) => <option key={year.id} value={year.id}>{year.name}{year.active ? " (Active)" : ""}</option>)}
                                         </select>
                                     </label>
-                                    {["student-roster", "attendance", "my-class-strength", "timetable"].includes(report) && <>
+                                    {["student-roster", "attendance", "my-class-strength", "timetable", "assignments"].includes(report) && <>
                                         <label className="block">
                                             <span className="mb-1.5 block text-sm font-medium text-slate-700">Grade</span>
                                             <select value={filters.gradeId ?? ""} disabled={isFacultyScope && grades.length === 1} onChange={(event) => updateReportFilters((current) => ({ ...current, gradeId: event.target.value ? Number(event.target.value) : undefined, sectionId: undefined }))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand disabled:bg-slate-50 disabled:text-slate-600">
