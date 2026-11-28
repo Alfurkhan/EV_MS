@@ -110,8 +110,12 @@ public class ReportService {
         if (isFaculty && facultyId != null && !facultyId.equals(actor.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Faculty may only view their own assignments.");
         }
-        if (isAdmin && facultyId != null && !userRepository.existsById(facultyId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Faculty not found.");
+        if (isAdmin && facultyId != null) {
+            User selectedFaculty = userRepository.findById(facultyId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Faculty not found."));
+            if (!hasRole(selectedFaculty, RoleName.ROLE_FACULTY)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected account is not a faculty member.");
+            }
         }
         if (subjectId != null && !subjectRepository.existsById(subjectId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found.");
