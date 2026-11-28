@@ -143,7 +143,7 @@ export default function ContextualReportButton({ report, position = "default" }:
     }, [open, report, filters.academicYearId]);
 
     useEffect(() => {
-        if (!open || !["student-roster", "attendance", "my-class-strength", "timetable"].includes(report) || !filters.academicYearId) {
+        if (!open || !["student-roster", "attendance", "my-class-strength", "timetable", "assignments"].includes(report) || !filters.academicYearId) {
             setGrades([]);
             return;
         }
