@@ -1018,7 +1018,8 @@ public class ReportService {
         final List<String> pdfColumns = pdfMainColumns;
         final List<List<String>> pdfRows = pdfMainRows;
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            int mainRowsPerPage = pdfColumns.size() >= 8 ? 30 : 32;
+            boolean assignmentReport = data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report");
+            int mainRowsPerPage = assignmentReport ? 16 : pdfColumns.size() >= 8 ? 30 : 32;
             int mainPages = Math.max(1, (int) Math.ceil(pdfRows.size() / (double) mainRowsPerPage));
             boolean compactAttendanceAudit = !classStrengthReport
                     && data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report")
@@ -1092,14 +1093,14 @@ public class ReportService {
                         }
                     }
                     float headerHeight = 20;
-                    float rowHeight = classStrengthReport ? 20 : pdfColumns.size() >= 8 ? 12.5f : 17;
+                    float rowHeight = assignmentReport ? 34f : classStrengthReport ? 20 : pdfColumns.size() >= 8 ? 12.5f : 17;
                     float[] columnRatios = pdfColumnRatios(pdfColumns);
                     float[] columnWidths = new float[pdfColumns.size()];
                     for (int col = 0; col < columnWidths.length; col++) columnWidths[col] = usableWidth * columnRatios[col];
                     stream.setNonStrokingColor(color(data.getSchool().getPrimaryColor()));
                     stream.addRect(margin, y - headerHeight + 3, usableWidth, headerHeight);
                     stream.fill();
-                    float headerFontSize = pdfColumns.size() >= 8 ? 6.5f : 7.5f;
+                    float headerFontSize = assignmentReport ? 6.0f : pdfColumns.size() >= 8 ? 6.5f : 7.5f;
                     for (int col = 0; col < pdfColumns.size(); col++) {
                         drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), headerFontSize, 4.5f,
                                 margin + pdfColumnOffset(columnWidths, col) + 3, y - 10,
@@ -1131,6 +1132,13 @@ public class ReportService {
                             } else if (pdfColumns.get(col).equalsIgnoreCase("Email")) {
                                 drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6, 4.25f,
                                         margin + pdfColumnOffset(columnWidths, col) + 3, y - 9, value, Color.BLACK, columnWidths[col] - 6);
+                            } else if (assignmentReport) {
+                                List<String> wrapped = wrapPdfCell(value, Math.max(5, (int) (columnWidths[col] / 3.2f)));
+                                for (int line = 0; line < Math.min(3, wrapped.size()); line++) {
+                                    drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6.0f, 4.8f,
+                                            margin + pdfColumnOffset(columnWidths, col) + 2, y - 8 - line * 8,
+                                            wrapped.get(line), Color.BLACK, columnWidths[col] - 4);
+                                }
                             } else {
                                 drawText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), pdfColumns.size() >= 8 ? 6 : 7,
                                         margin + pdfColumnOffset(columnWidths, col) + 3, y - 9,
@@ -2019,6 +2027,10 @@ public class ReportService {
     }
 
     private float[] pdfColumnRatios(List<String> columns) {
+        if (columns.size() == 12 && columns.contains("Due Date") && columns.contains("Student ID")) {
+            float[] weights = {1.65f, 0.72f, 1.05f, 0.72f, 0.88f, 1.25f, 1.05f, 1.05f, 0.82f, 1.05f, 0.92f, 0.92f};
+            return normalizeRatios(weights, columns.size());
+        }
         if (columns.size() == 4 && columns.contains("Student ID") && columns.contains("Student Name")) return new float[]{0.18f, 0.30f, 0.34f, 0.18f};
         if (columns.size() == 6 && columns.get(0).equalsIgnoreCase("Student")) return new float[]{0.27f, 0.24f, 0.13f, 0.12f, 0.10f, 0.14f};
         if (columns.size() == 6 && columns.contains("Username") && columns.contains("Submission Status")) return new float[]{0.22f, 0.22f, 0.18f, 0.12f, 0.12f, 0.14f};
