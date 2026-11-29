@@ -319,7 +319,6 @@ class ReportServiceTest {
         when(ownAssignment.getId()).thenReturn(41L);
         when(ownAssignment.getTitle()).thenReturn("My Draft");
         when(ownAssignment.getFaculty()).thenReturn(faculty);
-        when(otherAssignment.getId()).thenReturn(42L);
         when(otherAssignment.getFaculty()).thenReturn(otherFaculty);
         when(grade.getName()).thenReturn("Grade 8");
         when(section.getName()).thenReturn("B");
