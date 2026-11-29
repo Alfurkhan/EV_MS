@@ -1962,7 +1962,13 @@ public class ReportService {
                         : heading.contains("time") ? 12 : heading.contains("attendance rate") ? 20 : 15;
                 sheet.setColumnWidth(column, width * 256);
             }
-            if (data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report")) {\n                int[] assignmentWidths = {34, 18, 24, 18, 24, 30, 24, 30, 22, 24, 24, 24};\n                for (int column = 0; column < Math.min(reportColumns.size(), assignmentWidths.length); column++) {\n                    sheet.setColumnWidth(column, assignmentWidths[column] * 256);\n                }\n            }\n            if (classStrengthReport) {
+            if (data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report")) {
+                int[] assignmentWidths = {34, 18, 24, 18, 24, 30, 24, 30, 22, 24, 24, 24};
+                for (int column = 0; column < Math.min(reportColumns.size(), assignmentWidths.length); column++) {
+                    sheet.setColumnWidth(column, assignmentWidths[column] * 256);
+                }
+            }
+            if (classStrengthReport) {
                 sheet.setColumnWidth(0, 14 * 256);
                 sheet.setColumnWidth(1, 12 * 256);
                 sheet.setColumnWidth(2, 24 * 256);
@@ -1970,7 +1976,19 @@ public class ReportService {
                 sheet.setColumnWidth(4, 36 * 256);
                 sheet.setColumnWidth(5, 18 * 256);
             }
-            if (data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report")) {\n                for (int rowIndex = 0; rowIndex < reportRows.size(); rowIndex++) {\n                    Row dataRow = sheet.getRow(mainDataStart + rowIndex);\n                    List<String> values = reportRows.get(rowIndex);\n                    int estimatedLines = 1;\n                    for (int column = 0; column < Math.min(values.size(), reportColumns.size()); column++) {\n                        int widthChars = Math.max(8, sheet.getColumnWidth(column) / 256 - 2);\n                        estimatedLines = Math.max(estimatedLines, (int) Math.ceil(Math.max(1, values.get(column).length()) / (double) widthChars));\n                    }\n                    dataRow.setHeightInPoints(Math.min(90, Math.max(30, estimatedLines * 15 + 6)));\n                }\n            }\n            int mainDataEnd = mainDataStart + reportRows.size() - 1;
+            if (data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report")) {
+                for (int rowIndex = 0; rowIndex < reportRows.size(); rowIndex++) {
+                    Row dataRow = sheet.getRow(mainDataStart + rowIndex);
+                    List<String> values = reportRows.get(rowIndex);
+                    int estimatedLines = 1;
+                    for (int column = 0; column < Math.min(values.size(), reportColumns.size()); column++) {
+                        int widthChars = Math.max(8, sheet.getColumnWidth(column) / 256 - 2);
+                        estimatedLines = Math.max(estimatedLines, (int) Math.ceil(Math.max(1, values.get(column).length()) / (double) widthChars));
+                    }
+                    dataRow.setHeightInPoints(Math.min(90, Math.max(30, estimatedLines * 15 + 6)));
+                }
+            }
+            int mainDataEnd = mainDataStart + reportRows.size() - 1;
             if (!reportRows.isEmpty()) sheet.setAutoFilter(new org.apache.poi.ss.util.CellRangeAddress(mainHeaderRow, mainDataEnd, 0, reportColumns.size() - 1));
             int sectionCursor = mainDataStart + reportRows.size() + 2;
             if (!classStrengthReport && data.getSections() != null) {
@@ -2093,7 +2111,11 @@ public class ReportService {
         }
     }
 
-    private String formatAssignmentDate(LocalDateTime value) {\n        return value == null ? "" : value.format(DateTimeFormatter.ofPattern("dd MMM yyyy, h:mm a", Locale.ENGLISH));\n    }\n\n    private void embedExcelLogo(Workbook workbook, Sheet sheet, String logoUrl, int firstLogoColumn, int lastLogoColumn) {
+    private String formatAssignmentDate(LocalDateTime value) {
+        return value == null ? "" : value.format(DateTimeFormatter.ofPattern("dd MMM yyyy, h:mm a", Locale.ENGLISH));
+    }
+
+    private void embedExcelLogo(Workbook workbook, Sheet sheet, String logoUrl, int firstLogoColumn, int lastLogoColumn) {
         if (blank(logoUrl) || !logoUrl.startsWith("/public/school-branding/logo/") || !(workbook instanceof XSSFWorkbook xssf)) return;
         try {
             String fileName = logoUrl.substring("/public/school-branding/logo/".length());
