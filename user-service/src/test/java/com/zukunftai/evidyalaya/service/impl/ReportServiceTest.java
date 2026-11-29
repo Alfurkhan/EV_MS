@@ -93,6 +93,7 @@ class ReportServiceTest {
         when(timetable.getAcademicYear()).thenReturn(year);
         when(timetable.getGrade()).thenReturn(grade);
         when(timetable.getSection()).thenReturn(section);
+        when(section.getGrade()).thenReturn(grade);
         when(timetableRepository.findByFacultyAndStatusAndActiveTrue(faculty,
                 com.zukunftai.evidyalaya.database.TimetableStatus.APPROVED)).thenReturn(List.of(timetable));
         when(gradeRepository.findById(5L)).thenReturn(Optional.of(grade));
@@ -313,9 +314,9 @@ class ReportServiceTest {
             when(assignment.getGrade()).thenReturn(grade);
             when(assignment.getSection()).thenReturn(section);
             when(assignment.getSubject()).thenReturn(subject);
-            when(assignment.getStatus()).thenReturn(AssignmentStatus.DRAFT);
-            when(assignment.getDueAt()).thenReturn(java.time.LocalDateTime.of(2026, 6, 10, 12, 0));
         }
+        when(ownAssignment.getStatus()).thenReturn(AssignmentStatus.DRAFT);
+        when(ownAssignment.getDueAt()).thenReturn(java.time.LocalDateTime.of(2026, 6, 10, 12, 0));
         when(ownAssignment.getId()).thenReturn(41L);
         when(ownAssignment.getTitle()).thenReturn("My Draft");
         when(ownAssignment.getFaculty()).thenReturn(faculty);
