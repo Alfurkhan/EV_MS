@@ -243,8 +243,8 @@ public class ReportService {
                 + " · Subject: " + subjectLabel
                 + " · Faculty: " + facultyLabel
                 + " · Assignment: " + assignmentLabel
-                + " · Due dates: " + (dueStartDate == null ? "Any" : dueStartDate)
-                + " to " + (dueEndDate == null ? "Any" : dueEndDate)
+                + " · Due dates: " + (dueStartDate == null ? "Any" : dueStartDate.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)))
+                + " to " + (dueEndDate == null ? "Any" : dueEndDate.format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)))
                 + " · Assignment status: " + assignmentStatus
                 + " · Submission status: " + submissionStatus;
         return buildReport("Assignment Report", year.getName(),
@@ -1019,7 +1019,7 @@ public class ReportService {
         final List<List<String>> pdfRows = pdfMainRows;
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             boolean assignmentReport = data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report");
-            int mainRowsPerPage = assignmentReport ? 16 : pdfColumns.size() >= 8 ? 30 : 32;
+            int mainRowsPerPage = assignmentReport ? 10 : pdfColumns.size() >= 8 ? 30 : 32;
             int mainPages = Math.max(1, (int) Math.ceil(pdfRows.size() / (double) mainRowsPerPage));
             boolean compactAttendanceAudit = !classStrengthReport
                     && data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report")
