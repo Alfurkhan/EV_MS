@@ -20,6 +20,7 @@ import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.common.usermodel.HyperlinkType;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFColor;
 import org.apache.poi.xssf.usermodel.XSSFFont;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
@@ -1534,7 +1535,7 @@ public class ReportService {
             for (ReportData.ReportSection section : sections) {
                 String sheetName = section.getTitle().replaceAll("[\\\\/?*\\[\\]:]", " ").trim();
                 if (sheetName.length() > 31) sheetName = sheetName.substring(0, 31);
-                Sheet sheet = workbook.createSheet(sheetName);
+                XSSFSheet sheet = (XSSFSheet) workbook.createSheet(sheetName);
                 sheet.setTabColor(toXssfColor(workbook, primary));
                 sheet.setDisplayGridlines(false);
                 for (int c = 0; c < widths.length; c++) sheet.setColumnWidth(c, widths[c] * 256);
