@@ -1093,7 +1093,7 @@ public class ReportService {
                         }
                     }
                     float headerHeight = 20;
-                    float rowHeight = assignmentReport ? 34f : classStrengthReport ? 20 : pdfColumns.size() >= 8 ? 12.5f : 17;
+                    float rowHeight = assignmentReport ? 40f : classStrengthReport ? 20 : pdfColumns.size() >= 8 ? 12.5f : 17;
                     float[] columnRatios = pdfColumnRatios(pdfColumns);
                     float[] columnWidths = new float[pdfColumns.size()];
                     for (int col = 0; col < columnWidths.length; col++) columnWidths[col] = usableWidth * columnRatios[col];
@@ -1132,9 +1132,30 @@ public class ReportService {
                             } else if (pdfColumns.get(col).equalsIgnoreCase("Email")) {
                                 drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6, 4.25f,
                                         margin + pdfColumnOffset(columnWidths, col) + 3, y - 9, value, Color.BLACK, columnWidths[col] - 6);
+                            } else if (assignmentReport && pdfColumns.get(col).equalsIgnoreCase("Student ID")) {
+                                // Never truncate identifiers: wrap long IDs across the enlarged cell.
+                                List<String> idLines = wrapPdfCell(value, Math.max(6, (int) (columnWidths[col] / 3.0f)));
+                                for (int line = 0; line < Math.min(4, idLines.size()); line++) {
+                                    drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 5.8f, 5.0f,
+                                            margin + pdfColumnOffset(columnWidths, col) + 2, y - 7 - line * 8,
+                                            idLines.get(line), Color.BLACK, columnWidths[col] - 4);
+                                }
+                            } else if (assignmentReport && pdfColumns.get(col).equalsIgnoreCase("Due Date")) {
+                                String dateTime = value == null ? "" : value.trim();
+                                int separator = dateTime.indexOf(',');
+                                String datePart = separator >= 0 ? dateTime.substring(0, separator).trim() : dateTime;
+                                String timePart = separator >= 0 ? dateTime.substring(separator + 1).trim() : "";
+                                drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6.0f, 5.2f,
+                                        margin + pdfColumnOffset(columnWidths, col) + 2, y - 9,
+                                        datePart, Color.BLACK, columnWidths[col] - 4);
+                                if (!timePart.isBlank()) {
+                                    drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6.0f, 5.2f,
+                                            margin + pdfColumnOffset(columnWidths, col) + 2, y - 19,
+                                            timePart, Color.BLACK, columnWidths[col] - 4);
+                                }
                             } else if (assignmentReport) {
                                 List<String> wrapped = wrapPdfCell(value, Math.max(5, (int) (columnWidths[col] / 3.2f)));
-                                for (int line = 0; line < Math.min(3, wrapped.size()); line++) {
+                                for (int line = 0; line < Math.min(4, wrapped.size()); line++) {
                                     drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6.0f, 4.8f,
                                             margin + pdfColumnOffset(columnWidths, col) + 2, y - 8 - line * 8,
                                             wrapped.get(line), Color.BLACK, columnWidths[col] - 4);
@@ -1816,8 +1837,6 @@ public class ReportService {
             if (logoStartColumn < maxColumnCount) {
                 sheet.addMergedRegion(new org.apache.poi.ss.util.CellRangeAddress(
                         0, 4, logoStartColumn, maxColumnCount - 1));
-                embedTimetableExcelLogo(workbook, sheet, data.getSchool().getLogoUrl(),
-                        logoStartColumn, maxColumnCount, 0, 5);
             }
             Row schoolRow = sheet.getRow(0);
             int headerTextColumn = 0;
@@ -2046,7 +2065,8 @@ public class ReportService {
 
     private float[] pdfColumnRatios(List<String> columns) {
         if (columns.size() == 12 && columns.contains("Due Date") && columns.contains("Student ID")) {
-            float[] weights = {1.65f, 0.72f, 1.05f, 0.72f, 0.88f, 1.25f, 1.05f, 1.05f, 0.82f, 1.05f, 0.92f, 0.92f};
+            // Prioritize the Student ID column and keep the due date compact for a two-line date/time display.
+            float[] weights = {1.35f, 0.62f, 0.82f, 0.62f, 0.72f, 0.95f, 1.55f, 0.92f, 0.72f, 0.82f, 0.72f, 0.72f};
             return normalizeRatios(weights, columns.size());
         }
         if (columns.size() == 4 && columns.contains("Student ID") && columns.contains("Student Name")) return new float[]{0.18f, 0.30f, 0.34f, 0.18f};
