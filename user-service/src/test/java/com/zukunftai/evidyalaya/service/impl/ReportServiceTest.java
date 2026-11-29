@@ -93,7 +93,6 @@ class ReportServiceTest {
         when(timetable.getAcademicYear()).thenReturn(year);
         when(timetable.getGrade()).thenReturn(grade);
         when(timetable.getSection()).thenReturn(section);
-        when(section.getGrade()).thenReturn(grade);
         when(timetableRepository.findByFacultyAndStatusAndActiveTrue(faculty,
                 com.zukunftai.evidyalaya.database.TimetableStatus.APPROVED)).thenReturn(List.of(timetable));
         when(gradeRepository.findById(5L)).thenReturn(Optional.of(grade));
@@ -168,6 +167,7 @@ class ReportServiceTest {
         when(section.getId()).thenReturn(6L);
         when(section.getName()).thenReturn("A");
         when(section.isActive()).thenReturn(true);
+        when(section.getGrade()).thenReturn(grade);
         when(timetable.getAcademicYear()).thenReturn(year);
         when(timetable.getGrade()).thenReturn(grade);
         when(timetable.getSection()).thenReturn(section);
@@ -309,12 +309,11 @@ class ReportServiceTest {
         when(userService.getPrincipal()).thenReturn(faculty);
         when(academicYearRepository.findById(7L)).thenReturn(Optional.of(year));
         when(assignmentRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(ownAssignment, otherAssignment));
-        for (Assignment assignment : List.of(ownAssignment, otherAssignment)) {
-            when(assignment.getAcademicYear()).thenReturn(year);
-            when(assignment.getGrade()).thenReturn(grade);
-            when(assignment.getSection()).thenReturn(section);
-            when(assignment.getSubject()).thenReturn(subject);
-        }
+        when(ownAssignment.getAcademicYear()).thenReturn(year);
+        when(ownAssignment.getGrade()).thenReturn(grade);
+        when(ownAssignment.getSection()).thenReturn(section);
+        when(ownAssignment.getSubject()).thenReturn(subject);
+        when(otherAssignment.getAcademicYear()).thenReturn(year);
         when(ownAssignment.getStatus()).thenReturn(AssignmentStatus.DRAFT);
         when(ownAssignment.getDueAt()).thenReturn(java.time.LocalDateTime.of(2026, 6, 10, 12, 0));
         when(ownAssignment.getId()).thenReturn(41L);
