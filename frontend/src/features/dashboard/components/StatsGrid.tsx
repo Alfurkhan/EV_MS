@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import {
     Users,
     GraduationCap,
@@ -12,307 +11,179 @@ import {
 
 import StatsCard from "./StatsCard";
 import { useAuth } from "../../../contexts/AuthContext";
-
-import { getMyClassesToday } from "../../faculty/services/facultyService";
-
+import {
+    getMyClassesToday,
+    getAttendanceDashboard,
+    getFaculties,
+} from "../../faculty/services/facultyService";
 import { getMyStudentsCount } from "../../academic/services/studentEnrollmentService";
-
-import { getAttendanceDashboard } from "../../faculty/services/facultyService";
-
 import {
     getMySubjects,
     getMyStudentSubjects,
+    getAllSubjects,
 } from "../../courses/services/subjectService";
+import { getStudents } from "../../students/services/studentService";
+import {
+    getStudentAssignments,
+    getStudentAssignmentSubmissions,
+} from "../../assignments/services/assignmentService";
+import { getUnreadNotificationCount } from "../../notifications/services/notificationService";
 
 export default function StatsGrid() {
     const { hasRole } = useAuth();
-
     const isAdmin = hasRole("ROLE_ADMIN");
     const isFaculty = hasRole("ROLE_FACULTY");
     const isStudent = hasRole("ROLE_STUDENT");
 
-    const [facultyClassCount, setFacultyClassCount] =
-        useState<number | null>(null);
-
-    const [facultyStudentCount, setFacultyStudentCount] =
-        useState<number | null>(null);
-
-    const [facultyCourseCount, setFacultyCourseCount] =
-        useState<number | null>(null);
-
-    const [studentSubjectCount, setStudentSubjectCount] =
-        useState<number | null>(null);
-
-    const [attendancePercentage, setAttendancePercentage] =
-        useState<number | null>(null);
+    const [adminStudentCount, setAdminStudentCount] = useState<number | null>(null);
+    const [adminFacultyCount, setAdminFacultyCount] = useState<number | null>(null);
+    const [adminSubjectCount, setAdminSubjectCount] = useState<number | null>(null);
+    const [facultyClassCount, setFacultyClassCount] = useState<number | null>(null);
+    const [facultyStudentCount, setFacultyStudentCount] = useState<number | null>(null);
+    const [facultyCourseCount, setFacultyCourseCount] = useState<number | null>(null);
+    const [studentSubjectCount, setStudentSubjectCount] = useState<number | null>(null);
+    const [studentAssignmentCount, setStudentAssignmentCount] = useState<number | null>(null);
+    const [unreadNotificationCount, setUnreadNotificationCount] = useState<number | null>(null);
+    const [attendancePercentage, setAttendancePercentage] = useState<number | null>(null);
 
     useEffect(() => {
-        /*
-         * =====================================================
-         * FACULTY DASHBOARD DATA
-         * =====================================================
-         */
+        let cancelled = false;
 
-        if (isFaculty && !isAdmin) {
+        const update = <T,>(setter: (value: T | null) => void, value: T) => {
+            if (!cancelled) setter(value);
+        };
 
-            getMyClassesToday()
-                .then((classes) => {
-                    setFacultyClassCount(classes.length);
-                })
-                .catch((error) => {
-                    console.error(
-                        "Failed to load faculty class count:",
-                        error
-                    );
-                });
+        const load = async () => {
+            if (isAdmin) {
+                const [students, faculties, subjects] = await Promise.allSettled([
+                    getStudents(),
+                    getFaculties(),
+                    getAllSubjects(),
+                ]);
 
-            getMySubjects()
-                .then((subjects) => {
-                    setFacultyCourseCount(subjects.length);
-                })
-                .catch((error) => {
-                    console.error(
-                        "Failed to load faculty course count:",
-                        error
-                    );
-                });
-
-            getMyStudentsCount()
-                .then((count) => {
-                    setFacultyStudentCount(count);
-                })
-                .catch((error) => {
-                    console.error(
-                        "Failed to load faculty student count:",
-                        error
-                    );
-                });
-        }
-
-        getAttendanceDashboard()
-            .then((data) => {
-                if (isAdmin) {
-                    setAttendancePercentage(
-                        data.overallPercentage
-                    );
-                } else if (isStudent) {
-                    setAttendancePercentage(
-                        data.overallPercentage
-                    );
+                if (students.status === "fulfilled") {
+                    update(setAdminStudentCount, students.value.filter(item => item.accountEnabled).length);
                 } else {
-                    setAttendancePercentage(
-                        data.todayPercentage
-                    );
+                    console.error("Failed to load active student count:", students.reason);
                 }
-            })
-            .catch((error) => {
-                console.error(
-                    "Failed to load attendance dashboard:",
-                    error
-                );
-            });
 
+                if (faculties.status === "fulfilled") {
+                    update(setAdminFacultyCount, faculties.value.filter(item => item.accountEnabled).length);
+                } else {
+                    console.error("Failed to load active faculty count:", faculties.reason);
+                }
 
-        /*
-         * =====================================================
-         * STUDENT DASHBOARD DATA
-         * =====================================================
-         */
+                if (subjects.status === "fulfilled") {
+                    update(setAdminSubjectCount, subjects.value.filter(item => item.active).length);
+                } else {
+                    console.error("Failed to load active subject count:", subjects.reason);
+                }
+            }
 
-        if (isStudent && !isAdmin) {
+            if (isFaculty && !isAdmin) {
+                const [classes, subjects, students] = await Promise.allSettled([
+                    getMyClassesToday(),
+                    getMySubjects(),
+                    getMyStudentsCount(),
+                ]);
 
-            getMyStudentSubjects()
-                .then((subjects) => {
-                    setStudentSubjectCount(subjects.length);
-                })
-                .catch((error) => {
-                    console.error(
-                        "Failed to load student subject count:",
-                        error
-                    );
-                });
-        }
+                if (classes.status === "fulfilled") {
+                    update(setFacultyClassCount, classes.value.filter(item => item.status !== "CANCELLED").length);
+                } else {
+                    console.error("Failed to load faculty class count:", classes.reason);
+                }
 
-    }, [isFaculty, isStudent, isAdmin]);
+                if (subjects.status === "fulfilled") {
+                    update(setFacultyCourseCount, subjects.value.filter(item => item.active).length);
+                } else {
+                    console.error("Failed to load faculty subject count:", subjects.reason);
+                }
 
+                if (students.status === "fulfilled") {
+                    update(setFacultyStudentCount, students.value);
+                } else {
+                    console.error("Failed to load faculty student count:", students.reason);
+                }
+            }
+
+            if (isStudent && !isAdmin) {
+                const [subjects, assignments, submissions, unreadCount] = await Promise.allSettled([
+                    getMyStudentSubjects(),
+                    getStudentAssignments(),
+                    getStudentAssignmentSubmissions(),
+                    getUnreadNotificationCount(),
+                ]);
+
+                if (subjects.status === "fulfilled") {
+                    update(setStudentSubjectCount, subjects.value.filter(item => item.active).length);
+                } else {
+                    console.error("Failed to load student subject count:", subjects.reason);
+                }
+
+                if (assignments.status === "fulfilled" && submissions.status === "fulfilled") {
+                    const submittedIds = new Set(submissions.value.map(item => item.assignmentId));
+                    const pending = assignments.value.filter(item =>
+                        item.status === "PUBLISHED" && !submittedIds.has(item.id)
+                    ).length;
+                    update(setStudentAssignmentCount, pending);
+                } else {
+                    console.error("Failed to load pending assignment count:", assignments.status === "rejected" ? assignments.reason : submissions.status === "rejected" ? submissions.reason : undefined);
+                }
+
+                if (unreadCount.status === "fulfilled") {
+                    update(setUnreadNotificationCount, unreadCount.value);
+                } else {
+                    console.error("Failed to load unread notification count:", unreadCount.reason);
+                }
+            }
+
+            try {
+                const attendance = await getAttendanceDashboard();
+                const percentage = isAdmin || isStudent
+                    ? attendance.overallPercentage
+                    : attendance.todayPercentage;
+                update(setAttendancePercentage, percentage);
+            } catch (error) {
+                console.error("Failed to load dashboard attendance:", error);
+            }
+        };
+
+        void load();
+        return () => {
+            cancelled = true;
+        };
+    }, [isAdmin, isFaculty, isStudent]);
+
+    const display = (value: number | null) => value === null ? "—" : value.toLocaleString();
 
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-
-            {/* ========================= */}
-            {/* ADMIN DASHBOARD */}
-            {/* ========================= */}
-
             {isAdmin && (
                 <>
-                    <StatsCard
-                        title="Students"
-                        value="1,248"
-                        subtitle="+32 this month"
-                        icon={Users}
-                        color="text-brand"
-                        bg="bg-brand-soft"
-                        border="border-brand"
-                    />
-
-                    <StatsCard
-                        title="Faculty"
-                        value="86"
-                        subtitle="+4 this month"
-                        icon={GraduationCap}
-                        color="text-green-600"
-                        bg="bg-green-100"
-                        border="border-green-600"
-                    />
-
-                    <StatsCard
-                        title="Courses"
-                        value="42"
-                        subtitle="Across all grades"
-                        icon={BookOpen}
-                        color="text-orange-600"
-                        bg="bg-orange-100"
-                        border="border-orange-600"
-                    />
-
-                    <StatsCard
-                        title="Attendance"
-                        value={
-                            attendancePercentage === null
-                                ? "—"
-                                : `${attendancePercentage}%`
-                        }
-                        subtitle="Overall attendance"
-                        icon={CalendarCheck}
-                        color="text-purple-600"
-                        bg="bg-purple-100"
-                        border="border-purple-600"
-                    />
+                    <StatsCard title="Active Students" value={display(adminStudentCount)} subtitle="Enabled student accounts" icon={Users} color="text-brand" bg="bg-brand-soft" border="border-brand" />
+                    <StatsCard title="Active Faculty" value={display(adminFacultyCount)} subtitle="Enabled faculty accounts" icon={GraduationCap} color="text-green-600" bg="bg-green-100" border="border-green-600" />
+                    <StatsCard title="Active Subjects" value={display(adminSubjectCount)} subtitle="Available across the school" icon={BookOpen} color="text-orange-600" bg="bg-orange-100" border="border-orange-600" />
+                    <StatsCard title="Attendance" value={attendancePercentage === null ? "—" : `${attendancePercentage}%`} subtitle="Overall attendance" icon={CalendarCheck} color="text-purple-600" bg="bg-purple-100" border="border-purple-600" />
                 </>
             )}
-
-
-            {/* ========================= */}
-            {/* FACULTY DASHBOARD */}
-            {/* ========================= */}
 
             {isFaculty && !isAdmin && (
                 <>
-                    <StatsCard
-                        title="My Classes"
-                        value={
-                            facultyClassCount === null
-                                ? "—"
-                                : String(facultyClassCount)
-                        }
-                        subtitle="Scheduled today"
-                        icon={School}
-                        color="text-brand"
-                        bg="bg-brand-soft"
-                        border="border-brand"
-                    />
-
-                    <StatsCard
-                        title="My Students"
-                        value={
-                            facultyStudentCount === null
-                                ? "—"
-                                : String(facultyStudentCount)
-                        }
-                        subtitle="Across all classes"
-                        icon={Users}
-                        color="text-green-600"
-                        bg="bg-green-100"
-                        border="border-green-600"
-                    />
-
-                    <StatsCard
-                        title="My Courses"
-                        value={
-                            facultyCourseCount === null
-                                ? "—"
-                                : String(facultyCourseCount)
-                        }
-                        subtitle="Currently teaching"
-                        icon={BookOpen}
-                        color="text-orange-600"
-                        bg="bg-orange-100"
-                        border="border-orange-600"
-                    />
-
-                    <StatsCard
-                        title="Attendance"
-                        value={
-                            attendancePercentage === null
-                                ? "—"
-                                : `${attendancePercentage}%`
-                        }
-                        subtitle="Today's attendance"
-                        icon={CalendarCheck}
-                        color="text-purple-600"
-                        bg="bg-purple-100"
-                        border="border-purple-600"
-                    />
+                    <StatsCard title="My Classes" value={display(facultyClassCount)} subtitle="Scheduled today" icon={School} color="text-brand" bg="bg-brand-soft" border="border-brand" />
+                    <StatsCard title="My Students" value={display(facultyStudentCount)} subtitle="Across your authorized classes" icon={Users} color="text-green-600" bg="bg-green-100" border="border-green-600" />
+                    <StatsCard title="My Subjects" value={display(facultyCourseCount)} subtitle="Active assigned subjects" icon={BookOpen} color="text-orange-600" bg="bg-orange-100" border="border-orange-600" />
+                    <StatsCard title="Attendance" value={attendancePercentage === null ? "—" : `${attendancePercentage}%`} subtitle="Today's class attendance" icon={CalendarCheck} color="text-purple-600" bg="bg-purple-100" border="border-purple-600" />
                 </>
             )}
-
-
-            {/* ========================= */}
-            {/* STUDENT DASHBOARD */}
-            {/* ========================= */}
 
             {isStudent && !isAdmin && (
                 <>
-                    <StatsCard
-                        title="My Subjects"
-                        value={
-                            studentSubjectCount === null
-                                ? "—"
-                                : String(studentSubjectCount)
-                        }
-                        subtitle="Available for your grade"
-                        icon={BookOpen}
-                        color="text-brand"
-                        bg="bg-brand-soft"
-                        border="border-brand"
-                    />
-
-                    <StatsCard
-                        title="My Attendance"
-                        value={
-                            attendancePercentage === null
-                                ? "—"
-                                : `${attendancePercentage}%`
-                        }
-                        subtitle="Overall attendance"
-                        icon={CalendarCheck}
-                        color="text-green-600"
-                        bg="bg-green-100"
-                        border="border-green-600"
-                    />
-
-                    <StatsCard
-                        title="Assignments"
-                        value="4"
-                        subtitle="Pending submission"
-                        icon={ClipboardList}
-                        color="text-orange-600"
-                        bg="bg-orange-100"
-                        border="border-orange-600"
-                    />
-
-                    <StatsCard
-                        title="Notifications"
-                        value="3"
-                        subtitle="Unread notifications"
-                        icon={Bell}
-                        color="text-purple-600"
-                        bg="bg-purple-100"
-                        border="border-purple-600"
-                    />
+                    <StatsCard title="My Subjects" value={display(studentSubjectCount)} subtitle="Active subjects in your enrollment" icon={BookOpen} color="text-brand" bg="bg-brand-soft" border="border-brand" />
+                    <StatsCard title="My Attendance" value={attendancePercentage === null ? "—" : `${attendancePercentage}%`} subtitle="Overall attendance" icon={CalendarCheck} color="text-green-600" bg="bg-green-100" border="border-green-600" />
+                    <StatsCard title="Assignments" value={display(studentAssignmentCount)} subtitle="Published and not yet submitted" icon={ClipboardList} color="text-orange-600" bg="bg-orange-100" border="border-orange-600" />
+                    <StatsCard title="Notifications" value={display(unreadNotificationCount)} subtitle="Unread notifications" icon={Bell} color="text-purple-600" bg="bg-purple-100" border="border-purple-600" />
                 </>
             )}
-
         </div>
     );
 }
