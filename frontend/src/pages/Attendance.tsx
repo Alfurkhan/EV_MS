@@ -865,7 +865,8 @@ ${
                                     View attendance recorded for your completed classes.
                                 </p>
 
-                                <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                                <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Attendance session filters</summary>
+<div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                                     <div className="flex flex-col gap-4">
 
                                         <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end">
@@ -1086,7 +1087,7 @@ ${
                                             classes
                                         </div>
                                     </div>
-                                </div>
+                                </div></details>
                             </div>
 
                             {historyLoading ? (
@@ -1319,7 +1320,8 @@ ${
                             </div>
 
                             {!attendanceLoading && historyAttendance.length > 0 && (
-                                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Student attendance filters</summary>
+<div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                                     <div className="grid gap-4 md:grid-cols-2">
                                         <div>
                                             <label className="mb-1 block text-sm font-medium text-slate-700">
@@ -1388,7 +1390,7 @@ ${
                                             Clear Filters
                                         </button>
                                     </div>
-                                </div>
+                                </div></details>
                             )}
 
                             {attendanceLoading ? (
@@ -1768,7 +1770,8 @@ function StudentAttendance() {
 
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Attendance filters</summary>
+<div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div className="flex flex-col gap-4">
 
                             <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
@@ -1910,7 +1913,7 @@ function StudentAttendance() {
                             </div>
 
                         </div>
-                    </div>
+                    </div></details>
 
                     {/* HISTORY */}
                     <div className="space-y-4">
@@ -2375,7 +2378,8 @@ function AdminAttendance() {
             ) : (
                 <>
                     {/* FILTERS */}
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> School attendance filters</summary>
+<div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div className="flex flex-col gap-4">
 
                             <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end">
@@ -2660,7 +2664,7 @@ function AdminAttendance() {
                                 records
                             </div>
                         </div>
-                    </div>
+                    </div></details>
 
                     {/* OVERVIEW */}
                     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
