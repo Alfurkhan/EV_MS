@@ -7,8 +7,10 @@ import Button from "../../../components/ui/Button";
 import {
     assignFaculty,
     createSubject,
+    getAllSubjects,
     getFaculties,
     type Faculty,
+    type Subject,
 } from "../services/subjectService";
 
 type Props = {
@@ -33,6 +35,9 @@ export default function AddSubjectModal({
     const [facultyId, setFacultyId] =
         useState("");
 
+    const [existingSubjects, setExistingSubjects] =
+        useState<Subject[]>([]);
+
     const [loadingFaculties, setLoadingFaculties] =
         useState(true);
 
@@ -55,6 +60,16 @@ export default function AddSubjectModal({
                     await getFaculties();
 
                 setFaculties(data);
+
+                try {
+                    const existing = await getAllSubjects();
+                    setExistingSubjects(existing);
+                } catch (subjectError) {
+                    console.error(
+                        "Failed to load existing subjects for duplicate validation:",
+                        subjectError
+                    );
+                }
 
             } catch (error: any) {
 
@@ -106,6 +121,30 @@ export default function AddSubjectModal({
             return;
         }
 
+        const normalizedName = name.trim().toLowerCase();
+        const normalizedCode = code.trim().toLowerCase();
+
+        const duplicateName = existingSubjects.find(
+            (subject) => subject.name.trim().toLowerCase() === normalizedName
+        );
+
+        if (duplicateName) {
+            toast.error(
+                '"' + duplicateName.name + '" already exists. Assign the existing subject to the Grade instead.'
+            );
+            return;
+        }
+
+        const duplicateCode = existingSubjects.find(
+            (subject) => subject.code.trim().toLowerCase() === normalizedCode
+        );
+
+        if (duplicateCode) {
+            toast.error(
+                'Subject code "' + duplicateCode.code + '" is already in use by ' + duplicateCode.name + '.'
+            );
+            return;
+        }
 
         try {
 
@@ -134,41 +173,40 @@ export default function AddSubjectModal({
 
 
             /*
-             * If a Faculty was selected,
-             * assign the subject to that Faculty.
+             * Faculty assignment is a separate request. If it fails,
+             * the Subject still exists; avoid prompting a duplicate retry.
              */
+
+            let facultyAssignmentFailed = false;
 
             if (facultyId) {
-
-                await assignFaculty(
-                    subject.id,
-                    Number(facultyId)
-                );
-
+                try {
+                    await assignFaculty(
+                        subject.id,
+                        Number(facultyId)
+                    );
+                } catch (facultyError: any) {
+                    facultyAssignmentFailed = true;
+                    console.error(
+                        "Subject created, but Faculty assignment failed:",
+                        facultyError
+                    );
+                }
             }
-
-
-            /*
-             * Success message.
-             */
-
-            toast.success(
-                facultyId
-                    ? "Subject created and Faculty assigned successfully."
-                    : "Subject created successfully."
-            );
-
-
-            /*
-             * Notify parent component.
-             */
 
             await onCreated();
 
-
-            /*
-             * Close modal.
-             */
+            if (facultyAssignmentFailed) {
+                toast.error(
+                    "Subject was created, but Faculty assignment failed. Edit the Subject to retry the assignment."
+                );
+            } else {
+                toast.success(
+                    facultyId
+                        ? "Subject created and Faculty assigned successfully."
+                        : "Subject created successfully."
+                );
+            }
 
             onClose();
 
