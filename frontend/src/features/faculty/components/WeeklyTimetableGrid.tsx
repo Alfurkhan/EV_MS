@@ -32,8 +32,9 @@ function minutesOfDay(value: string) {
     return hours * 60 + minutes;
 }
 
-function shortTime(value: string) {
-    return timeLabel(value);
+function formatMinute(value: number) {
+    const normalized = ((value % 1440) + 1440) % 1440;
+    return timeLabel(String(Math.floor(normalized / 60)).padStart(2, "0") + ":" + String(normalized % 60).padStart(2, "0"));
 }
 
 function ClassTile({ item, today, busy, onStart, onEnd }: {
@@ -125,7 +126,7 @@ function ClassTile({ item, today, busy, onStart, onEnd }: {
                     </p>
                     <p className="mt-1 break-words text-[11px] leading-4 text-slate-500">{item.gradeName} · Section {item.sectionName}</p>
                 </div>
-                {live ? <span className="shrink-0 rounded-full bg-red-100 px-2 py-1 text-[10px] font-semibold text-red-700">Live</span> : done ? <CheckCircle2 size={15} className="shrink-0 text-emerald-600"/> : canStart ? <span className="shrink-0 rounded-full bg-brand-soft px-2 py-1 text-[10px] font-semibold text-brand">Ready</span> : isTooEarly ? <span className="shrink-0 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">Opens {shortTime(item.scheduledStartTime.slice(0,5) === item.scheduledStartTime ? item.scheduledStartTime : String(Math.floor(allowedStartMinutes / 60)).padStart(2,"0") + ":" + String((allowedStartMinutes % 60 + 60) % 60).padStart(2,"0"))}</span> : isStartWindowClosed ? <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500">Closed</span> : null}
+                {live ? <span className="shrink-0 rounded-full bg-red-100 px-2 py-1 text-[10px] font-semibold text-red-700">Live</span> : done ? <CheckCircle2 size={15} className="shrink-0 text-emerald-600"/> : canStart ? <span className="shrink-0 rounded-full bg-brand-soft px-2 py-1 text-[10px] font-semibold text-brand">Ready</span> : isTooEarly ? <span className="shrink-0 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">Opens {formatMinute(allowedStartMinutes)}</span> : isStartWindowClosed ? <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500">Closed</span> : null}
             </div>
             {live && <div className="mt-2 flex gap-1.5">
                 <button type="button" onClick={() => navigate(`/attendance?sessionId=${item.sessionId}`)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-brand/30 bg-brand-soft px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand-soft/70"><ClipboardCheck size={13}/> Attendance</button>
