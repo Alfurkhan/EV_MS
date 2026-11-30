@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ConfirmDialog from "../../../components/ConfirmDialog";
 import { approveTimetable, getPendingTimetableApprovals, rejectTimetable } from "../services/timetableService";
 import type { Timetable } from "../types/timetable";
 import toast from "react-hot-toast";
@@ -6,10 +7,14 @@ import toast from "react-hot-toast";
 export default function TimetableApprovalPage() {
     const [items,setItems]=useState<Timetable[]>([]);
     const [loading,setLoading]=useState(true);
+    const [rejectCandidate,setRejectCandidate]=useState<Timetable|null>(null);
+    const [rejectionReason,setRejectionReason]=useState("");
+    const [rejecting,setRejecting]=useState(false);
     const refresh=async()=>{setLoading(true);try{setItems(await getPendingTimetableApprovals());}catch{toast.error("Could not load pending timetables.");}finally{setLoading(false);}};
     useEffect(()=>{void refresh();},[]);
     const approve=async(id:number)=>{try{await approveTimetable(id);toast.success("Timetable approved and published.");await refresh();}catch(error:any){toast.error(error?.response?.data?.message??"Approval failed. Check for timetable conflicts.");}};
-    const reject=async(id:number)=>{const reason=window.prompt("Enter the reason for rejection:");if(!reason?.trim())return;try{await rejectTimetable(id,reason.trim());toast.success("Timetable rejected.");await refresh();}catch{toast.error("Could not reject timetable.");}};
+    const openRejectDialog=(item:Timetable)=>{setRejectCandidate(item);setRejectionReason("");};
+    const reject=async()=>{if(!rejectCandidate||!rejectionReason.trim())return;setRejecting(true);try{await rejectTimetable(rejectCandidate.id,rejectionReason.trim());toast.success("Timetable rejected.");setRejectCandidate(null);setRejectionReason("");await refresh();}catch{toast.error("Could not reject timetable.");}finally{setRejecting(false);}};
     return <div className="mx-auto max-w-6xl space-y-5">
         <header><h1 className="text-2xl font-bold text-slate-900">Timetable Approval Queue</h1><p className="mt-1 text-sm text-slate-600">Review faculty submissions. Approving publishes the timetable to students; rejection requires a reason.</p></header>
         <section className="rounded-2xl border bg-white p-6 shadow-sm">
@@ -21,7 +26,7 @@ export default function TimetableApprovalPage() {
                     <p className="text-sm text-slate-600">{item.dayOfWeek}, {item.startTime}–{item.endTime} · {item.startDate} to {item.endDate}</p>
                     <p className="text-sm text-slate-600">{item.classType==="ONLINE"?item.meetingLink:item.room}</p>
                     {item.notes&&<p className="mt-1 text-sm text-slate-500">Notes: {item.notes}</p>}
-                </div><div className="flex gap-2"><button onClick={()=>void approve(item.id)} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Approve</button><button onClick={()=>void reject(item.id)} className="rounded-lg border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700">Reject</button></div></div>
+                </div><div className="flex gap-2"><button onClick={()=>void approve(item.id)} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Approve</button><button onClick={()=>openRejectDialog(item)} className="rounded-lg border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700">Reject</button></div></div>
             </article>)}</div>}
         </section>
     </div>;
