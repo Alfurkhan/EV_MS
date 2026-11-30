@@ -1,5 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import { BookOpen, CalendarDays, CheckCircle2, Clock3, ExternalLink, Monitor, PlayCircle, Square, ClipboardCheck } from "lucide-react";
+import { BookOpen, CalendarDays, CheckCircle2, Clock3, ExternalLink, Monitor, PlayCircle, Square, ClipboardCheck, DoorOpen } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { FacultyClass } from "../types/facultyClass";
 
 interface Props {
@@ -30,36 +32,92 @@ function ClassTile({ item, today, busy, onStart, onEnd }: {
     onStart: (item: FacultyClass) => void; onEnd: (item: FacultyClass) => void;
 }) {
     const navigate = useNavigate();
+    const [detailsOpen, setDetailsOpen] = useState(false);
+    const [position, setPosition] = useState({ top: 0, left: 0 });
+    const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const anchorRef = useRef<HTMLElement | null>(null);
+    const viewerRef = useRef<HTMLDivElement | null>(null);
+    const cancelHide = () => { if (hideTimer.current) clearTimeout(hideTimer.current); };
+    const scheduleHide = () => { cancelHide(); hideTimer.current = setTimeout(() => setDetailsOpen(false), 140); };
+    useEffect(() => () => cancelHide(), []);
+
     const currentDay = DAYS[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1][0];
     const canStart = item.dayOfWeek === currentDay && today >= item.startDate && today <= item.endDate && item.status === "NOT_STARTED";
     const live = item.status === "IN_PROGRESS";
     const done = item.status === "COMPLETED";
     const online = item.classType === "ONLINE";
 
-    return <article className={`flex h-[300px] min-h-[300px] flex-col rounded-xl border p-3 shadow-sm transition hover:shadow-md ${live ? "border-red-200 bg-red-50/70" : done ? "border-emerald-200 bg-emerald-50/60" : canStart ? "border-brand/40 bg-brand-soft/70" : "border-slate-200 bg-white"}`}>
-        <div className="flex min-h-[54px] items-start justify-between gap-2">
-            <div className="min-w-0">
-                <h3 className="line-clamp-2 min-h-[40px] break-words text-sm font-bold leading-5 text-slate-800">{item.subjectName}</h3>
-                <p className="mt-1 min-h-[16px] whitespace-nowrap text-xs leading-4 text-slate-600">{item.gradeName} · Section {item.sectionName}</p>
+    const openDetails = (element: HTMLElement) => {
+        anchorRef.current = element;
+        const rect = element.getBoundingClientRect();
+        const width = Math.min(300, window.innerWidth - 20);
+        const left = Math.max(10, Math.min(rect.left, window.innerWidth - width - 10));
+        const top = Math.min(rect.bottom + 6, window.innerHeight - 240);
+        setPosition({ top: Math.max(10, top), left });
+        setDetailsOpen(true);
+    };
+
+    useEffect(() => {
+        if (!detailsOpen || !anchorRef.current || !viewerRef.current) return;
+        const anchor = anchorRef.current.getBoundingClientRect();
+        const panelHeight = viewerRef.current.getBoundingClientRect().height;
+        const spaceBelow = window.innerHeight - anchor.bottom;
+        const spaceAbove = anchor.top;
+        const top = spaceBelow >= panelHeight + 8
+            ? anchor.bottom + 6
+            : spaceAbove >= panelHeight + 8
+                ? anchor.top - panelHeight - 6
+                : spaceBelow >= spaceAbove
+                    ? anchor.bottom + 6
+                    : anchor.top - panelHeight - 6;
+        setPosition((current) => current.top === top ? current : {
+            top: Math.max(10, Math.min(top, window.innerHeight - panelHeight - 10)),
+            left: current.left,
+        });
+    }, [detailsOpen]);
+
+    const viewer = detailsOpen ? createPortal(
+        <div ref={viewerRef} className="fixed z-[90] w-[min(300px,calc(100vw-20px))] rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl" style={{ top: position.top, left: position.left }} onMouseEnter={() => { cancelHide(); setDetailsOpen(true); }} onMouseLeave={scheduleHide}>
+            <div className="mb-2 flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                    <h3 className="break-words text-sm font-bold text-slate-900">{item.subjectName}</h3>
+                    <p className="mt-0.5 text-xs text-slate-500">{item.subjectCode}</p>
+                </div>
+                {live ? <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">In progress</span> : done ? <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Completed</span> : canStart ? <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand">Today</span> : null}
             </div>
-            {live ? <span className="rounded-full bg-red-100 px-2 py-1 text-[10px] font-semibold text-red-700">Live</span> : done ? <CheckCircle2 size={15} className="text-emerald-600" /> : canStart ? <span className="rounded-full bg-brand-soft px-2 py-1 text-[10px] font-semibold text-brand">Today</span> : null}
-        </div>
-        <div className="mt-2 grid grid-rows-[20px_20px_20px_32px] gap-1.5 text-xs text-slate-600">
-            <p className="flex items-center gap-1.5 whitespace-nowrap font-semibold leading-5 text-slate-700"><Clock3 size={13} className="shrink-0"/><span className="whitespace-nowrap">{timeLabel(item.scheduledStartTime)} – {timeLabel(item.scheduledEndTime)}</span></p>
-            <p className="flex items-center gap-1.5 truncate leading-5"><BookOpen size={13} className="shrink-0"/><span className="truncate">{item.subjectCode}</span></p>
-            <p className="flex items-center gap-1.5 truncate leading-5"><Monitor size={13} className="shrink-0"/><span className="truncate">{online ? "Online class" : item.room || "Room not assigned"}</span></p>
-            <p className="flex items-start gap-1.5 overflow-hidden text-[11px] leading-4 text-slate-500"><CalendarDays size={12} className="mt-0.5 shrink-0"/><span className="line-clamp-2">{dateLabel(item.startDate)} – {dateLabel(item.endDate)}</span></p>
-        </div>
-        <div className="mt-1 min-h-[18px]">{online && item.meetingLink && <a href={item.meetingLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"><ExternalLink size={12}/> Meeting link</a>}</div>
-        <div className="mt-1 min-h-[18px] text-[11px] leading-4 text-slate-500">{item.notes ? <p className="line-clamp-2" title={item.notes}>{item.notes}</p> : null}</div>
-        <div className="mt-auto">
-        {live && <div className="mt-3 flex flex-col gap-2">
-            <button type="button" onClick={() => navigate(`/attendance?sessionId=${item.sessionId}`)} className="inline-flex items-center justify-center gap-1 rounded-lg border border-brand/30 bg-brand-soft px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand-soft/70"><ClipboardCheck size={13}/> Attendance</button>
-            <button type="button" disabled={busy} onClick={() => onEnd(item)} className="inline-flex items-center justify-center gap-1 rounded-lg bg-red-600 px-2 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"><Square size={12}/> End Class</button>
-        </div>}
-        {canStart && <button type="button" disabled={busy} onClick={() => onStart(item)} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand px-2 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"><PlayCircle size={14}/> Start Class</button>}
-        </div>
-    </article>;
+            <div className="space-y-2 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
+                <div className="flex items-start gap-2"><BookOpen size={14} className="mt-0.5 shrink-0 text-brand"/><span>{item.gradeName} · Section {item.sectionName}</span></div>
+                <div className="flex items-start gap-2"><Clock3 size={14} className="mt-0.5 shrink-0 text-brand"/><span>{timeLabel(item.scheduledStartTime)} – {timeLabel(item.scheduledEndTime)}</span></div>
+                <div className="flex items-start gap-2">{online ? <Monitor size={14} className="mt-0.5 shrink-0 text-brand"/> : <DoorOpen size={14} className="mt-0.5 shrink-0 text-amber-600"/>}<span>{online ? "Online class" : item.room || "Room not assigned"}</span></div>
+                <div className="flex items-start gap-2"><CalendarDays size={14} className="mt-0.5 shrink-0 text-slate-400"/><span>{dateLabel(item.startDate)} – {dateLabel(item.endDate)}</span></div>
+                {item.notes && <p className="border-t border-slate-100 pt-2 text-[11px] leading-4 text-slate-500">{item.notes}</p>}
+                {online && item.meetingLink && <a href={item.meetingLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"><ExternalLink size={12}/> Open meeting link</a>}
+            </div>
+            <p className="mt-2 border-t border-slate-100 pt-2 text-[11px] text-slate-400">Hover to view schedule details</p>
+        </div>, document.body
+    ) : null;
+
+    return <>
+        <article onMouseEnter={(event) => openDetails(event.currentTarget)} onMouseLeave={scheduleHide} className={`rounded-lg border px-3 py-2.5 shadow-sm transition hover:shadow-md ${live ? "border-red-200 bg-red-50/70" : done ? "border-emerald-200 bg-emerald-50/60" : canStart ? "border-brand/40 bg-brand-soft/70" : "border-slate-200 bg-white"}`}>
+            <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                    <h3 className="whitespace-normal break-words text-[15px] font-bold leading-snug text-slate-800">{item.subjectName}</h3>
+                    <p className="mt-1 flex items-center gap-1.5 text-[11px] leading-4 text-slate-600">
+                        <Clock3 size={12} className="shrink-0 text-slate-400"/>
+                        <span className="whitespace-normal">{timeLabel(item.scheduledStartTime)} – {timeLabel(item.scheduledEndTime)}</span>
+                    </p>
+                    <p className="mt-1 break-words text-[11px] leading-4 text-slate-500">{item.gradeName} · Section {item.sectionName}</p>
+                </div>
+                {live ? <span className="shrink-0 rounded-full bg-red-100 px-2 py-1 text-[10px] font-semibold text-red-700">Live</span> : done ? <CheckCircle2 size={15} className="shrink-0 text-emerald-600"/> : canStart ? <span className="shrink-0 rounded-full bg-brand-soft px-2 py-1 text-[10px] font-semibold text-brand">Today</span> : null}
+            </div>
+            {live && <div className="mt-2 flex gap-1.5">
+                <button type="button" onClick={() => navigate(`/attendance?sessionId=${item.sessionId}`)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-brand/30 bg-brand-soft px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand-soft/70"><ClipboardCheck size={13}/> Attendance</button>
+                <button type="button" disabled={busy} onClick={() => onEnd(item)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-red-600 px-2 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"><Square size={12}/> End</button>
+            </div>}
+            {canStart && <button type="button" disabled={busy} onClick={() => onStart(item)} className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand px-2 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"><PlayCircle size={14}/> Start Class</button>}
+        </article>
+        {viewer}
+    </>;
 }
 
 export default function WeeklyTimetableGrid({ classes, actionLoading, onStart, onEnd }: Props) {
@@ -85,11 +143,11 @@ export default function WeeklyTimetableGrid({ classes, actionLoading, onStart, o
                 })}
             </div>
             {slots.length === 0 ? <div className="p-12 text-center text-sm text-slate-500">No scheduled time slots found.</div> : slots.map(slot => <div key={slot} className="grid grid-cols-[76px_repeat(7,minmax(0,1fr))] border-b border-slate-100 last:border-b-0">
-                <div className="flex items-start justify-center border-r border-slate-200 bg-slate-50 px-1 py-4 text-center text-xs font-semibold text-slate-500">{timeLabel(slot)} – {timeLabel(classes.filter(item => item.scheduledStartTime.slice(0,5) === slot).map(item => item.scheduledEndTime).sort().slice(-1)[0] || slot)}</div>
+                <div className="flex items-start justify-center border-r border-slate-200 bg-slate-50 px-1 py-4 text-center text-xs font-semibold text-slate-500">{timeLabel(slot)} – {timeLabel(classes.filter(item => item.scheduledStartTime.slice(0,5) === slot).map(item => item.scheduledEndTime).sort().slice(-1)[0] || slot}</div>
                 {DAYS.map(([key]) => {
                     const items = classes.filter(item => item.dayOfWeek === key && item.scheduledStartTime.slice(0,5) === slot).sort((a,b) => a.scheduledStartTime.localeCompare(b.scheduledStartTime));
                     return <div key={key} className={`min-h-28 border-r border-slate-100 p-2 last:border-r-0 ${key === todayKey ? "bg-brand-soft/30" : ""}`}>
-                        <div className="space-y-2">{items.map(item => <ClassTile key={item.timetableId} item={item} today={today} busy={actionLoading === item.timetableId || (item.sessionId !== null && actionLoading === item.sessionId)} onStart={onStart} onEnd={onEnd}/>)}</div>
+                        <div className="space-y-1.5">{items.map(item => <ClassTile key={item.timetableId} item={item} today={today} busy={actionLoading === item.timetableId || (item.sessionId !== null && actionLoading === item.sessionId)} onStart={onStart} onEnd={onEnd}/>)}</div>
                     </div>;
                 })}
             </div>)}
