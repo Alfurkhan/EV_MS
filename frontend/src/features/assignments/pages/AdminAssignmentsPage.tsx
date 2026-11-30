@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import ContextualReportButton from "../../reports/components/ContextualReportButton";
 import toast from "react-hot-toast";
-import { ClipboardList, Download, Eye, RefreshCw, Search, X } from "lucide-react";
+import { ClipboardList, Download, Eye, RefreshCw, Search, X, ChevronDown, Filter } from "lucide-react";
 import {
     downloadAssignmentAttachment,
     getAdminAssignments,
@@ -17,6 +17,8 @@ export default function AdminAssignmentsPage() {
     const [gradeFilter, setGradeFilter] = useState("");
     const [sectionFilter, setSectionFilter] = useState("");
     const [statusFilter, setStatusFilter] = useState("");
+    const [facultyFilter, setFacultyFilter] = useState("");
+    const [filtersOpen, setFiltersOpen] = useState(false);
 
     const refresh = async () => {
         setLoading(true);
@@ -39,6 +41,7 @@ export default function AdminAssignmentsPage() {
         () => [...new Set(assignments.map((item) => item.gradeName))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
         [assignments],
     );
+    const faculties = useMemo(() => Array.from(new Map(assignments.map((item) => [item.facultyId, item.facultyName])).entries()).sort((a, b) => a[1].localeCompare(b[1])), [assignments]);
     const sections = useMemo(
         () => [...new Set(assignments.filter((item) => !gradeFilter || item.gradeName === gradeFilter).map((item) => item.sectionName))].sort(),
         [assignments, gradeFilter],
@@ -55,9 +58,10 @@ export default function AdminAssignmentsPage() {
                 && (!subjectFilter || item.subjectName === subjectFilter)
                 && (!gradeFilter || item.gradeName === gradeFilter)
                 && (!sectionFilter || item.sectionName === sectionFilter)
-                && (!statusFilter || item.status === statusFilter);
+                && (!statusFilter || item.status === statusFilter)
+                && (!facultyFilter || String(item.facultyId) === facultyFilter);
         });
-    }, [assignments, search, subjectFilter, gradeFilter, sectionFilter, statusFilter]);
+    }, [assignments, search, subjectFilter, gradeFilter, sectionFilter, statusFilter, facultyFilter]);
 
     const clearFilters = () => {
         setSearch("");
@@ -87,37 +91,44 @@ export default function AdminAssignmentsPage() {
                 <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs font-medium text-slate-500">Drafts</p><p className="mt-1 text-2xl font-bold text-amber-700">{assignments.filter((item) => item.status === "DRAFT").length}</p></div>
             </div>
 
-            <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center gap-2"><Search size={18} className="text-slate-500" /><h2 className="font-semibold text-slate-800">Find assignments</h2></div>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-                    <label className="space-y-1 text-xs font-semibold text-slate-600 xl:col-span-2">Search assignment, subject, or faculty
-                        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="e.g. Mathematics, Chapter 3, or faculty name" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft" />
-                    </label>
-                    <label className="space-y-1 text-xs font-semibold text-slate-600">Subject
-                        <select value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
-                            <option value="">All subjects</option>{subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
-                        </select>
-                    </label>
-                    <label className="space-y-1 text-xs font-semibold text-slate-600">Grade / class
-                        <select value={gradeFilter} onChange={(event) => { setGradeFilter(event.target.value); setSectionFilter(""); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
-                            <option value="">All classes</option>{grades.map((grade) => <option key={grade} value={grade}>Grade {grade}</option>)}
-                        </select>
-                    </label>
-                    <label className="space-y-1 text-xs font-semibold text-slate-600">Section
-                        <select value={sectionFilter} onChange={(event) => setSectionFilter(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
-                            <option value="">All sections</option>{sections.map((section) => <option key={section} value={section}>Section {section}</option>)}
-                        </select>
-                    </label>
-                    <label className="space-y-1 text-xs font-semibold text-slate-600">Publication status
-                        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
-                            <option value="">All statuses</option><option value="PUBLISHED">Published</option><option value="DRAFT">Draft</option>
-                        </select>
-                    </label>
-                    <div className="flex items-end justify-between gap-3">
-                        <p className="pb-2 text-xs text-slate-500">Showing {filteredAssignments.length} of {assignments.length}</p>
-                        {hasFilters && <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"><X size={14} /> Clear filters</button>}
+            <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} className="flex w-full items-center justify-between gap-3 p-5 text-left">
+                    <span className="flex min-w-0 items-center gap-2"><Filter size={18} className="text-slate-500"/><span className="font-semibold text-slate-800">Filters</span>{hasFilters&&<span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">Active</span>}<span className="text-sm text-slate-400">Showing {filteredAssignments.length} of {assignments.length}</span></span>
+                    <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform ${filtersOpen?"rotate-180":""}`}/>
+                </button>
+                {filtersOpen&&<div className="border-t border-slate-100 p-5">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+                        <label className="space-y-1 text-xs font-semibold text-slate-600 xl:col-span-2">Search assignment, subject, or faculty
+                            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="e.g. Mathematics, Chapter 3, or faculty name" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft" />
+                        </label>
+                        <label className="space-y-1 text-xs font-semibold text-slate-600">Faculty
+                            <select value={facultyFilter} onChange={(event) => setFacultyFilter(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
+                                <option value="">All faculty</option>{faculties.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                            </select>
+                        </label>
+                        <label className="space-y-1 text-xs font-semibold text-slate-600">Subject
+                            <select value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
+                                <option value="">All subjects</option>{subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
+                            </select>
+                        </label>
+                        <label className="space-y-1 text-xs font-semibold text-slate-600">Grade / class
+                            <select value={gradeFilter} onChange={(event) => { setGradeFilter(event.target.value); setSectionFilter(""); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
+                                <option value="">All classes</option>{grades.map((grade) => <option key={grade} value={grade}>Grade {grade}</option>)}
+                            </select>
+                        </label>
+                        <label className="space-y-1 text-xs font-semibold text-slate-600">Section
+                            <select value={sectionFilter} onChange={(event) => setSectionFilter(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
+                                <option value="">All sections</option>{sections.map((section) => <option key={section} value={section}>Section {section}</option>)}
+                            </select>
+                        </label>
+                        <label className="space-y-1 text-xs font-semibold text-slate-600">Publication status
+                            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
+                                <option value="">All statuses</option><option value="PUBLISHED">Published</option><option value="DRAFT">Draft</option>
+                            </select>
+                        </label>
+                        <div className="flex items-end justify-end">{hasFilters&&<button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"><X size={14}/> Clear filters</button>}</div>
                     </div>
-                </div>
+                </div>}
             </section>
 
             {loading ? <div className="rounded-2xl bg-white p-10 text-center text-sm text-slate-500">Loading assignment records…</div>
