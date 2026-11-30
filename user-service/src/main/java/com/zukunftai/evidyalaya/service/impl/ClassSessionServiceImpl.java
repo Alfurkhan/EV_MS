@@ -29,6 +29,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -78,6 +79,7 @@ public class ClassSessionServiceImpl implements ClassSessionService {
 
         validateDateRange(timetable, today);
         validateScheduledDay(timetable, today);
+        validateStartTime(timetable, LocalTime.now());
 
         if (classSessionRepository
                 .existsByTimetableAndSessionDate(timetable, today)) {
@@ -438,6 +440,28 @@ public class ClassSessionServiceImpl implements ClassSessionService {
                     "This class is not active on today's date.",
                     BAD_REQUEST,
                     "CLASS_OUTSIDE_DATE_RANGE"
+            );
+        }
+    }
+
+    /** Faculty may start a scheduled class 15 minutes early, but not after its scheduled end. */
+    private void validateStartTime(Timetable timetable, LocalTime time) {
+        LocalTime allowedStart = timetable.getStartTime().minusMinutes(15);
+        LocalTime scheduledEnd = timetable.getEndTime();
+
+        if (time.isBefore(allowedStart)) {
+            throw new APIException(
+                    "You can start this class 15 minutes before its scheduled start time (" + allowedStart + ").",
+                    BAD_REQUEST,
+                    "CLASS_START_TOO_EARLY"
+            );
+        }
+
+        if (!time.isBefore(scheduledEnd)) {
+            throw new APIException(
+                    "The scheduled class end time has passed. You can no longer start this class today.",
+                    BAD_REQUEST,
+                    "CLASS_START_WINDOW_CLOSED"
             );
         }
     }
