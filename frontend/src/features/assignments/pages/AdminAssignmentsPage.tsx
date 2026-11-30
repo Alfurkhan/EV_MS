@@ -73,7 +73,7 @@ export default function AdminAssignmentsPage() {
         setStatusFilter("");
     };
 
-    const hasFilters = Boolean(search || subjectFilter || gradeFilter || sectionFilter || statusFilter);
+    const hasFilters = Boolean(search || subjectFilter || gradeFilter || sectionFilter || statusFilter || facultyFilter);
 
     return (
         <div className="mx-auto max-w-7xl space-y-6">
@@ -82,9 +82,12 @@ export default function AdminAssignmentsPage() {
                     <h1 className="text-3xl font-bold text-slate-800">Assignment Oversight</h1>
                     <p className="mt-1 text-sm text-slate-500">Search and monitor assignment records, class targets, deadlines, and submissions across the school.</p>
                 </div>
-                <button type="button" onClick={() => void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
-                    <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh
-                </button>
+                <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => setCreateOpen(true)} className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"><PlusCircle size={16}/> Create for Faculty</button>
+                    <button type="button" onClick={() => void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                        <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh
+                    </button>
+                </div>
             </header>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
