@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import ContextualReportButton from "../../reports/components/ContextualReportButton";
 import toast from "react-hot-toast";
-import { ClipboardList, Download, Eye, RefreshCw, Search, X, ChevronDown, Filter } from "lucide-react";
+import { ClipboardList, Download, Eye, RefreshCw, Search, X, ChevronDown, Filter, PlusCircle } from "lucide-react";
+import AdminAssignmentCreateModal from "./AdminAssignmentCreateModal";
 import {
     downloadAssignmentAttachment,
     getAdminAssignments,
@@ -19,6 +20,7 @@ export default function AdminAssignmentsPage() {
     const [statusFilter, setStatusFilter] = useState("");
     const [facultyFilter, setFacultyFilter] = useState("");
     const [filtersOpen, setFiltersOpen] = useState(false);
+    const [createOpen, setCreateOpen] = useState(false);
 
     const refresh = async () => {
         setLoading(true);
@@ -146,7 +148,7 @@ export default function AdminAssignmentsPage() {
                         </tr>)}</tbody>
                     </table></div>
                 </div>}
-            <ContextualReportButton report="assignments" />
+            {createOpen && <AdminAssignmentCreateModal onClose={() => setCreateOpen(false)} onCreated={() => void refresh()} />}\n            <ContextualReportButton report="assignments" />
         </div>
     );
 }
