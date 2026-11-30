@@ -42,11 +42,14 @@ export default function TimetableClassCard({ timetable, onView, onEdit, onToggle
     const openViewer = (element: HTMLElement) => {
         const rect = element.getBoundingClientRect();
         const width = Math.min(300, window.innerWidth - 20);
-        const height = 270;
+        const height = 225;
         let left = Math.min(rect.left, window.innerWidth - width - 10);
         left = Math.max(10, left);
-        let top = rect.bottom + 2;
-        if (top + height > window.innerHeight - 10) top = rect.top - height - 2;
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        let top = spaceBelow >= height + 12 || spaceBelow >= spaceAbove
+            ? rect.bottom + 6
+            : rect.top - height - 6;
         top = Math.max(10, Math.min(top, window.innerHeight - height - 10));
         setPosition({ top, left });
         setHovered(true);
@@ -73,14 +76,14 @@ export default function TimetableClassCard({ timetable, onView, onEdit, onToggle
     ) : null;
 
     return <>
-        <div role="button" tabIndex={0} aria-label={`${timetable.subjectName}, ${timetable.facultyName}. View details`} onClick={onView} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onView(); } }} onMouseEnter={(event) => openViewer(event.currentTarget)} onMouseLeave={scheduleHide} className={`group rounded-lg border px-2.5 py-2 shadow-sm cursor-pointer transition hover:border-brand/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${timetable.active ? "border-brand/15 bg-white" : "border-slate-200 bg-slate-50 opacity-75"}`}>
+        <div role="button" tabIndex={0} aria-label={`${timetable.subjectName}, ${timetable.facultyName}. View details`} onClick={onView} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onView(); } }} onMouseEnter={(event) => openViewer(event.currentTarget)} onMouseLeave={scheduleHide} className={`group rounded-lg border px-3 py-2.5 shadow-sm cursor-pointer transition hover:border-brand/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${timetable.active ? "border-brand/15 bg-white" : "border-slate-200 bg-slate-50 opacity-75"}`}>
             <div className="flex items-start gap-1.5">
                 <div className="min-w-0 flex-1">
-                    <p className={`whitespace-normal break-words text-sm font-bold leading-snug ${timetable.active ? "text-slate-900" : "text-slate-500"}`}>{timetable.subjectName}</p>
+                    <p className={`whitespace-normal break-normal text-[15px] font-bold leading-snug ${timetable.active ? "text-slate-900" : "text-slate-500"}`}>{timetable.subjectName}</p>
                     <p className="mt-0.5 break-words text-[11px] leading-snug text-slate-500">{timetable.facultyName}</p>
                 </div>
                 <div className="shrink-0" onClick={(event) => event.stopPropagation()} onMouseEnter={() => { cancelHide(); setHovered(false); }}>
-                    <ScheduleActionsMenu active={timetable.active} onView={onView} onEdit={onEdit} onToggleStatus={onToggleStatus} onDelete={onDelete} />
+                    <ScheduleActionsMenu compact active={timetable.active} onView={onView} onEdit={onEdit} onToggleStatus={onToggleStatus} onDelete={onDelete} />
                 </div>
             </div>
         </div>
