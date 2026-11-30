@@ -142,7 +142,9 @@ export default function StatsGrid() {
                 const percentage = isAdmin || isStudent
                     ? attendance.overallPercentage
                     : attendance.todayPercentage;
-                update(setAttendancePercentage, percentage);
+                if (percentage !== null) {
+                    update(setAttendancePercentage, percentage);
+                }
             } catch (error) {
                 console.error("Failed to load dashboard attendance:", error);
             }
