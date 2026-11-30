@@ -145,12 +145,15 @@ const menu: MenuSection[] = [
             },
             {
                 icon: BookOpen,
-                label: "My Courses",
+                label: "My Subjects",
                 path: "/courses",
-                allowedRoles: [
-                    "ROLE_FACULTY",
-                    "ROLE_ADMIN",
-                ],
+                allowedRoles: ["ROLE_FACULTY"],
+            },
+            {
+                icon: BookOpen,
+                label: "Subjects",
+                path: "/courses",
+                allowedRoles: ["ROLE_ADMIN"],
             },
             {
                 icon: School,
