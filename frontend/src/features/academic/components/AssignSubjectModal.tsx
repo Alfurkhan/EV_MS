@@ -163,7 +163,7 @@ export default function AssignSubjectModal({
                                     >
                                         <span className={selectedSubjectIds.length ? "font-medium text-slate-800" : "text-slate-500"}>
                                             {selectedSubjectIds.length
-                                                ? selectedSubjectIds.length + " subject(s) selected"
+                                                ? selectedSubjectIds.length + " subject" + (selectedSubjectIds.length === 1 ? "" : "s") + " selected"
                                                 : "Select subjects"}
                                         </span>
                                         <ChevronDown className={"h-4 w-4 text-slate-400 transition-transform " + (dropdownOpen ? "rotate-180" : "")} />
@@ -187,7 +187,11 @@ export default function AssignSubjectModal({
                                                     onClick={toggleSelectAll}
                                                     className="mt-2 flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-xs font-semibold text-brand hover:bg-brand-soft"
                                                 >
-                                                    {allFilteredSelected ? "Deselect visible" : "Select all visible"}
+                                                    {allFilteredSelected
+                                                        ? "Deselect visible"
+                                                        : search.trim()
+                                                            ? "Select all search results"
+                                                            : "Select all available"}
                                                     <span>{filteredSubjects.length} available</span>
                                                 </button>
                                             </div>
@@ -268,7 +272,9 @@ export default function AssignSubjectModal({
                                 className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {assigning && <Loader2 className="h-4 w-4 animate-spin" />}
-                                {assigning ? "Assigning..." : "Assign " + selectedSubjectIds.length}
+                                {assigning
+                                    ? "Assigning..."
+                                    : "Assign " + selectedSubjectIds.length + " subject" + (selectedSubjectIds.length === 1 ? "" : "s")}
                             </button>
                         </div>
                     </div>
