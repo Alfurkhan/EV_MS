@@ -20,6 +20,7 @@ import DeleteScheduleModal from "../components/DeleteScheduleModal";
 import EditScheduleModal from "../components/EditScheduleModal";
 import ScheduleActionsMenu from "../components/ScheduleActionsMenu";
 import ScheduleDetailsModal from "../components/ScheduleDetailsModal";
+import ConfirmDialog from "../../../components/ConfirmDialog";
 import TimetableGrid from "../components/TimetableGrid";
 
 import {
@@ -94,6 +95,9 @@ export default function TimetablePage() {
     const [pendingRequests, setPendingRequests] = useState<Timetable[]>([]);
     const [requestsOpen, setRequestsOpen] = useState(false);
     const [requestsLoading, setRequestsLoading] = useState(false);
+    const [rejectCandidate, setRejectCandidate] = useState<Timetable | null>(null);
+    const [rejectionReason, setRejectionReason] = useState("");
+    const [rejecting, setRejecting] = useState(false);
 
     const refreshPendingRequests = async () => {
         setRequestsLoading(true);
@@ -124,21 +128,27 @@ export default function TimetablePage() {
         }
     };
 
-    const handleRejectRequest = async (item: Timetable) => {
-        const reason = window.prompt("Enter a reason for rejecting this class schedule:");
-        if (!reason?.trim()) {
-            if (reason !== null) setToast({ type: "error", message: "A rejection reason is required." });
-            return;
-        }
+    const handleRejectRequest = (item: Timetable) => {
+        setRejectCandidate(item);
+        setRejectionReason("");
+    };
+
+    const confirmRejectRequest = async () => {
+        if (!rejectCandidate || !rejectionReason.trim()) return;
+        setRejecting(true);
         try {
-            await rejectTimetable(item.id, reason.trim());
+            await rejectTimetable(rejectCandidate.id, rejectionReason.trim());
             setToast({ type: "success", message: "Faculty class schedule rejected." });
+            setRejectCandidate(null);
+            setRejectionReason("");
             await refreshPendingRequests();
         } catch (error) {
             const response = typeof error === "object" && error !== null && "response" in error
                 ? (error as { response?: { data?: { message?: string } } }).response
                 : undefined;
             setToast({ type: "error", message: response?.data?.message ?? "Could not reject this request. Please try again." });
+        } finally {
+            setRejecting(false);
         }
     };
 
@@ -1275,6 +1285,29 @@ export default function TimetablePage() {
                 onSuccess={() =>
                     void handleScheduleDeleted()
                 }
+            />
+
+            {/* Reject faculty timetable request */}
+            <ConfirmDialog
+                open={Boolean(rejectCandidate)}
+                title="Reject class schedule request?"
+                message={rejectCandidate ? `Reject ${rejectCandidate.facultyName}'s ${rejectCandidate.subjectName} schedule for Grade ${rejectCandidate.gradeName}, Section ${rejectCandidate.sectionName}? The faculty member will receive the reason.` : ""}
+                confirmLabel="Reject request"
+                cancelLabel="Cancel"
+                destructive
+                busy={rejecting}
+                reasonLabel="Reason for rejection"
+                reasonPlaceholder="Explain what needs to be corrected…"
+                reasonValue={rejectionReason}
+                onReasonChange={setRejectionReason}
+                reasonRequired
+                onConfirm={() => void confirmRejectRequest()}
+                onCancel={() => {
+                    if (!rejecting) {
+                        setRejectCandidate(null);
+                        setRejectionReason("");
+                    }
+                }}
             />
 
             {/* Schedule Details Modal */}
