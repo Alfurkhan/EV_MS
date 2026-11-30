@@ -71,6 +71,7 @@ export default function AdminAssignmentsPage() {
         setGradeFilter("");
         setSectionFilter("");
         setStatusFilter("");
+        setFacultyFilter("");
     };
 
     const hasFilters = Boolean(search || subjectFilter || gradeFilter || sectionFilter || statusFilter || facultyFilter);
@@ -151,7 +152,8 @@ export default function AdminAssignmentsPage() {
                         </tr>)}</tbody>
                     </table></div>
                 </div>}
-            {createOpen && <AdminAssignmentCreateModal onClose={() => setCreateOpen(false)} onCreated={() => void refresh()} />}\n            <ContextualReportButton report="assignments" />
+            {createOpen && <AdminAssignmentCreateModal onClose={() => setCreateOpen(false)} onCreated={() => void refresh()} />}
+            <ContextualReportButton report="assignments" />
         </div>
     );
 }
