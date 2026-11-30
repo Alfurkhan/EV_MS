@@ -91,6 +91,27 @@ public class AssignmentServiceImpl implements AssignmentService {
     }
 
     @Override
+    public Assignment createDraftForFaculty(Long facultyId, AssignmentRequest request) {
+        if (!isAdmin()) {
+            throw error("Only administrators can create assignments on behalf of faculty.", HttpStatus.FORBIDDEN, "ADMIN_ASSIGNMENT_CREATION_FORBIDDEN");
+        }
+        User faculty = findOrThrow(userRepository.findById(facultyId).orElse(null), "Faculty account not found.");
+        AcademicYear year = findOrThrow(academicYearRepository.findById(request.getAcademicYearId()).orElse(null), "Academic year not found.");
+        Grade grade = findOrThrow(gradeRepository.findById(request.getGradeId()).orElse(null), "Grade not found.");
+        Section section = findOrThrow(sectionRepository.findById(request.getSectionId()).orElse(null), "Section not found.");
+        Subject subject = findOrThrow(subjectRepository.findById(request.getSubjectId()).orElse(null), "Subject not found.");
+        validateTeachingAssignment(faculty, year, grade, section, subject);
+        validateDueDate(request.getDueAt());
+        Instant now = Instant.now();
+        return assignmentRepository.save(Assignment.builder()
+                .title(request.getTitle().trim())
+                .instructions(request.getInstructions().trim())
+                .academicYear(year).grade(grade).section(section).subject(subject).faculty(faculty)
+                .dueAt(request.getDueAt()).status(AssignmentStatus.DRAFT)
+                .createdAt(now).updatedAt(now).build());
+    }
+
+    @Override
     public Assignment updateDraft(Long id, AssignmentRequest request) {
         User faculty = currentUser();
         Assignment assignment = findFacultyAssignment(id, faculty);
@@ -116,7 +137,19 @@ public class AssignmentServiceImpl implements AssignmentService {
 
     @Override
     public Assignment publish(Long id) {
-        Assignment assignment = findFacultyAssignment(id, currentUser());
+        return publishAssignment(findFacultyAssignment(id, currentUser()));
+    }
+
+    @Override
+    public Assignment publishForAdmin(Long id) {
+        if (!isAdmin()) {
+            throw error("Only administrators can publish assignments on behalf of faculty.", HttpStatus.FORBIDDEN, "ADMIN_ASSIGNMENT_PUBLISH_FORBIDDEN");
+        }
+        Assignment assignment = findOrThrow(assignmentRepository.findById(id).orElse(null), "Assignment not found.");
+        return publishAssignment(assignment);
+    }
+
+    private Assignment publishAssignment(Assignment assignment) {
         if (assignment.getStatus() != AssignmentStatus.DRAFT) {
             throw error("Only draft assignments can be published.", HttpStatus.CONFLICT, "ASSIGNMENT_NOT_DRAFT");
         }
@@ -126,9 +159,6 @@ public class AssignmentServiceImpl implements AssignmentService {
         assignment.setStatus(AssignmentStatus.PUBLISHED);
         assignment.setUpdatedAt(Instant.now());
         Assignment published = assignmentRepository.save(assignment);
-
-        // Notify every active student enrolled in the assignment's class.
-        // The deduplication key prevents duplicate delivery if this flow is retried.
         List<User> students = enrollmentRepository.findByAcademicYearAndGradeAndSectionAndActiveTrue(
                         assignment.getAcademicYear(), assignment.getGrade(), assignment.getSection())
                 .stream().map(StudentEnrollment::getStudent).distinct().toList();
@@ -137,21 +167,14 @@ public class AssignmentServiceImpl implements AssignmentService {
                 + assignment.getGrade().getName() + " - " + assignment.getSection().getName()
                 + ". Due: " + assignment.getDueAt() + ".";
         notificationService.createForUsersAndAdmins(students, new NotificationCommand(
-                "ASSIGNMENT",
-                assignment.getId(),
-                "New assignment: " + assignment.getTitle(),
-                message,
-                "ASSIGNMENTS",
-                "NORMAL",
-                "/assignments",
-                "ASSIGNMENT:" + assignment.getId(), true,
-                Map.of(),
+                "ASSIGNMENT", assignment.getId(), "New assignment: " + assignment.getTitle(),
+                message, "ASSIGNMENTS", "NORMAL", "/assignments",
+                "ASSIGNMENT:" + assignment.getId(), true, Map.of(),
                 assignment.getAttachmentPath() == null || assignment.getAttachmentPath().isBlank()
                         ? List.of()
                         : List.of(new EmailAttachmentSource(
                                 resolveStoredAttachment(assignment.getAttachmentPath()).toString(),
-                                assignment.getAttachmentName(),
-                                assignment.getAttachmentContentType())),
+                                assignment.getAttachmentName(), assignment.getAttachmentContentType())),
                 Map.of("facultyName", assignment.getFaculty().getFullName(),
                         "facultyDesignation", "Faculty · " + assignment.getSubject().getName())));
         return published;
@@ -262,6 +285,25 @@ public class AssignmentServiceImpl implements AssignmentService {
     @Override
     public Assignment uploadAssignmentAttachment(Long assignmentId, MultipartFile file) {
         Assignment assignment = findFacultyAssignment(assignmentId, currentUser());
+        if (assignment.getStatus() != AssignmentStatus.DRAFT) {
+            throw error("Attachments can only be changed while an assignment is a draft.", HttpStatus.CONFLICT, "ASSIGNMENT_NOT_DRAFT");
+        }
+        StoredFile stored = storeFile(file);
+        deleteStoredFile(assignment.getAttachmentPath());
+        assignment.setAttachmentPath(stored.path());
+        assignment.setAttachmentName(stored.name());
+        assignment.setAttachmentContentType(stored.contentType());
+        assignment.setAttachmentSize(stored.size());
+        assignment.setUpdatedAt(Instant.now());
+        return assignmentRepository.save(assignment);
+    }
+
+    @Override
+    public Assignment uploadAssignmentAttachmentForAdmin(Long assignmentId, MultipartFile file) {
+        if (!isAdmin()) {
+            throw error("Only administrators can upload attachments on behalf of faculty.", HttpStatus.FORBIDDEN, "ADMIN_ASSIGNMENT_ATTACHMENT_FORBIDDEN");
+        }
+        Assignment assignment = findOrThrow(assignmentRepository.findById(assignmentId).orElse(null), "Assignment not found.");
         if (assignment.getStatus() != AssignmentStatus.DRAFT) {
             throw error("Attachments can only be changed while an assignment is a draft.", HttpStatus.CONFLICT, "ASSIGNMENT_NOT_DRAFT");
         }
