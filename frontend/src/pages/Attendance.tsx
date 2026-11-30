@@ -867,8 +867,8 @@ ${
                                     View attendance recorded for your completed classes.
                                 </p>
 
-                                <details className="space-y-3"><summary className="group flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Attendance session filters<ChevronDown size={16} className="ml-auto transition-transform group-open:rotate-180"/></summary>
-<div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                                <details className="group rounded-2xl border border-slate-200 bg-white shadow-sm"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-left transition hover:bg-slate-50/70"><span className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Filter size={18} className="text-slate-500"/> Filters</span><ChevronDown size={18} className="shrink-0 text-slate-500 transition-transform group-open:rotate-180"/></summary>
+<div className="border-t border-slate-100 p-5">
                                     <div className="flex flex-col gap-4">
 
                                         <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end">
@@ -1322,8 +1322,8 @@ ${
                             </div>
 
                             {!attendanceLoading && historyAttendance.length > 0 && (
-                                <details className="space-y-3"><summary className="group flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Student attendance filters<ChevronDown size={16} className="ml-auto transition-transform group-open:rotate-180"/></summary>
-<div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                <details className="group rounded-2xl border border-slate-200 bg-white shadow-sm"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-left transition hover:bg-slate-50/70"><span className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Filter size={18} className="text-slate-500"/> Filters</span><ChevronDown size={18} className="shrink-0 text-slate-500 transition-transform group-open:rotate-180"/></summary>
+<div className="border-t border-slate-100 p-4">
                                     <div className="grid gap-4 md:grid-cols-2">
                                         <div>
                                             <label className="mb-1 block text-sm font-medium text-slate-700">
@@ -1772,8 +1772,8 @@ function StudentAttendance() {
 
                     </div>
 
-                    <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Attendance filters<ChevronDown size={16} className="ml-auto transition-transform group-open:rotate-180"/></summary>
-<div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <details className="group rounded-2xl border border-slate-200 bg-white shadow-sm"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-left transition hover:bg-slate-50/70"><span className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Filter size={18} className="text-slate-500"/> Filters</span><ChevronDown size={18} className="shrink-0 text-slate-500 transition-transform group-open:rotate-180"/></summary>
+<div className="border-t border-slate-100 p-5">
                         <div className="flex flex-col gap-4">
 
                             <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
@@ -2062,7 +2062,7 @@ function StudentAttendanceCard({
     icon: React.ReactNode;
 }) {
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="border-t border-slate-100 p-4">
             <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
                     {icon}
@@ -2380,8 +2380,8 @@ function AdminAttendance() {
             ) : (
                 <>
                     {/* FILTERS */}
-                    <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> School attendance filters<ChevronDown size={16} className="ml-auto transition-transform group-open:rotate-180"/></summary>
-<div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <details className="group rounded-2xl border border-slate-200 bg-white shadow-sm"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-left transition hover:bg-slate-50/70"><span className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Filter size={18} className="text-slate-500"/> Filters</span><ChevronDown size={18} className="shrink-0 text-slate-500 transition-transform group-open:rotate-180"/></summary>
+<div className="border-t border-slate-100 p-5">
                         <div className="flex flex-col gap-4">
 
                             <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end">
@@ -2893,7 +2893,7 @@ function AdminAttendanceCard({
     icon: React.ReactNode;
 }) {
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="border-t border-slate-100 p-5">
             <div className="flex items-center justify-between">
                 <div>
                     <p className="text-sm font-medium text-slate-500">
