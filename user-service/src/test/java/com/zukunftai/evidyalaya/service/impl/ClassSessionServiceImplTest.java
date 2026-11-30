@@ -120,8 +120,8 @@ class ClassSessionServiceImplTest {
 
         when(userRepository.findByUsername("faculty")).thenReturn(Optional.of(faculty));
         when(timetableRepository.findById(70L)).thenReturn(Optional.of(timetable));
-        when(classSessionRepository.existsByTimetableAndSessionDate(timetable, today)).thenReturn(false);
-        when(classSessionRepository.save(any(ClassSession.class))).thenAnswer(invocation -> {
+        lenient().when(classSessionRepository.existsByTimetableAndSessionDate(timetable, today)).thenReturn(false);
+        lenient().when(classSessionRepository.save(any(ClassSession.class))).thenAnswer(invocation -> {
             ClassSession session = invocation.getArgument(0);
             session.setId(80L);
             return session;
