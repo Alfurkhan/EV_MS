@@ -16,6 +16,8 @@ export default function TimetableClassCard({ timetable, onView, onEdit, onToggle
     const [hovered, setHovered] = useState(false);
     const [position, setPosition] = useState({ top: 0, left: 0 });
     const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const anchorRef = useRef<HTMLElement | null>(null);
+    const viewerRef = useRef<HTMLDivElement | null>(null);
     const cancelHide = () => { if (hideTimer.current) clearTimeout(hideTimer.current); };
     const scheduleHide = () => { cancelHide(); hideTimer.current = setTimeout(() => setHovered(false), 140); };
     useEffect(() => () => cancelHide(), []);
@@ -40,6 +42,7 @@ export default function TimetableClassCard({ timetable, onView, onEdit, onToggle
             : `${formatDate(timetable.startDate)} – ${formatDate(timetable.endDate)}`;
 
     const openViewer = (element: HTMLElement) => {
+        anchorRef.current = element;
         const rect = element.getBoundingClientRect();
         const width = Math.min(300, window.innerWidth - 20);
         const height = 225;
@@ -55,8 +58,20 @@ export default function TimetableClassCard({ timetable, onView, onEdit, onToggle
         setHovered(true);
     };
 
+    useEffect(() => {
+        if (!hovered || !anchorRef.current || !viewerRef.current) return;
+        const anchor = anchorRef.current.getBoundingClientRect();
+        const viewerHeight = viewerRef.current.getBoundingClientRect().height;
+        const margin = 10;
+        const below = window.innerHeight - anchor.bottom;
+        const above = anchor.top;
+        let top = below >= viewerHeight + 8 ? anchor.bottom + 6 : above >= viewerHeight + 8 ? anchor.top - viewerHeight - 6 : below >= above ? anchor.bottom + 6 : anchor.top - viewerHeight - 6;
+        top = Math.max(margin, Math.min(top, window.innerHeight - viewerHeight - margin));
+        setPosition((current) => current.top === top ? current : { ...current, top });
+    }, [hovered]);
+
     const viewer = hovered ? createPortal(
-        <div className="fixed z-[90] rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl" style={{ top: position.top, left: position.left, width: "min(300px, calc(100vw - 20px))" }} onMouseEnter={() => { cancelHide(); setHovered(true); }} onMouseLeave={scheduleHide}>
+        <div ref={viewerRef} className="fixed z-[90] rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl" style={{ top: position.top, left: position.left, width: "min(300px, calc(100vw - 20px))" }} onMouseEnter={() => { cancelHide(); setHovered(true); }} onMouseLeave={scheduleHide}>
             <div className="mb-2 flex items-start justify-between gap-2">
                 <div className="min-w-0">
                     <p className="break-words text-sm font-bold text-slate-900">{timetable.subjectName}</p>
