@@ -12,6 +12,7 @@ import {
     UserCheck,
     Users,
     Filter,
+    ChevronDown,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -866,7 +867,7 @@ ${
                                     View attendance recorded for your completed classes.
                                 </p>
 
-                                <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Attendance session filters</summary>
+                                <details className="space-y-3"><summary className="group flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Attendance session filters<ChevronDown size={16} className="ml-auto transition-transform group-open:rotate-180"/></summary>
 <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                                     <div className="flex flex-col gap-4">
 
@@ -1321,7 +1322,7 @@ ${
                             </div>
 
                             {!attendanceLoading && historyAttendance.length > 0 && (
-                                <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Student attendance filters</summary>
+                                <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Student attendance filters<ChevronDown size={16} className="ml-auto transition-transform group-open:rotate-180"/></summary>
 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                                     <div className="grid gap-4 md:grid-cols-2">
                                         <div>
@@ -1771,7 +1772,7 @@ function StudentAttendance() {
 
                     </div>
 
-                    <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Attendance filters</summary>
+                    <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Attendance filters<ChevronDown size={16} className="ml-auto transition-transform group-open:rotate-180"/></summary>
 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div className="flex flex-col gap-4">
 
@@ -2379,7 +2380,7 @@ function AdminAttendance() {
             ) : (
                 <>
                     {/* FILTERS */}
-                    <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> School attendance filters</summary>
+                    <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> School attendance filters<ChevronDown size={16} className="ml-auto transition-transform group-open:rotate-180"/></summary>
 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div className="flex flex-col gap-4">
 
