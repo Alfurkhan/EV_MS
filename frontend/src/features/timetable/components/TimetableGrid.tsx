@@ -166,10 +166,10 @@ export default function TimetableGrid({
                                 return (
                                     <div
                                         key={`${day.value}-${slot.startTime}`}
-                                        className="min-h-[170px] border-r border-slate-100 p-2.5 last:border-r-0"
+                                        className="min-h-[100px] border-r border-slate-100 p-2 last:border-r-0"
                                     >
                                         {classes.length > 0 ? (
-                                            <div className="space-y-2">
+                                            <div className="space-y-1.5">
                                                 {classes.map(
                                                     (timetable) => (
                                                         <TimetableClassCard
@@ -204,7 +204,7 @@ export default function TimetableGrid({
                                                 )}
                                             </div>
                                         ) : (
-                                            <div className="flex h-full min-h-[145px] items-center justify-center">
+                                            <div className="flex h-full min-h-[88px] items-center justify-center">
                                                 <span className="text-[11px] text-slate-300">
                                                     —
                                                 </span>
