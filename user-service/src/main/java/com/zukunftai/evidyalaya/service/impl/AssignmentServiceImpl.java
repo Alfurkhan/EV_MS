@@ -96,6 +96,10 @@ public class AssignmentServiceImpl implements AssignmentService {
             throw error("Only administrators can create assignments on behalf of faculty.", HttpStatus.FORBIDDEN, "ADMIN_ASSIGNMENT_CREATION_FORBIDDEN");
         }
         User faculty = findOrThrow(userRepository.findById(facultyId).orElse(null), "Faculty account not found.");
+        boolean isFaculty = faculty.getRoles().stream().anyMatch(role -> role.getName() == RoleName.ROLE_FACULTY);
+        if (!isFaculty) {
+            throw error("The selected user is not a faculty member.", HttpStatus.BAD_REQUEST, "ASSIGNMENT_FACULTY_INVALID");
+        }
         AcademicYear year = findOrThrow(academicYearRepository.findById(request.getAcademicYearId()).orElse(null), "Academic year not found.");
         Grade grade = findOrThrow(gradeRepository.findById(request.getGradeId()).orElse(null), "Grade not found.");
         Section section = findOrThrow(sectionRepository.findById(request.getSectionId()).orElse(null), "Section not found.");
