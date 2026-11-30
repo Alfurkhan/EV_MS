@@ -1,14 +1,8 @@
 import type { Timetable } from "../types/timetable";
 import ScheduleActionsMenu from "./ScheduleActionsMenu";
-
-import {
-    CalendarDays,
-    Clock3,
-    DoorOpen,
-    ExternalLink,
-    Monitor,
-    UserRound,
-} from "lucide-react";
+import { CalendarDays, Clock3, DoorOpen, ExternalLink, Monitor, UserRound } from "lucide-react";
+import { useState } from "react";
+import { createPortal } from "react-dom";
 
 interface TimetableClassCardProps {
     timetable: Timetable;
@@ -18,214 +12,74 @@ interface TimetableClassCardProps {
     onDelete: () => void;
 }
 
-export default function TimetableClassCard({
-    timetable,
-    onView,
-    onEdit,
-    onToggleStatus,
-    onDelete,
-}: TimetableClassCardProps) {
-    const formatTime = (time: string) => {
-        const [hours, minutes] = time
-            .split(":")
-            .map(Number);
-
-        const date = new Date();
-
-        date.setHours(hours, minutes, 0, 0);
-
-        return date.toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-        });
-    };
-
-    const formatDate = (value: string) => {
-        if (!value) {
-            return "—";
-        }
-
-        const date = new Date(`${value}T00:00:00`);
-
-        if (Number.isNaN(date.getTime())) {
-            return value;
-        }
-
-        return date.toLocaleDateString([], {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-        });
-    };
-
-    const formatDateRange = () => {
-        if (!timetable.startDate && !timetable.endDate) {
-            return "No date range";
-        }
-
-        if (timetable.startDate === timetable.endDate) {
-            return formatDate(timetable.startDate);
-        }
-
-        return `${formatDate(timetable.startDate)} – ${formatDate(
-    timetable.endDate
-)}`;
-    };
-
+export default function TimetableClassCard({ timetable, onView, onEdit, onToggleStatus, onDelete }: TimetableClassCardProps) {
+    const [hovered, setHovered] = useState(false);
+    const [position, setPosition] = useState({ top: 0, left: 0 });
     const isOnline = timetable.classType === "ONLINE";
 
-    return (
-        <div
-            className={`group relative min-h-[185px] rounded-xl border p-3 shadow-sm transition ${
-    timetable.active
-        ? "border-brand/20 bg-white hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md"
-        : "border-slate-200 bg-slate-50 opacity-75"
-}`}
-        >
-            {/* Header */}
+    const formatTime = (time: string) => {
+        const [hours, minutes] = time.split(":").map(Number);
+        const date = new Date();
+        date.setHours(hours, minutes, 0, 0);
+        return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    };
+    const formatDate = (value: string) => {
+        if (!value) return "—";
+        const date = new Date(`${value}T00:00:00`);
+        if (Number.isNaN(date.getTime())) return value;
+        return date.toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" });
+    };
+    const dateRange = !timetable.startDate && !timetable.endDate
+        ? "No date range"
+        : timetable.startDate === timetable.endDate
+            ? formatDate(timetable.startDate)
+            : `${formatDate(timetable.startDate)} – ${formatDate(timetable.endDate)}`;
+
+    const openViewer = (element: HTMLElement) => {
+        const rect = element.getBoundingClientRect();
+        const width = Math.min(300, window.innerWidth - 20);
+        const height = 270;
+        let left = Math.min(rect.left, window.innerWidth - width - 10);
+        left = Math.max(10, left);
+        let top = rect.bottom + 2;
+        if (top + height > window.innerHeight - 10) top = rect.top - height - 2;
+        top = Math.max(10, Math.min(top, window.innerHeight - height - 10));
+        setPosition({ top, left });
+        setHovered(true);
+    };
+
+    const viewer = hovered ? createPortal(
+        <div className="fixed z-[90] rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl" style={{ top: position.top, left: position.left, width: "min(300px, calc(100vw - 20px))" }} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
             <div className="mb-2 flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                    <p
-                        className={`truncate text-sm font-semibold ${
-    timetable.active
-        ? "text-slate-900"
-        : "text-slate-500"
-}`}
-                        title={timetable.subjectName}
-                    >
-                        {timetable.subjectName}
-                    </p>
-
-                    <p className="mt-0.5 text-[11px] font-medium text-slate-400">
-                        {timetable.subjectCode}
-                    </p>
+                    <p className="break-words text-sm font-bold text-slate-900">{timetable.subjectName}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{timetable.subjectCode}</p>
                 </div>
-
-                <ScheduleActionsMenu
-                    active={timetable.active}
-                    onView={onView}
-                    onEdit={onEdit}
-                    onToggleStatus={onToggleStatus}
-                    onDelete={onDelete}
-                />
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${timetable.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{timetable.active ? "Active" : "Inactive"}</span>
             </div>
-
-            {/* Date Range */}
-            <div className="mb-2 flex items-center gap-1.5 text-[11px] text-slate-500">
-                <CalendarDays
-                    size={12}
-                    className="shrink-0 text-brand"
-                />
-
-                <span
-                    className="truncate"
-                    title={formatDateRange()}
-                >
-                    {formatDateRange()}
-                </span>
+            <div className="space-y-2 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
+                <div className="flex items-start gap-2"><CalendarDays size={14} className="mt-0.5 shrink-0 text-brand" /><span>{dateRange}</span></div>
+                <div className="flex items-start gap-2"><Clock3 size={14} className="mt-0.5 shrink-0 text-brand" /><span>{formatTime(timetable.startTime)} – {formatTime(timetable.endTime)}</span></div>
+                <div className="flex items-start gap-2"><UserRound size={14} className="mt-0.5 shrink-0 text-slate-400" /><span className="break-words">{timetable.facultyName}</span></div>
+                <div className="flex items-start gap-2">{isOnline ? <Monitor size={14} className="mt-0.5 shrink-0 text-brand" /> : <DoorOpen size={14} className="mt-0.5 shrink-0 text-amber-600" />}<span>{isOnline ? "Online class" : `Offline · ${timetable.room || "No room assigned"}`}</span></div>
+                {isOnline && <div className="flex items-start gap-2"><ExternalLink size={14} className="mt-0.5 shrink-0 text-slate-400" />{timetable.meetingLink ? <a href={timetable.meetingLink} target="_blank" rel="noopener noreferrer" className="break-all text-brand hover:underline" onClick={(event) => event.stopPropagation()}>Join meeting</a> : <span>No meeting link</span>}</div>}
             </div>
+            <p className="mt-2 border-t border-slate-100 pt-2 text-[11px] text-slate-400">Click to view full schedule details</p>
+        </div>, document.body
+    ) : null;
 
-            {/* Time */}
-            <div className="mb-2 flex items-center gap-1.5 text-xs text-slate-500">
-                <Clock3
-                    size={13}
-                    className="shrink-0 text-brand"
-                />
-
-                <span>
-                    {formatTime(timetable.startTime)}
-                    {" – "}
-                    {formatTime(timetable.endTime)}
-                </span>
-            </div>
-
-            {/* Faculty */}
-            <div className="mb-2 flex items-center gap-1.5 text-xs text-slate-600">
-                <UserRound
-                    size={13}
-                    className="shrink-0 text-slate-400"
-                />
-
-                <span
-                    className="truncate"
-                    title={timetable.facultyName}
-                >
-                    {timetable.facultyName}
-                </span>
-            </div>
-
-            {/* Class Type */}
-            <div className="mb-2">
-                {isOnline ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand">
-                        <Monitor size={11} />
-                        Online
-                    </span>
-                ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                        <DoorOpen size={11} />
-                        Offline
-                    </span>
-                )}
-            </div>
-
-            {/* Location / Meeting Link */}
-            <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
-                {isOnline ? (
-                    <>
-                        <ExternalLink
-                            size={13}
-                            className="shrink-0 text-slate-400"
-                        />
-
-                        {timetable.meetingLink ? (
-                            <a
-                                href={timetable.meetingLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={(event) =>
-                                    event.stopPropagation()
-                                }
-                                className="truncate text-brand hover:text-brand hover:underline"
-                                title={timetable.meetingLink}
-                            >
-                                Join meeting
-                            </a>
-                        ) : (
-                            <span className="truncate">
-                                No meeting link
-                            </span>
-                        )}
-                    </>
-                ) : (
-                    <>
-                        <DoorOpen
-                            size={13}
-                            className="shrink-0 text-slate-400"
-                        />
-
-                        <span
-                            className="truncate"
-                            title={timetable.room || undefined}
-                        >
-                            {timetable.room || "No room"}
-                        </span>
-                    </>
-                )}
-            </div>
-
-            {/* Status */}
-            <div className="mt-3">
-                {timetable.active ? (
-                    <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        Active
-                    </span>
-                ) : (
-                    <span className="inline-flex rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-                        Inactive
-                    </span>
-                )}
+    return <>
+        <div role="button" tabIndex={0} aria-label={`${timetable.subjectName}, ${timetable.facultyName}. View details`} onClick={onView} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onView(); } }} onMouseEnter={(event) => openViewer(event.currentTarget)} onMouseLeave={() => setHovered(false)} className={`group rounded-lg border px-2.5 py-2 shadow-sm transition hover:border-brand/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${timetable.active ? "border-brand/15 bg-white" : "border-slate-200 bg-slate-50 opacity-75"}`}>
+            <div className="flex items-start gap-1.5">
+                <div className="min-w-0 flex-1">
+                    <p className={`whitespace-normal break-words text-sm font-bold leading-snug ${timetable.active ? "text-slate-900" : "text-slate-500"}`}>{timetable.subjectName}</p>
+                    <p className="mt-0.5 break-words text-[11px] leading-snug text-slate-500">{timetable.facultyName}</p>
+                </div>
+                <div className="shrink-0" onClick={(event) => event.stopPropagation()} onMouseEnter={() => setHovered(false)}>
+                    <ScheduleActionsMenu active={timetable.active} onView={onView} onEdit={onEdit} onToggleStatus={onToggleStatus} onDelete={onDelete} />
+                </div>
             </div>
         </div>
-    );
+        {viewer}
+    </>;
 }
