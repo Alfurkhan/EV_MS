@@ -1,7 +1,7 @@
 import type { Timetable } from "../types/timetable";
 import ScheduleActionsMenu from "./ScheduleActionsMenu";
 import { CalendarDays, Clock3, DoorOpen, ExternalLink, Monitor, UserRound } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 interface TimetableClassCardProps {
@@ -18,6 +18,7 @@ export default function TimetableClassCard({ timetable, onView, onEdit, onToggle
     const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const cancelHide = () => { if (hideTimer.current) clearTimeout(hideTimer.current); };
     const scheduleHide = () => { cancelHide(); hideTimer.current = setTimeout(() => setHovered(false), 140); };
+    useEffect(() => () => cancelHide(), []);
     const isOnline = timetable.classType === "ONLINE";
 
     const formatTime = (time: string) => {
@@ -72,7 +73,7 @@ export default function TimetableClassCard({ timetable, onView, onEdit, onToggle
     ) : null;
 
     return <>
-        <div role="button" tabIndex={0} aria-label={`${timetable.subjectName}, ${timetable.facultyName}. View details`} onClick={onView} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onView(); } }} onMouseEnter={(event) => openViewer(event.currentTarget)} onMouseLeave={scheduleHide} className={`group rounded-lg border px-2.5 py-2 shadow-sm transition hover:border-brand/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${timetable.active ? "border-brand/15 bg-white" : "border-slate-200 bg-slate-50 opacity-75"}`}>
+        <div role="button" tabIndex={0} aria-label={`${timetable.subjectName}, ${timetable.facultyName}. View details`} onClick={onView} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onView(); } }} onMouseEnter={(event) => openViewer(event.currentTarget)} onMouseLeave={scheduleHide} className={`group rounded-lg border px-2.5 py-2 shadow-sm cursor-pointer transition hover:border-brand/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${timetable.active ? "border-brand/15 bg-white" : "border-slate-200 bg-slate-50 opacity-75"}`}>
             <div className="flex items-start gap-1.5">
                 <div className="min-w-0 flex-1">
                     <p className={`whitespace-normal break-words text-sm font-bold leading-snug ${timetable.active ? "text-slate-900" : "text-slate-500"}`}>{timetable.subjectName}</p>
