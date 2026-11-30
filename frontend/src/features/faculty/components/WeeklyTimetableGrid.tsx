@@ -37,8 +37,8 @@ function formatMinute(value: number) {
     return timeLabel(String(Math.floor(normalized / 60)).padStart(2, "0") + ":" + String(normalized % 60).padStart(2, "0"));
 }
 
-function ClassTile({ item, today, busy, onStart, onEnd }: {
-    item: FacultyClass; today: string; busy: boolean;
+function ClassTile({ item, today, now, busy, onStart, onEnd }: {
+    item: FacultyClass; today: string; now: Date; busy: boolean;
     onStart: (item: FacultyClass) => void; onEnd: (item: FacultyClass) => void;
 }) {
     const navigate = useNavigate();
@@ -51,9 +51,8 @@ function ClassTile({ item, today, busy, onStart, onEnd }: {
     const scheduleHide = () => { cancelHide(); hideTimer.current = setTimeout(() => setDetailsOpen(false), 140); };
     useEffect(() => () => cancelHide(), []);
 
-    const currentDate = new Date();
-    const currentDay = DAYS[currentDate.getDay() === 0 ? 6 : currentDate.getDay() - 1][0];
-    const currentMinutes = currentDate.getHours() * 60 + currentDate.getMinutes();
+    const currentDay = DAYS[now.getDay() === 0 ? 6 : now.getDay() - 1][0];
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
     const startMinutes = minutesOfDay(item.scheduledStartTime);
     const endMinutes = minutesOfDay(item.scheduledEndTime);
     const allowedStartMinutes = startMinutes - 15;
@@ -139,7 +138,11 @@ function ClassTile({ item, today, busy, onStart, onEnd }: {
 }
 
 export default function WeeklyTimetableGrid({ classes, actionLoading, onStart, onEnd }: Props) {
-    const now = new Date();
+    const [now, setNow] = useState(() => new Date());
+    useEffect(() => {
+        const timer = setInterval(() => setNow(new Date()), 30_000);
+        return () => clearInterval(timer);
+    }, []);
     const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
     const todayKey = DAYS[now.getDay() === 0 ? 6 : now.getDay()-1][0];
     const slots = [...new Set(classes.map(item => item.scheduledStartTime.slice(0,5)))].sort();
@@ -165,7 +168,7 @@ export default function WeeklyTimetableGrid({ classes, actionLoading, onStart, o
                 {DAYS.map(([key]) => {
                     const items = classes.filter(item => item.dayOfWeek === key && item.scheduledStartTime.slice(0,5) === slot).sort((a,b) => a.scheduledStartTime.localeCompare(b.scheduledStartTime));
                     return <div key={key} className={`min-h-28 border-r border-slate-100 p-2 last:border-r-0 ${key === todayKey ? "bg-brand-soft/30" : ""}`}>
-                        <div className="space-y-1.5">{items.map(item => <ClassTile key={item.timetableId} item={item} today={today} busy={actionLoading === item.timetableId || (item.sessionId !== null && actionLoading === item.sessionId)} onStart={onStart} onEnd={onEnd}/>)}</div>
+                        <div className="space-y-1.5">{items.map(item => <ClassTile key={item.timetableId} item={item} today={today} now={now} busy={actionLoading === item.timetableId || (item.sessionId !== null && actionLoading === item.sessionId)} onStart={onStart} onEnd={onEnd}/>)}</div>
                     </div>;
                 })}
             </div>)}
