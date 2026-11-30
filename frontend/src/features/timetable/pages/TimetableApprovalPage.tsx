@@ -29,5 +29,21 @@ export default function TimetableApprovalPage() {
                 </div><div className="flex gap-2"><button onClick={()=>void approve(item.id)} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">Approve</button><button onClick={()=>openRejectDialog(item)} className="rounded-lg border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700">Reject</button></div></div>
             </article>)}</div>}
         </section>
+        <ConfirmDialog
+            open={Boolean(rejectCandidate)}
+            title="Reject timetable submission?"
+            message={rejectCandidate ? `Reject ${rejectCandidate.facultyName}'s ${rejectCandidate.subjectName} timetable submission for Grade ${rejectCandidate.gradeName}, Section ${rejectCandidate.sectionName}? The faculty member will be able to see the rejection reason.` : ""}
+            confirmLabel="Reject submission"
+            cancelLabel="Cancel"
+            destructive
+            busy={rejecting}
+            reasonLabel="Reason for rejection"
+            reasonPlaceholder="Explain what needs to be corrected…"
+            reasonValue={rejectionReason}
+            onReasonChange={setRejectionReason}
+            reasonRequired
+            onConfirm={()=>void reject()}
+            onCancel={()=>{if(!rejecting){setRejectCandidate(null);setRejectionReason("");}}}
+        />
     </div>;
 }
