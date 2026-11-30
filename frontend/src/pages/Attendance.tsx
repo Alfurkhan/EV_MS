@@ -1322,7 +1322,7 @@ ${
                             </div>
 
                             {!attendanceLoading && historyAttendance.length > 0 && (
-                                <details className="space-y-3"><summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Student attendance filters<ChevronDown size={16} className="ml-auto transition-transform group-open:rotate-180"/></summary>
+                                <details className="space-y-3"><summary className="group flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-slate-500"/> Student attendance filters<ChevronDown size={16} className="ml-auto transition-transform group-open:rotate-180"/></summary>
 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                                     <div className="grid gap-4 md:grid-cols-2">
                                         <div>
