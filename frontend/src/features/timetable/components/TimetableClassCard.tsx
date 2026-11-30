@@ -67,7 +67,7 @@ export default function TimetableClassCard({ timetable, onView, onEdit, onToggle
             <div className="space-y-2 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
                 <div className="flex items-start gap-2"><CalendarDays size={14} className="mt-0.5 shrink-0 text-brand" /><span>{dateRange}</span></div>
                 <div className="flex items-start gap-2"><Clock3 size={14} className="mt-0.5 shrink-0 text-brand" /><span>{formatTime(timetable.startTime)} – {formatTime(timetable.endTime)}</span></div>
-                <div className="flex items-start gap-2"><UserRound size={14} className="mt-0.5 shrink-0 text-slate-400" /><span className="break-words">{timetable.facultyName}</span></div>
+                <div className="flex items-start gap-2"><UserRound size={14} className="mt-0.5 shrink-0 text-slate-400" /><span className="break-words">Faculty: {timetable.facultyName}</span></div>
                 <div className="flex items-start gap-2">{isOnline ? <Monitor size={14} className="mt-0.5 shrink-0 text-brand" /> : <DoorOpen size={14} className="mt-0.5 shrink-0 text-amber-600" />}<span>{isOnline ? "Online class" : `Offline · ${timetable.room || "No room assigned"}`}</span></div>
                 {isOnline && <div className="flex items-start gap-2"><ExternalLink size={14} className="mt-0.5 shrink-0 text-slate-400" />{timetable.meetingLink ? <a href={timetable.meetingLink} target="_blank" rel="noopener noreferrer" className="break-all text-brand hover:underline" onClick={(event) => event.stopPropagation()}>Join meeting</a> : <span>No meeting link</span>}</div>}
             </div>
