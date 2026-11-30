@@ -60,6 +60,22 @@ export async function submitAssignment(id: number, data: AssignmentSubmissionReq
     })).data;
 }
 
+export async function createAdminAssignmentForFaculty(facultyId: number, data: AssignmentRequest): Promise<Assignment> {
+    return (await api.post<Assignment>(`/assignments/admin/faculty/${facultyId}/drafts`, data)).data;
+}
+
+export async function publishAdminAssignment(id: number): Promise<Assignment> {
+    return (await api.put<Assignment>(`/assignments/admin/${id}/publish`)).data;
+}
+
+export async function uploadAdminAssignmentAttachment(id: number, file: File): Promise<Assignment> {
+    const form = new FormData();
+    form.append("file", file);
+    return (await api.post<Assignment>(`/assignments/admin/${id}/attachment`, form, {
+        headers: { "Content-Type": "multipart/form-data" },
+    })).data;
+}
+
 export async function getAdminAssignments(): Promise<Assignment[]> {
     return (await api.get<Assignment[]>("/assignments/admin")).data;
 }
