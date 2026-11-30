@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.*;
@@ -67,7 +68,32 @@ class ClassSessionServiceImplTest {
                 .findByAcademicYearAndGradeAndSectionAndActiveTrue(any(), any(), any());
     }
 
+    @Test
+    void rejectsStartingBeforeAllowedWindow() {
+        LocalTime now = LocalTime.now();
+        fixture(ClassType.OFFLINE, now.plusMinutes(30), now.plusMinutes(90));
+
+        APIException exception = assertThrows(APIException.class, () -> service.startClass(70L));
+        assertEquals("CLASS_START_TOO_EARLY", exception.getResponseErrorCode());
+        verify(classSessionRepository, never()).save(any(ClassSession.class));
+    }
+
+    @Test
+    void rejectsStartingAfterScheduledEnd() {
+        LocalTime now = LocalTime.now();
+        fixture(ClassType.OFFLINE, now.minusMinutes(90), now.minusMinutes(30));
+
+        APIException exception = assertThrows(APIException.class, () -> service.startClass(70L));
+        assertEquals("CLASS_START_WINDOW_CLOSED", exception.getResponseErrorCode());
+        verify(classSessionRepository, never()).save(any(ClassSession.class));
+    }
+
     private Fixture fixture(ClassType classType) {
+        LocalTime now = LocalTime.now();
+        return fixture(classType, now.minusMinutes(10), now.plusMinutes(50));
+    }
+
+    private Fixture fixture(ClassType classType, LocalTime startTime, LocalTime endTime) {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("faculty", "test", List.of()));
 
@@ -85,7 +111,7 @@ class ClassSessionServiceImplTest {
                 .classType(classType).active(true)
                 .startDate(today.minusDays(1)).endDate(today.plusDays(1))
                 .dayOfWeek(today.getDayOfWeek())
-                .startTime(LocalTime.of(9, 0)).endTime(LocalTime.of(10, 0))
+                .startTime(startTime).endTime(endTime)
                 .meetingLink(classType == ClassType.ONLINE ? "https://meet.example/class" : null)
                 .build();
         StudentEnrollment enrollment = StudentEnrollment.builder().id(90L).student(student)
