@@ -188,7 +188,7 @@ export default function ScheduleActionsMenu({
                 onClick={() => {
                     setOpen((current) => !current);
                 }}
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition ${
+                className={`inline-flex ${compact ? "h-8 w-8" : "h-9 w-9"} items-center justify-center rounded-lg border transition ${
     open
         ? "border-brand/30 bg-brand-soft text-brand"
         : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700"
@@ -196,7 +196,7 @@ export default function ScheduleActionsMenu({
                 aria-label="Schedule actions"
                 aria-expanded={open}
             >
-                <MoreVertical size={18} />
+                <MoreVertical size={compact ? 16 : 18} />
             </button>
 
             {open &&
