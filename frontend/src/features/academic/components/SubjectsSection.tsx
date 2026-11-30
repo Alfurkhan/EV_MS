@@ -266,9 +266,9 @@ export default function SubjectsSection({
      * Assign Subject to Grade.
      */
     const handleAssignSubject = async (
-        subjectId: number
+        subjectIds: number[]
     ) => {
-        if (assigningGradeId === null) {
+        if (assigningGradeId === null || subjectIds.length === 0) {
             return;
         }
 
@@ -277,33 +277,42 @@ export default function SubjectsSection({
         try {
             setAssigning(true);
 
-            await assignSubjectToGrade(
-                subjectId,
-                gradeId
-            );
+            let succeeded = 0;
+            const failed: number[] = [];
 
-            toast.success(
-                "Subject assigned successfully."
-            );
+            // Keep requests sequential and track partial successes.
+            for (const subjectId of subjectIds) {
+                try {
+                    await assignSubjectToGrade(subjectId, gradeId);
+                    succeeded += 1;
+                } catch (error) {
+                    console.error(
+                        "Failed to assign subject " + subjectId + " to grade " + gradeId,
+                        error
+                    );
+                    failed.push(subjectId);
+                }
+            }
+
+            if (succeeded > 0) {
+                await loadSubjectsForGrade(gradeId);
+            }
 
             setAssigningGradeId(null);
 
-            /*
-             * Refresh the Grade's subjects.
-             *
-             * This also updates the Subject count in the
-             * accordion header immediately.
-             */
-            await loadSubjectsForGrade(gradeId);
-        } catch (error) {
-            console.error(
-                "Failed to assign subject:",
-                error
-            );
-
-            toast.error(
-                "Failed to assign subject."
-            );
+            if (failed.length === 0) {
+                toast.success(
+                    succeeded === 1
+                        ? "Subject assigned successfully."
+                        : succeeded + " subjects assigned successfully."
+                );
+            } else if (succeeded > 0) {
+                toast.error(
+                    succeeded + " assigned; " + failed.length + " failed. Please retry the remaining subjects."
+                );
+            } else {
+                toast.error("Unable to assign the selected subjects.");
+            }
         } finally {
             setAssigning(false);
         }
