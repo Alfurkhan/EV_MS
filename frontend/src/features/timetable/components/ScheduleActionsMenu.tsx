@@ -16,6 +16,7 @@ interface ScheduleActionsMenuProps {
     onEdit: () => void;
     onToggleStatus: () => void;
     onDelete: () => void;
+    compact?: boolean;
 }
 
 export default function ScheduleActionsMenu({
@@ -24,6 +25,7 @@ export default function ScheduleActionsMenu({
     onEdit,
     onToggleStatus,
     onDelete,
+    compact = false,
 }: ScheduleActionsMenuProps) {
     const [open, setOpen] = useState(false);
 
