@@ -46,10 +46,28 @@ public class AssignmentController {
         return ResponseEntity.status(201).body(toAssignmentResponse(assignmentService.createDraft(request)));
     }
 
+    @PostMapping("/admin/faculty/{facultyId}/drafts")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<AssignmentResponse> createDraftForFaculty(@PathVariable Long facultyId, @Valid @RequestBody AssignmentRequest request) {
+        return ResponseEntity.status(201).body(toAssignmentResponse(assignmentService.createDraftForFaculty(facultyId, request)));
+    }
+
     @PutMapping("/faculty/{id}")
     @PreAuthorize("hasRole('FACULTY')")
     public AssignmentResponse updateDraft(@PathVariable Long id, @Valid @RequestBody AssignmentRequest request) {
         return toAssignmentResponse(assignmentService.updateDraft(id, request));
+    }
+
+    @PutMapping("/admin/{id}/publish")
+    @PreAuthorize("hasRole('ADMIN')")
+    public AssignmentResponse publishForAdmin(@PathVariable Long id) {
+        return toAssignmentResponse(assignmentService.publishForAdmin(id));
+    }
+
+    @PostMapping(path = "/admin/{id}/attachment", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
+    public AssignmentResponse uploadAdminAssignmentAttachment(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        return toAssignmentResponse(assignmentService.uploadAssignmentAttachmentForAdmin(id, file));
     }
 
     @PutMapping("/faculty/{id}/publish")
