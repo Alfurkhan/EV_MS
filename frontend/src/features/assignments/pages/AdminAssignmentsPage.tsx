@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import ContextualReportButton from "../../reports/components/ContextualReportButton";
 import toast from "react-hot-toast";
-import { ClipboardList, Download, Eye, RefreshCw, Search, X, ChevronDown, Filter, PlusCircle } from "lucide-react";
+import { ClipboardList, Download, Eye, RefreshCw, X, ChevronDown, Filter, PlusCircle } from "lucide-react";
 import AdminAssignmentCreateModal from "./AdminAssignmentCreateModal";
 import {
     downloadAssignmentAttachment,
