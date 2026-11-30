@@ -95,7 +95,7 @@ export default function TimetableClassCard({ timetable, onView, onEdit, onToggle
             <div className="flex items-start gap-1.5">
                 <div className="min-w-0 flex-1">
                     <p className={`whitespace-normal break-normal text-[15px] font-bold leading-snug ${timetable.active ? "text-slate-900" : "text-slate-500"}`}>{timetable.subjectName}</p>
-                    <p className="mt-0.5 break-words text-[11px] leading-snug text-slate-500">{timetable.facultyName}</p>
+                    <p className="mt-0.5 break-words text-[11px] leading-snug text-slate-500">Faculty: {timetable.facultyName}</p>
                 </div>
                 <div className="shrink-0" onClick={(event) => event.stopPropagation()} onMouseEnter={() => { cancelHide(); setHovered(false); }}>
                     <ScheduleActionsMenu compact active={timetable.active} onView={onView} onEdit={onEdit} onToggleStatus={onToggleStatus} onDelete={onDelete} />
