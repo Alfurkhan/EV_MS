@@ -11,8 +11,10 @@ import java.nio.file.Path;
 
 public interface AssignmentService {
     Assignment createDraft(AssignmentRequest request);
+    Assignment createDraftForFaculty(Long facultyId, AssignmentRequest request);
     Assignment updateDraft(Long id, AssignmentRequest request);
     Assignment publish(Long id);
+    Assignment publishForAdmin(Long id);
     void deleteAssignment(Long id);
     List<Assignment> getFacultyAssignments();
     List<Assignment> getStudentAssignments();
@@ -22,6 +24,7 @@ public interface AssignmentService {
     List<AssignmentSubmission> getSubmissionsForFaculty(Long assignmentId);
     AssignmentSubmission gradeSubmission(Long submissionId, AssignmentGradeRequest request);
     Assignment uploadAssignmentAttachment(Long assignmentId, MultipartFile file);
+    Assignment uploadAssignmentAttachmentForAdmin(Long assignmentId, MultipartFile file);
     Assignment getAssignmentForAttachment(Long assignmentId);
     AssignmentSubmission getSubmissionForAttachment(Long submissionId);
     boolean isLate(AssignmentSubmission submission);
