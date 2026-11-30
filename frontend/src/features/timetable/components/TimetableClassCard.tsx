@@ -1,7 +1,7 @@
 import type { Timetable } from "../types/timetable";
 import ScheduleActionsMenu from "./ScheduleActionsMenu";
 import { CalendarDays, Clock3, DoorOpen, ExternalLink, Monitor, UserRound } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 interface TimetableClassCardProps {
@@ -15,6 +15,9 @@ interface TimetableClassCardProps {
 export default function TimetableClassCard({ timetable, onView, onEdit, onToggleStatus, onDelete }: TimetableClassCardProps) {
     const [hovered, setHovered] = useState(false);
     const [position, setPosition] = useState({ top: 0, left: 0 });
+    const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const cancelHide = () => { if (hideTimer.current) clearTimeout(hideTimer.current); };
+    const scheduleHide = () => { cancelHide(); hideTimer.current = setTimeout(() => setHovered(false), 140); };
     const isOnline = timetable.classType === "ONLINE";
 
     const formatTime = (time: string) => {
@@ -49,7 +52,7 @@ export default function TimetableClassCard({ timetable, onView, onEdit, onToggle
     };
 
     const viewer = hovered ? createPortal(
-        <div className="fixed z-[90] rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl" style={{ top: position.top, left: position.left, width: "min(300px, calc(100vw - 20px))" }} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+        <div className="fixed z-[90] rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl" style={{ top: position.top, left: position.left, width: "min(300px, calc(100vw - 20px))" }} onMouseEnter={() => { cancelHide(); setHovered(true); }} onMouseLeave={scheduleHide}>
             <div className="mb-2 flex items-start justify-between gap-2">
                 <div className="min-w-0">
                     <p className="break-words text-sm font-bold text-slate-900">{timetable.subjectName}</p>
@@ -69,13 +72,13 @@ export default function TimetableClassCard({ timetable, onView, onEdit, onToggle
     ) : null;
 
     return <>
-        <div role="button" tabIndex={0} aria-label={`${timetable.subjectName}, ${timetable.facultyName}. View details`} onClick={onView} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onView(); } }} onMouseEnter={(event) => openViewer(event.currentTarget)} onMouseLeave={() => setHovered(false)} className={`group rounded-lg border px-2.5 py-2 shadow-sm transition hover:border-brand/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${timetable.active ? "border-brand/15 bg-white" : "border-slate-200 bg-slate-50 opacity-75"}`}>
+        <div role="button" tabIndex={0} aria-label={`${timetable.subjectName}, ${timetable.facultyName}. View details`} onClick={onView} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onView(); } }} onMouseEnter={(event) => openViewer(event.currentTarget)} onMouseLeave={scheduleHide} className={`group rounded-lg border px-2.5 py-2 shadow-sm transition hover:border-brand/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${timetable.active ? "border-brand/15 bg-white" : "border-slate-200 bg-slate-50 opacity-75"}`}>
             <div className="flex items-start gap-1.5">
                 <div className="min-w-0 flex-1">
                     <p className={`whitespace-normal break-words text-sm font-bold leading-snug ${timetable.active ? "text-slate-900" : "text-slate-500"}`}>{timetable.subjectName}</p>
                     <p className="mt-0.5 break-words text-[11px] leading-snug text-slate-500">{timetable.facultyName}</p>
                 </div>
-                <div className="shrink-0" onClick={(event) => event.stopPropagation()} onMouseEnter={() => setHovered(false)}>
+                <div className="shrink-0" onClick={(event) => event.stopPropagation()} onMouseEnter={() => { cancelHide(); setHovered(false); }}>
                     <ScheduleActionsMenu active={timetable.active} onView={onView} onEdit={onEdit} onToggleStatus={onToggleStatus} onDelete={onDelete} />
                 </div>
             </div>
