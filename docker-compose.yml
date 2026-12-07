@@ -83,7 +83,7 @@ services:
       SCHOOL_BRANDING_STORAGE_DIR: /app/uploads/school-branding
 
     volumes:
-      - school_branding_data:/app/uploads/school-branding
+      - uploads_data:/app/uploads
 
     networks:
       - evidyalaya-network
@@ -155,7 +155,7 @@ services:
 # ==========================================
 volumes:
   postgres_data:
-  school_branding_data:
+  uploads_data:
 
 
 # ==========================================

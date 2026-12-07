@@ -33,3 +33,7 @@ Thumbs.db
 # Documentation / local files
 *.docx
 README.md
+# Local upload data and backup artifacts
+/user-service/uploads/
+/-foundation.merge
+/docker-compose.yml.pre-uploads-backup
