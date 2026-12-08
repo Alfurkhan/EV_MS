@@ -366,7 +366,11 @@ public class ReportService {
     }
 
     public byte[] exportStudentRoster(Long academicYearId, Long gradeId, Long sectionId, String format) {
-        return export(getStudentRoster(academicYearId, gradeId, sectionId), format);
+        return exportStudentRoster(academicYearId, gradeId, sectionId, format, false);
+    }
+
+    public byte[] exportStudentRoster(Long academicYearId, Long gradeId, Long sectionId, String format, boolean watermark) {
+        return export(getStudentRoster(academicYearId, gradeId, sectionId), format, watermark);
     }
 
     public byte[] exportFacultyDirectory(String format) {
@@ -374,7 +378,11 @@ public class ReportService {
     }
 
     public byte[] exportFacultyDirectory(Long subjectId, String accountStatus, String format) {
-        return export(getFacultyDirectory(subjectId, accountStatus), format);
+        return exportFacultyDirectory(subjectId, accountStatus, format, false);
+    }
+
+    public byte[] exportFacultyDirectory(Long subjectId, String accountStatus, String format, boolean watermark) {
+        return export(getFacultyDirectory(subjectId, accountStatus), format, watermark);
     }
 
 
@@ -483,7 +491,12 @@ public class ReportService {
 
     public byte[] exportTimetableReport(Long academicYearId, Long gradeId, Long sectionId, Long facultyId,
                                        String dayOfWeek, String classType, String status, String activeFilter, String format) {
-        return export(getTimetableReport(academicYearId, gradeId, sectionId, facultyId, dayOfWeek, classType, status, activeFilter), format);
+        return exportTimetableReport(academicYearId, gradeId, sectionId, facultyId, dayOfWeek, classType, status, activeFilter, format, false);
+    }
+
+    public byte[] exportTimetableReport(Long academicYearId, Long gradeId, Long sectionId, Long facultyId,
+                                       String dayOfWeek, String classType, String status, String activeFilter, String format, boolean watermark) {
+        return export(getTimetableReport(academicYearId, gradeId, sectionId, facultyId, dayOfWeek, classType, status, activeFilter), format, watermark);
     }
 
     public ReportData getAttendanceReport(
@@ -777,7 +790,13 @@ public class ReportService {
     public byte[] exportAttendanceReport(Long academicYearId, Long gradeId, Long sectionId,
                                          java.time.LocalDate fromDate, java.time.LocalDate toDate,
                                          String attendanceStatus, String format) {
-        return export(getAttendanceReport(academicYearId, gradeId, sectionId, fromDate, toDate, attendanceStatus), format);
+        return exportAttendanceReport(academicYearId, gradeId, sectionId, fromDate, toDate, attendanceStatus, format, false);
+    }
+
+    public byte[] exportAttendanceReport(Long academicYearId, Long gradeId, Long sectionId,
+                                         java.time.LocalDate fromDate, java.time.LocalDate toDate,
+                                         String attendanceStatus, String format, boolean watermark) {
+        return export(getAttendanceReport(academicYearId, gradeId, sectionId, fromDate, toDate, attendanceStatus), format, watermark);
     }
 
     public List<FacultyReportScopeOption> getFacultyReportScope(Long academicYearId, String reportKind) {
@@ -896,7 +915,11 @@ public class ReportService {
     }
 
     public byte[] exportFacultyClassStrength(Long academicYearId, Long gradeId, Long sectionId, String format) {
-        return export(getFacultyClassStrength(academicYearId, gradeId, sectionId), format);
+        return exportFacultyClassStrength(academicYearId, gradeId, sectionId, format, false);
+    }
+
+    public byte[] exportFacultyClassStrength(Long academicYearId, Long gradeId, Long sectionId, String format, boolean watermark) {
+        return export(getFacultyClassStrength(academicYearId, gradeId, sectionId), format, watermark);
     }
 
     public record FacultyReportScopeOption(Long gradeId, String gradeName, Long sectionId, String sectionName) {}
@@ -941,7 +964,11 @@ public class ReportService {
     }
 
     public byte[] exportCustomReport(ReportData data, String format) {
-        return export(data, format);
+        return exportCustomReport(data, format, false);
+    }
+
+    public byte[] exportCustomReport(ReportData data, String format, boolean watermark) {
+        return export(data, format, watermark);
     }
 
     private ReportData buildReport(String title, String year, List<String> columns, List<List<String>> rows, String subtitle) {
@@ -979,10 +1006,14 @@ public class ReportService {
     }
 
     private byte[] export(ReportData data, String format) {
+        return export(data, format, false);
+    }
+
+    private byte[] export(ReportData data, String format, boolean watermark) {
         String normalized = format == null ? "pdf" : format.trim().toLowerCase(Locale.ROOT);
         try {
             return switch (normalized) {
-                case "pdf" -> createPdf(data);
+                case "pdf" -> createPdf(data, watermark);
                 case "xlsx", "excel" -> createExcel(data);
                 default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Supported export formats are PDF and Excel (XLSX).");
             };
@@ -993,8 +1024,8 @@ public class ReportService {
         }
     }
 
-    private byte[] createPdf(ReportData data) throws Exception {
-        if (isTimetableReport(data)) return createTimetablePdf(data);
+    private byte[] createPdf(ReportData data, boolean watermark) throws Exception {
+        if (isTimetableReport(data)) return createTimetablePdf(data, watermark);
         boolean classStrengthReport = data.getReportTitle() != null && data.getReportTitle().startsWith("My Class Strength & Student Roster");
         List<String> pdfMainColumns = data.getColumns();
         List<List<String>> pdfMainRows = data.getRows();
@@ -1359,7 +1390,7 @@ public class ReportService {
         return lines;
     }
 
-    private byte[] createTimetablePdf(ReportData data) throws Exception {
+    private byte[] createTimetablePdf(ReportData data, boolean watermark) throws Exception {
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             List<ReportData.ReportSection> sections = data.getSections() == null ? List.of() : data.getSections();
             PDRectangle pageSize = new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth());
