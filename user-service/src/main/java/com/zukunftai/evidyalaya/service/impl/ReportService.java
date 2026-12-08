@@ -16,7 +16,7 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
-import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationBorderStyle;
+import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.util.Matrix;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI;
 import org.apache.poi.ss.usermodel.*;
@@ -1537,9 +1537,9 @@ public class ReportService {
                                             x, y - 17, meetingDisplayLabel(value), new Color(28, 92, 166), cellWidth);
                                     PDAnnotationLink annotation = new PDAnnotationLink();
                                     annotation.setRectangle(new PDRectangle(x, y - rowHeight + 4, cellWidth, rowHeight - 5));
-                                    PDAnnotationBorderStyle linkBorder = new PDAnnotationBorderStyle();
-                                    linkBorder.setWidth(0);
-                                    annotation.setBorderStyle(linkBorder);
+                                    COSArray linkBorder = new COSArray();
+                                    linkBorder.setFloatArray(new float[]{0, 0, 0});
+                                    annotation.setBorder(linkBorder);
                                     PDActionURI action = new PDActionURI(); action.setURI(value); annotation.setAction(action);
                                     page.getAnnotations().add(annotation);
                                 } else {
