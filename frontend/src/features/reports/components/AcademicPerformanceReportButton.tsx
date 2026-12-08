@@ -23,6 +23,7 @@ export default function AcademicPerformanceReportButton({ audience = "admin" }: 
     const [data, setData] = useState<ReportData | null>(null);
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState<"pdf" | "xlsx" | null>(null);
+    const [includeWatermark, setIncludeWatermark] = useState(false);
     const academicYears = useMemo(() => [...new Set(items.map(item => item.academicYearName).filter(Boolean))].sort(), [items]);
     const grades = useMemo(() => [...new Set(items.filter(item => !academicYear || item.academicYearName === academicYear).map(item => item.gradeName))].sort(), [items, academicYear]);
     const sections = useMemo(() => [...new Set(items.filter(item => (!academicYear || item.academicYearName === academicYear) && (!grade || item.gradeName === grade)).map(item => item.sectionName))].sort(), [items, academicYear, grade]);
@@ -70,7 +71,7 @@ export default function AcademicPerformanceReportButton({ audience = "admin" }: 
         try {
             const stem = ["Academic-Performance", selected?.title, selected?.gradeName, selected?.sectionName, selected?.subjectName, audience === "faculty" ? "Faculty" : undefined]
                 .filter(Boolean).join("_").replace(/[^a-zA-Z0-9-_]+/g, "-").replace(/-+/g, "-");
-            await downloadAcademicPerformanceReport(Number(assessmentId), format, stem, audience);
+            await downloadAcademicPerformanceReport(Number(assessmentId), format, stem, audience, includeWatermark);
             toast.success(`Report downloaded as ${format.toUpperCase()}.`);
         } catch (error: any) { toast.error(error?.response?.data?.message || "Unable to export report."); }
         finally { setExporting(null); }
@@ -111,7 +112,7 @@ export default function AcademicPerformanceReportButton({ audience = "admin" }: 
                     {data && <div className="overflow-hidden rounded-xl border border-slate-200">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4">
                             <div className="flex items-center gap-3">{data.school.logoUrl&&<img src={`${api.defaults.baseURL??"/api"}${data.school.logoUrl}`} alt="" className="h-11 w-11 rounded-lg object-contain"/>}<div><p className="font-semibold" style={{color:data.school.primaryColor}}>{data.school.name}</p><h3 className="font-medium text-slate-900">{data.reportTitle}</h3><p className="text-xs text-slate-500">{data.academicYear??""} · {data.generatedAt}</p></div></div>
-                            <div className="flex gap-2"><button type="button" onClick={()=>void exportFile("pdf")} disabled={!!exporting} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">{exporting==="pdf"?<RefreshCw size={15} className="animate-spin"/>:<FileText size={15}/>} PDF</button><button type="button" onClick={()=>void exportFile("xlsx")} disabled={!!exporting} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">{exporting==="xlsx"?<RefreshCw size={15} className="animate-spin"/>:<FileSpreadsheet size={15}/>} Excel</button></div>
+                            <div className="flex flex-wrap items-center gap-3"><label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600"><input type="checkbox" checked={includeWatermark} onChange={e=>setIncludeWatermark(e.target.checked)} className="rounded border-slate-300 text-brand focus:ring-brand"/> Include school watermark in PDF</label><div className="flex gap-2"><button type="button" onClick={()=>void exportFile("pdf") disabled={!!exporting} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">{exporting==="pdf"?<RefreshCw size={15} className="animate-spin"/>:<FileText size={15}/>} PDF</button><button type="button" onClick={()=>void exportFile("xlsx")} disabled={!!exporting} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">{exporting==="xlsx"?<RefreshCw size={15} className="animate-spin"/>:<FileSpreadsheet size={15}/>} Excel</button></div></div>
                         </div>
                         {data.school.tagline&&<p className="px-4 pt-3 text-sm text-slate-500">{data.school.tagline}</p>}
                         {data.summary && data.summary.length > 0 && <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4">{data.summary.map(m=><div key={m.label} className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-medium text-slate-500">{m.label}</p><p className="mt-1 text-lg font-semibold text-slate-800">{m.value}</p></div>)}</div>}
