@@ -1131,7 +1131,7 @@ public class ReportService {
                     }
                     if (pageIndex == 0 && (data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report")
                             || pdfColumns.contains("Attendance Flag"))) {
-                        drawAttendanceLegend(stream, margin, y - 7);
+                        drawAttendanceLegend(stream, margin, y - 7, data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report"));
                         y -= 19;
                     }
                     float headerHeight = 20;
@@ -1802,12 +1802,14 @@ public class ReportService {
         }
     }
 
-    private void drawAttendanceLegend(PDPageContentStream stream, float x, float y) throws Exception {
-        String[][] items = {
+    private void drawAttendanceLegend(PDPageContentStream stream, float x, float y, boolean includeSessionStatuses) throws Exception {
+        String[][] attendanceItems = {
                 {"Present", "DCFCE7"}, {"Late", "FEF3C7"}, {"Absent", "FEE2E2"},
                 {"Excused", "DBEAFE"}, {"Unmarked", "E2E8F0"},
                 {"Low attendance", "FEE2E2"}, {"Incomplete", "FEF3C7"}
         };
+        String[][] flagItems = {{"Low attendance", "FEE2E2"}, {"Incomplete", "FEF3C7"}};
+        String[][] items = includeSessionStatuses ? attendanceItems : flagItems;
         float cursor = x;
         PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
         for (String[] item : items) {
@@ -1818,17 +1820,6 @@ public class ReportService {
             drawFitText(stream, font, 6.2f, 5.2f, cursor, y, item[0], Color.DARK_GRAY, 68);
             cursor += font.getStringWidth(sanitizePdfText(item[0])) / 1000f * 6.2f + 12;
         }
-    }
-
-    private Color attendanceStatusColor(String column) {
-        return switch (safe(column).trim().toLowerCase(Locale.ROOT)) {
-            case "present" -> color("DCFCE7");
-            case "late" -> color("FEF3C7");
-            case "absent" -> color("FEE2E2");
-            case "excused" -> color("DBEAFE");
-            case "unmarked" -> color("E2E8F0");
-            default -> null;
-        };
     }
 
     private void drawPdfWatermark(PDPageContentStream stream, PDRectangle page, ReportData.SchoolIdentity school) throws Exception {
