@@ -1052,7 +1052,7 @@ public class ReportService {
         final List<List<String>> pdfRows = pdfMainRows;
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             boolean assignmentReport = data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report");
-            int mainRowsPerPage = assignmentReport ? 10 : pdfColumns.size() >= 8 ? 30 : 32;
+            int mainRowsPerPage = assignmentReport ? 10 : data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report") ? 22 : pdfColumns.size() >= 8 ? 30 : 32;
             int mainPages = Math.max(1, (int) Math.ceil(pdfRows.size() / (double) mainRowsPerPage));
             boolean compactAttendanceAudit = !classStrengthReport
                     && data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report")
@@ -1089,8 +1089,16 @@ public class ReportService {
                                 data.getSchool().getTagline(), Color.DARK_GRAY, usableWidth - logoAreaWidth);
                         y -= 12;
                     }
-                    String contact = String.join(" · ", Arrays.asList(data.getSchool().getAddress(), data.getSchool().getPhone(),
-                            data.getSchool().getEmail(), data.getSchool().getWebsite()).stream().filter(value -> !blank(value)).toList());
+                    if (!blank(data.getSchool().getAddress())) {
+                        drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6.5f, 5.5f,
+                                margin, y, "Address: " + data.getSchool().getAddress(), Color.DARK_GRAY, usableWidth - logoAreaWidth);
+                        y -= 10;
+                    }
+                    String contact = String.join(" · ", Arrays.asList(
+                            blank(data.getSchool().getPhone()) ? "" : "Phone: " + data.getSchool().getPhone(),
+                            blank(data.getSchool().getEmail()) ? "" : "Email: " + data.getSchool().getEmail(),
+                            blank(data.getSchool().getWebsite()) ? "" : "Website: " + data.getSchool().getWebsite())
+                            .stream().filter(value -> !blank(value)).toList());
                     if (!contact.isEmpty()) {
                         drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6.5f, 5.5f,
                                 margin, y, contact, Color.DARK_GRAY, usableWidth - logoAreaWidth);
@@ -1457,8 +1465,16 @@ public class ReportService {
                                     margin, y, data.getSchool().getTagline(), Color.DARK_GRAY, usableWidth - 65);
                             y -= 11;
                         }
-                        String schoolContact = String.join(" · ", Arrays.asList(data.getSchool().getAddress(), data.getSchool().getPhone(),
-                                data.getSchool().getEmail(), data.getSchool().getWebsite()).stream().filter(value -> !blank(value)).toList());
+                        if (!blank(data.getSchool().getAddress())) {
+                            drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 7, 5.8f,
+                                    margin, y, "Address: " + data.getSchool().getAddress(), Color.DARK_GRAY, usableWidth - 65);
+                            y -= 10;
+                        }
+                        String schoolContact = String.join(" · ", Arrays.asList(
+                                blank(data.getSchool().getPhone()) ? "" : "Phone: " + data.getSchool().getPhone(),
+                                blank(data.getSchool().getEmail()) ? "" : "Email: " + data.getSchool().getEmail(),
+                                blank(data.getSchool().getWebsite()) ? "" : "Website: " + data.getSchool().getWebsite())
+                                .stream().filter(value -> !blank(value)).toList());
                         if (!schoolContact.isEmpty()) {
                             drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 7, 5.8f,
                                     margin, y, schoolContact, Color.DARK_GRAY, usableWidth - 65);
