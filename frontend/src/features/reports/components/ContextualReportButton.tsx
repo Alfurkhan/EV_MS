@@ -56,6 +56,7 @@ export default function ContextualReportButton({ report, position = "default" }:
     const [previewStale, setPreviewStale] = useState(false);
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState<"pdf" | "xlsx" | null>(null);
+    const [includeWatermark, setIncludeWatermark] = useState(false);
     const previewRequestRef = useRef(0);
 
     const updateReportFilters = (updater: (current: ReportFilters) => ReportFilters) => {
@@ -218,8 +219,8 @@ export default function ContextualReportButton({ report, position = "default" }:
                             ? ["Assignment-Report", academicYears.find(y => y.id === filters.academicYearId)?.name, filters.gradeId ? grades.find(g => g.id === filters.gradeId)?.name : "All-Grades", filters.sectionId ? sections.find(s => s.id === filters.sectionId)?.name : undefined, filters.subjectId ? subjects.find(subject => subject.id === filters.subjectId)?.name : "All-Subjects", filters.assignmentId ? assignments.find(item => item.id === filters.assignmentId)?.title : "All-Assignments", !isAssignmentFaculty && filters.facultyId ? faculties.find(f => f.id === filters.facultyId)?.fullName : isAssignmentFaculty ? (data?.preparedBy ?? "My-Assignments") : "All-Faculty", dateTag(filters.startDate), dateTag(filters.endDate), filters.assignmentStatus && filters.assignmentStatus !== "ALL" ? filters.assignmentStatus : undefined, filters.submissionStatus && filters.submissionStatus !== "ALL" ? filters.submissionStatus : undefined].filter(Boolean).join("_")
                             : ["My-Class-Strength", academicYears.find(y => y.id === filters.academicYearId)?.name, facultyTag, gradeTag, filters.sectionId ? sections.find(s => s.id === filters.sectionId)?.name : undefined].filter(Boolean).join("_");
             const safeStem = stem.replace(/[^a-zA-Z0-9-_]+/g, "-").replace(/-+/g, "-");
-            if (report === "timetable") await downloadTimetableReport(format, filters, safeStem);
-            else await downloadReport(report, format, filters, safeStem);
+            if (report === "timetable") await downloadTimetableReport(format, filters, safeStem, includeWatermark);
+            else await downloadReport(report, format, filters, safeStem, includeWatermark);
             toast.success(`Report downloaded as ${format.toUpperCase()}.`);
         } catch (error: any) {
             toast.error(error?.response?.data?.message || "Unable to download report.");
@@ -336,9 +337,12 @@ export default function ContextualReportButton({ report, position = "default" }:
                                             {data.preparedBy && <p className="text-xs font-medium text-slate-600">Report prepared by: {data.preparedBy} (Faculty)</p>}
                                         </div>
                                     </div>
-                                    <div className="flex gap-2">
-                                        <button type="button" onClick={() => exportFile("pdf")} disabled={!!exporting} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">{exporting === "pdf" ? <RefreshCw size={15} className="animate-spin" /> : <FileText size={15} />} PDF</button>
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600"><input type="checkbox" checked={includeWatermark} onChange={event => setIncludeWatermark(event.target.checked)} className="rounded border-slate-300 text-brand focus:ring-brand" /> Include school watermark in PDF</label>
+                                        <div className="flex gap-2">
+                                        <button type="button" onClick={() => exportFile("pdf") disabled={!!exporting} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">{exporting === "pdf" ? <RefreshCw size={15} className="animate-spin" /> : <FileText size={15} />} PDF</button>
                                         <button type="button" onClick={() => exportFile("xlsx")} disabled={!!exporting} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50">{exporting === "xlsx" ? <RefreshCw size={15} className="animate-spin" /> : <FileSpreadsheet size={15} />} Excel</button>
+                                        </div>
                                     </div>
                                 </div>
                                 {data.school.tagline && <p className="px-4 pt-3 text-sm text-slate-500">{data.school.tagline}</p>}
