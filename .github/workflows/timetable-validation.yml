@@ -1,5 +1,5 @@
 name: Report and timetable workflow validation
-# This branch validates shared report PDF rendering and the application build.
+# This branch validates shared report PDF rendering, PDFBox APIs, and the application build.
 
 on:
   pull_request:
