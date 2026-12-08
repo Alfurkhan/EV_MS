@@ -101,10 +101,10 @@ export async function previewAcademicPerformanceReport(assessmentId: number, aud
     return data;
 }
 
-export async function downloadAcademicPerformanceReport(assessmentId: number, format: "pdf" | "xlsx", filenameStem?: string, audience: "admin" | "faculty" = "admin"): Promise<void> {
+export async function downloadAcademicPerformanceReport(assessmentId: number, format: "pdf" | "xlsx", filenameStem?: string, audience: "admin" | "faculty" = "admin", includeWatermark = false): Promise<void> {
     const endpoint = audience === "faculty" ? `/reports/academic-performance/faculty/${assessmentId}/export` : `/reports/academic-performance/${assessmentId}/export`;
     const { data } = await api.get<Blob>(endpoint, {
-        params: { format }, responseType: "blob",
+        params: { format, watermark: includeWatermark }, responseType: "blob",
     });
     const blobUrl = URL.createObjectURL(data);
     const anchor = document.createElement("a");
@@ -120,9 +120,10 @@ export async function downloadTimetableReport(
     format: "pdf" | "xlsx",
     filters: ReportFilters = {},
     filenameStem?: string,
+    includeWatermark = false,
 ): Promise<void> {
     const { data } = await api.get<Blob>("/reports/timetable/export", {
-        params: { ...queryParams(filters), format },
+        params: { ...queryParams(filters), format, watermark: includeWatermark },
         responseType: "blob",
     });
     const blobUrl = URL.createObjectURL(data);
@@ -140,9 +141,10 @@ export async function downloadReport(
     format: "pdf" | "xlsx",
     filters: ReportFilters = {},
     filenameStem?: string,
+    includeWatermark = false,
 ): Promise<void> {
     const { data } = await api.get<Blob>(`/reports/${report}/export`, {
-        params: { ...queryParams(filters), format },
+        params: { ...queryParams(filters), format, watermark: includeWatermark },
         responseType: "blob",
     });
     const blobUrl = URL.createObjectURL(data);
