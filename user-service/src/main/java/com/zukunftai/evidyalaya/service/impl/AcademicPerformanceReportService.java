@@ -125,7 +125,15 @@ public class AcademicPerformanceReportService {
     }
 
     public byte[] export(Long assessmentId, String format) {
-        return reportService.exportCustomReport(preview(assessmentId), format);
+        return export(assessmentId, format, false);
+    }
+
+    public byte[] export(Long assessmentId, String format, boolean watermark) {
+        return reportService.exportCustomReport(preview(assessmentId), format, watermark);
+    }
+
+    public byte[] exportForFaculty(Long assessmentId, String format, boolean watermark) {
+        return reportService.exportCustomReport(previewForFaculty(assessmentId), format, watermark);
     }
 
     private boolean evaluationComplete(AssessmentAttempt attempt, List<AssessmentQuestion> questions) {
