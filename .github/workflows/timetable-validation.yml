@@ -21,6 +21,7 @@ on:
       - feature/notification-lifecycle-phase-2
       - feature/notification-producers
       - feature/email-attachment-delivery
+      - feature/admin-settings-foundation
 
 permissions:
   contents: read
