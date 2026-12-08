@@ -16,6 +16,8 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationBorderStyle;
+import org.apache.pdfbox.util.Matrix;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.common.usermodel.HyperlinkType;
@@ -1071,6 +1073,7 @@ public class ReportService {
                 document.addPage(page);
                 pageNumber++;
                 try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+                    if (watermark) drawPdfWatermark(stream, page.getMediaBox(), data.getSchool());
                     float margin = 32;
                     float pageWidth = page.getMediaBox().getWidth();
                     float usableWidth = pageWidth - margin * 2;
@@ -1086,6 +1089,19 @@ public class ReportService {
                                 data.getSchool().getTagline(), Color.DARK_GRAY, usableWidth - logoAreaWidth);
                         y -= 12;
                     }
+                    String contact = String.join(" · ", Arrays.asList(data.getSchool().getAddress(), data.getSchool().getPhone(),
+                            data.getSchool().getEmail(), data.getSchool().getWebsite()).stream().filter(value -> !blank(value)).toList());
+                    if (!contact.isEmpty()) {
+                        drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6.5f, 5.5f,
+                                margin, y, contact, Color.DARK_GRAY, usableWidth - logoAreaWidth);
+                        y -= 11;
+                    }
+                    stream.setStrokingColor(color(data.getSchool().getAccentColor()));
+                    stream.setLineWidth(0.8f);
+                    stream.moveTo(margin, y - 2);
+                    stream.lineTo(pageWidth - margin, y - 2);
+                    stream.stroke();
+                    y -= 13;
                     if (academicPerformanceReport) {
                         String reportSubtitle = data.getReportTitle().replaceFirst("^Academic Performance Report\\s*[·-]?\\s*", "");
                         drawText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 11,
@@ -1109,19 +1125,9 @@ public class ReportService {
                                 "Report prepared by: " + data.getPreparedBy() + " (Faculty)", Color.DARK_GRAY);
                         y -= 11;
                     }
-                    String contact = String.join(" · ", Arrays.asList(data.getSchool().getAddress(), data.getSchool().getPhone(),
-                            data.getSchool().getEmail(), data.getSchool().getWebsite()).stream().filter(value -> !blank(value)).toList());
-                    if (!contact.isEmpty()) {
-                        drawText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6.5f, margin, y, contact, Color.DARK_GRAY);
-                        y -= 12;
-                    }
                     if (pageIndex == 0 && data.getSummary() != null && !data.getSummary().isEmpty()) {
-                        for (int i = 0; i < data.getSummary().size(); i += 3) {
-                            String line = data.getSummary().subList(i, Math.min(i + 3, data.getSummary().size())).stream()
-                                    .map(metric -> metric.getLabel() + ": " + metric.getValue()).collect(java.util.stream.Collectors.joining("   ·   "));
-                            drawText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 6.5f, margin, y, line, Color.DARK_GRAY);
-                            y -= 10;
-                        }
+                        y = drawPdfSummaryTable(stream, data.getSummary(), margin, y, usableWidth, data.getSchool().getPrimaryColor());
+                        y -= 5;
                     }
                     float headerHeight = 20;
                     float rowHeight = assignmentReport ? 40f : classStrengthReport ? 20 : pdfColumns.size() >= 8 ? 12.5f : 17;
@@ -1285,6 +1291,7 @@ public class ReportService {
                         document.addPage(page);
                         pageNumber++;
                         try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+                            if (watermark) drawPdfWatermark(stream, page.getMediaBox(), data.getSchool());
                             float margin = 32;
                             float pageWidth = page.getMediaBox().getWidth();
                             float usableWidth = pageWidth - margin * 2;
@@ -1413,7 +1420,25 @@ public class ReportService {
                         drawSchoolLogo(document, stream, data.getSchool().getLogoUrl(), pageSize.getWidth() - margin - 48, y - 34);
                         drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 16, 11,
                                 margin, y, data.getSchool().getName(), color(data.getSchool().getPrimaryColor()), usableWidth - 65);
-                        y -= 22;
+                        y -= 19;
+                        if (!blank(data.getSchool().getTagline())) {
+                            drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 8, 6.5f,
+                                    margin, y, data.getSchool().getTagline(), Color.DARK_GRAY, usableWidth - 65);
+                            y -= 11;
+                        }
+                        String schoolContact = String.join(" · ", Arrays.asList(data.getSchool().getAddress(), data.getSchool().getPhone(),
+                                data.getSchool().getEmail(), data.getSchool().getWebsite()).stream().filter(value -> !blank(value)).toList());
+                        if (!schoolContact.isEmpty()) {
+                            drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 7, 5.8f,
+                                    margin, y, schoolContact, Color.DARK_GRAY, usableWidth - 65);
+                            y -= 11;
+                        }
+                        stream.setStrokingColor(color(data.getSchool().getAccentColor()));
+                        stream.setLineWidth(0.8f);
+                        stream.moveTo(margin, y - 2);
+                        stream.lineTo(pageSize.getWidth() - margin, y - 2);
+                        stream.stroke();
+                        y -= 14;
                         drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 12, 9,
                                 margin, y, "Timetable Report", Color.BLACK, usableWidth);
                         y -= 16;
@@ -1429,15 +1454,8 @@ public class ReportService {
                         }
                         // Restore the standard report's compact summary points above the data, not a separate cover.
                         if (sectionIndex == 0 && p == 0 && data.getSummary() != null && !data.getSummary().isEmpty()) {
-                            for (int i = 0; i < data.getSummary().size(); i += 3) {
-                                String line = data.getSummary().subList(i, Math.min(i + 3, data.getSummary().size())).stream()
-                                        .map(metric -> metric.getLabel() + ": " + metric.getValue())
-                                        .collect(java.util.stream.Collectors.joining("   |   "));
-                                drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 8, 6.8f,
-                                        margin, y, line, Color.DARK_GRAY, usableWidth);
-                                y -= 12;
-                            }
-                            y -= 3;
+                            y = drawPdfSummaryTable(stream, data.getSummary(), margin, y, usableWidth, data.getSchool().getPrimaryColor());
+                            y -= 6;
                         }
                         drawText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 13,
                                 margin, y, section.getTitle(), color(data.getSchool().getPrimaryColor()));
@@ -1472,6 +1490,9 @@ public class ReportService {
                                             x, y - 17, meetingDisplayLabel(value), new Color(28, 92, 166), cellWidth);
                                     PDAnnotationLink annotation = new PDAnnotationLink();
                                     annotation.setRectangle(new PDRectangle(x, y - rowHeight + 4, cellWidth, rowHeight - 5));
+                                    PDAnnotationBorderStyle linkBorder = new PDAnnotationBorderStyle();
+                                    linkBorder.setWidth(0);
+                                    annotation.setBorderStyle(linkBorder);
                                     PDActionURI action = new PDActionURI(); action.setURI(value); annotation.setAction(action);
                                     page.getAnnotations().add(annotation);
                                 } else {
@@ -1492,6 +1513,7 @@ public class ReportService {
             if (sections.isEmpty()) {
                 PDPage page = new PDPage(pageSize); document.addPage(page);
                 try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+                    if (watermark) drawPdfWatermark(stream, page.getMediaBox(), data.getSchool());
                     drawText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 14, margin, pageSize.getHeight() - margin, "No timetable entries found.", Color.BLACK);
                     drawPdfFooter(stream, pageSize.getWidth(), margin, 1, 1, data);
                 }
@@ -1749,13 +1771,62 @@ public class ReportService {
         }
     }
 
+    private void drawPdfWatermark(PDPageContentStream stream, PDRectangle page, ReportData.SchoolIdentity school) throws Exception {
+        String name = safe(school.getName()).trim();
+        String tagline = safe(school.getTagline()).trim();
+        if (name.isBlank()) return;
+        stream.saveGraphicsState();
+        stream.setNonStrokingColor(new Color(235, 238, 242));
+        stream.beginText();
+        stream.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 42);
+        stream.setTextMatrix(Matrix.getRotateInstance((float) Math.toRadians(32), page.getWidth() * 0.18f, page.getHeight() * 0.42f));
+        stream.showText(sanitizePdfText(truncate(name, 42)));
+        stream.endText();
+        if (!tagline.isBlank()) {
+            stream.beginText();
+            stream.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 18);
+            stream.setTextMatrix(Matrix.getRotateInstance((float) Math.toRadians(32), page.getWidth() * 0.30f, page.getHeight() * 0.34f));
+            stream.showText(sanitizePdfText(truncate(tagline, 70)));
+            stream.endText();
+        }
+        stream.restoreGraphicsState();
+    }
+
+    private float drawPdfSummaryTable(PDPageContentStream stream, List<ReportData.SummaryMetric> metrics,
+                                      float x, float y, float width, String primary) throws Exception {
+        if (metrics == null || metrics.isEmpty()) return y;
+        int columns = Math.min(3, metrics.size());
+        float cellWidth = width / columns;
+        float rowHeight = 25f;
+        PDType1Font labelFont = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+        PDType1Font valueFont = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
+        for (int i = 0; i < metrics.size(); i++) {
+            int column = i % columns;
+            int row = i / columns;
+            float cellX = x + column * cellWidth;
+            float cellY = y - (row + 1) * rowHeight;
+            stream.setNonStrokingColor(new Color(247, 249, 252));
+            stream.addRect(cellX, cellY, cellWidth, rowHeight);
+            stream.fill();
+            stream.setStrokingColor(new Color(218, 225, 234));
+            stream.setLineWidth(0.45f);
+            stream.addRect(cellX, cellY, cellWidth, rowHeight);
+            stream.stroke();
+            ReportData.SummaryMetric metric = metrics.get(i);
+            drawFitText(stream, labelFont, 6.5f, 5.2f, cellX + 5, cellY + 15, metric.getLabel(), Color.DARK_GRAY, cellWidth - 10);
+            drawFitText(stream, valueFont, 8.5f, 6.5f, cellX + 5, cellY + 4, metric.getValue(), color(primary), cellWidth - 10);
+        }
+        int rows = (int) Math.ceil(metrics.size() / (double) columns);
+        return y - rows * rowHeight;
+    }
+
     private void drawPdfFooter(PDPageContentStream stream, float pageWidth, float margin, int pageNumber, int totalPages, ReportData data) throws Exception {
         stream.setStrokingColor(color(data.getSchool().getAccentColor()));
         stream.moveTo(margin, 30);
         stream.lineTo(pageWidth - margin, 30);
         stream.stroke();
         drawText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 7, margin, 18,
-                data.getSchool().getName() + " · Generated " + data.getGeneratedAt(), Color.DARK_GRAY);
+                "eVidyalaya · " + data.getSchool().getName() + " · Generated " + data.getGeneratedAt(), Color.DARK_GRAY);
         drawText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 7, pageWidth - margin - 40, 18,
                 "Page " + pageNumber + " of " + totalPages, Color.DARK_GRAY);
     }
