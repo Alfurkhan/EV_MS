@@ -1446,6 +1446,7 @@ public class ReportService {
                     document.addPage(page);
                     pageNumber++;
                     try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
+                        if (watermark) drawPdfWatermark(stream, page.getMediaBox(), data.getSchool());
                         float y = pageSize.getHeight() - margin;
                         drawSchoolLogo(document, stream, data.getSchool().getLogoUrl(), pageSize.getWidth() - margin - 48, y - 34);
                         drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 16, 11,
