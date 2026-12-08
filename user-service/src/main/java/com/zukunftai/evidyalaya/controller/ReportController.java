@@ -49,10 +49,11 @@ public class ReportController {
             @RequestParam(required = false) java.time.LocalDate endDate,
             @RequestParam(required = false) String assignmentStatus,
             @RequestParam(required = false) String submissionStatus,
-            @RequestParam(defaultValue = "pdf") String format) {
+            @RequestParam(defaultValue = "pdf") String format,
+            @RequestParam(defaultValue = "false") boolean watermark) {
         ReportData data = reportService.getAssignmentReport(academicYearId, gradeId, sectionId, subjectId, facultyId,
                 assignmentId, startDate, endDate, assignmentStatus, submissionStatus);
-        return documentResponse(reportService.exportCustomReport(data, format), format, "assignment-report");
+        return documentResponse(reportService.exportCustomReport(data, format, watermark), format, "assignment-report");
     }
 
     @GetMapping("/timetable")
@@ -80,8 +81,9 @@ public class ReportController {
             @RequestParam(required = false) String classType,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String active,
-            @RequestParam(defaultValue = "pdf") String format) {
-        byte[] document = reportService.exportTimetableReport(academicYearId, gradeId, sectionId, facultyId, dayOfWeek, classType, status, active, format);
+            @RequestParam(defaultValue = "pdf") String format,
+            @RequestParam(defaultValue = "false") boolean watermark) {
+        byte[] document = reportService.exportTimetableReport(academicYearId, gradeId, sectionId, facultyId, dayOfWeek, classType, status, active, format, watermark);
         return documentResponse(document, format, "timetable-report");
     }
 
@@ -106,8 +108,9 @@ public class ReportController {
             @RequestParam(required = false) java.time.LocalDate startDate,
             @RequestParam(required = false) java.time.LocalDate endDate,
             @RequestParam(required = false) String status,
-            @RequestParam(defaultValue = "pdf") String format) {
-        byte[] document = reportService.exportAttendanceReport(academicYearId, gradeId, sectionId, startDate, endDate, status, format);
+            @RequestParam(defaultValue = "pdf") String format,
+            @RequestParam(defaultValue = "false") boolean watermark) {
+        byte[] document = reportService.exportAttendanceReport(academicYearId, gradeId, sectionId, startDate, endDate, status, format, watermark);
         return documentResponse(document, format, "attendance-report");
     }
 
@@ -126,8 +129,9 @@ public class ReportController {
             @RequestParam(required = false) Long academicYearId,
             @RequestParam(required = false) Long gradeId,
             @RequestParam(required = false) Long sectionId,
-            @RequestParam(defaultValue = "pdf") String format) {
-        byte[] document = reportService.exportStudentRoster(academicYearId, gradeId, sectionId, format);
+            @RequestParam(defaultValue = "pdf") String format,
+            @RequestParam(defaultValue = "false") boolean watermark) {
+        byte[] document = reportService.exportStudentRoster(academicYearId, gradeId, sectionId, format, watermark);
         return documentResponse(document, format, "student-roster");
     }
 
@@ -144,8 +148,9 @@ public class ReportController {
     public ResponseEntity<byte[]> exportFacultyDirectory(
             @RequestParam(required = false) Long subjectId,
             @RequestParam(required = false) String accountStatus,
-            @RequestParam(defaultValue = "pdf") String format) {
-        return documentResponse(reportService.exportFacultyDirectory(subjectId, accountStatus, format), format, "faculty-directory");
+            @RequestParam(defaultValue = "pdf") String format,
+            @RequestParam(defaultValue = "false") boolean watermark) {
+        return documentResponse(reportService.exportFacultyDirectory(subjectId, accountStatus, format, watermark), format, "faculty-directory");
     }
 
     @GetMapping("/my-class-scope")
@@ -171,8 +176,9 @@ public class ReportController {
             @RequestParam(required = false) Long academicYearId,
             @RequestParam(required = false) Long gradeId,
             @RequestParam(required = false) Long sectionId,
-            @RequestParam(defaultValue = "pdf") String format) {
-        return documentResponse(reportService.exportFacultyClassStrength(academicYearId, gradeId, sectionId, format), format, "my-class-strength");
+            @RequestParam(defaultValue = "pdf") String format,
+            @RequestParam(defaultValue = "false") boolean watermark) {
+        return documentResponse(reportService.exportFacultyClassStrength(academicYearId, gradeId, sectionId, format, watermark), format, "my-class-strength");
     }
 
     @GetMapping("/academic-performance/{assessmentId}")
@@ -184,8 +190,9 @@ public class ReportController {
     @GetMapping("/academic-performance/{assessmentId}/export")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<byte[]> exportAcademicPerformanceReport(@PathVariable Long assessmentId,
-            @RequestParam(defaultValue = "pdf") String format) {
-        return documentResponse(academicPerformanceReportService.export(assessmentId, format), format, "academic-performance-report");
+            @RequestParam(defaultValue = "pdf") String format,
+            @RequestParam(defaultValue = "false") boolean watermark) {
+        return documentResponse(academicPerformanceReportService.export(assessmentId, format, watermark), format, "academic-performance-report");
     }
 
     @GetMapping("/academic-performance/faculty/{assessmentId}")
@@ -197,8 +204,9 @@ public class ReportController {
     @GetMapping("/academic-performance/faculty/{assessmentId}/export")
     @PreAuthorize("hasRole('FACULTY')")
     public ResponseEntity<byte[]> exportFacultyAcademicPerformanceReport(@PathVariable Long assessmentId,
-            @RequestParam(defaultValue = "pdf") String format) {
-        return documentResponse(academicPerformanceReportService.exportForFaculty(assessmentId, format), format, "academic-performance-report");
+            @RequestParam(defaultValue = "pdf") String format,
+            @RequestParam(defaultValue = "false") boolean watermark) {
+        return documentResponse(academicPerformanceReportService.exportForFaculty(assessmentId, format, watermark), format, "academic-performance-report");
     }
 
     private ResponseEntity<byte[]> documentResponse(byte[] content, String format, String fileName) {
