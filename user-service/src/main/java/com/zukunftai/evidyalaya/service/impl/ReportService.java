@@ -1818,6 +1818,17 @@ public class ReportService {
         }
     }
 
+    private Color attendanceStatusColor(String column) {
+        return switch (safe(column).trim().toLowerCase(Locale.ROOT)) {
+            case "present" -> color("DCFCE7");
+            case "late" -> color("FEF3C7");
+            case "absent" -> color("FEE2E2");
+            case "excused" -> color("DBEAFE");
+            case "unmarked" -> color("E2E8F0");
+            default -> null;
+        };
+    }
+
     private void drawAttendanceLegend(PDPageContentStream stream, float x, float y, boolean includeSessionStatuses) throws Exception {
         String[][] attendanceItems = {
                 {"Present", "DCFCE7"}, {"Late", "FEF3C7"}, {"Absent", "FEE2E2"},
