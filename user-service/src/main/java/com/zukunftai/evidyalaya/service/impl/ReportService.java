@@ -1129,7 +1129,8 @@ public class ReportService {
                         y = drawPdfSummaryTable(stream, data.getSummary(), margin, y, usableWidth, data.getSchool().getPrimaryColor());
                         y -= 5;
                     }
-                    if (pageIndex == 0 && data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report")) {
+                    if (pageIndex == 0 && (data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report")
+                            || pdfColumns.contains("Attendance Flag"))) {
                         drawAttendanceLegend(stream, margin, y - 7);
                         y -= 19;
                     }
