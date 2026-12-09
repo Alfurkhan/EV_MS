@@ -81,6 +81,7 @@ app:
   school-branding-storage-dir: ${SCHOOL_BRANDING_STORAGE_DIR:uploads/school-branding}
   announcement-storage-dir: ${ANNOUNCEMENT_STORAGE_DIR:uploads/announcements}
   assignment-storage-dir: ${ASSIGNMENT_STORAGE_DIR:uploads/assignments}
+  syllabus-storage-dir: ${SYLLABUS_STORAGE_DIR:uploads/syllabuses}
   assignment-time-zone: ${ASSIGNMENT_TIME_ZONE:Asia/Kolkata}
 
 application:
@@ -99,7 +100,7 @@ cors:
 
 springdoc:
   packagesToScan: com.zukunftai.evidyalaya.controller
-  pathsToMatch: /auth/**,/user/**,/subject/**,/academic-year/**,/grade/**,/section/**,/student-enrollment/**,/timetable/**,/assignments/**,/assessments/**,/class-session/**,/attendance/**,/admin/test-accounts/**,/theme
+  pathsToMatch: /auth/**,/user/**,/subject/**,/academic-year/**,/grade/**,/section/**,/student-enrollment/**,/timetable/**,/assignments/**,/assessments/**,/class-session/**,/attendance/**,/admin/test-accounts/**,/syllabus/**,/theme
 
 service:
   api:
