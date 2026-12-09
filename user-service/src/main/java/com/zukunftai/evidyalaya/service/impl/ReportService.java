@@ -1053,7 +1053,7 @@ public class ReportService {
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             boolean assignmentReport = data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report");
             // Conservative limits preserve clear space above the footer, including on the first page with summary metrics.
-            int mainRowsPerPage = assignmentReport ? 9 : data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report") ? 20 : pdfColumns.size() >= 8 ? 24 : 25;
+            int mainRowsPerPage = assignmentReport ? 9 : data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report") ? 20 : pdfColumns.size() >= 8 ? 24 : 18;
             int mainPages = Math.max(1, (int) Math.ceil(pdfRows.size() / (double) mainRowsPerPage));
             boolean compactAttendanceAudit = !classStrengthReport
                     && data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report")
