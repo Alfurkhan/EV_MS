@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     ArrowLeft, BookOpen, CalendarDays, Check, ChevronRight, FileText,
-    Plus, RefreshCw, Search, Trash2, Undo2, UploadCloud, X,
+    Plus, RefreshCw, Search, Trash2, Undo2, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { getActiveAcademicYear, type AcademicYear } from "../../academic/services/academicYearService";
