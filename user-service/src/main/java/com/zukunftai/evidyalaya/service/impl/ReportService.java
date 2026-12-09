@@ -1052,7 +1052,6 @@ public class ReportService {
         final List<List<String>> pdfRows = pdfMainRows;
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             boolean assignmentReport = data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report");
-            boolean assessmentReport = data.getReportTitle() != null && data.getReportTitle().startsWith("Assessment");
             float mainRowHeight = assignmentReport ? 24f : classStrengthReport ? 20f : pdfColumns.size() >= 8 ? 12.5f : 17f;
             float mainPageHeight = pdfColumns.size() >= 8 ? PDRectangle.A4.getWidth() : PDRectangle.A4.getHeight();
             boolean hasSummary = data.getSummary() != null && !data.getSummary().isEmpty();
