@@ -206,14 +206,14 @@ export default function FacultyMySubjectsPage() {
                     <ArrowLeft size={16} /> Back to My Subjects
                 </button>
 
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div className="flex flex-col gap-4 border-l-4 border-brand px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                         <div className="min-w-0">
                             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand">Teaching assignment</p>
-                            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{selected.subjectName}</h1>
-                            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
-                                <span className="font-semibold text-slate-700 dark:text-slate-200">{selected.subjectCode}</span>
-                                <span className="text-slate-300 dark:text-slate-600">·</span>
+                            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{selected.subjectName}</h1>
+                            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+                                <span className="font-semibold text-slate-700">{selected.subjectCode}</span>
+                                <span className="text-slate-300">·</span>
                                 <span>{selected.gradeName}</span>
                                 <span className="text-slate-300 dark:text-slate-600">·</span>
                                 <span>{selected.sectionName}</span>
@@ -234,7 +234,7 @@ export default function FacultyMySubjectsPage() {
                         <div className="flex flex-wrap items-end justify-between gap-3">
                             <div>
                                 <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Manual Syllabus Tracker</h2>
-                                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                                <p className="mt-1 text-sm text-slate-600">
                                     Upload a syllabus, review its extracted topics and track classroom progress.
                                 </p>
                             </div>
@@ -405,20 +405,20 @@ export default function FacultyMySubjectsPage() {
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">View your approved teaching assignments and manage each class syllabus.</p>
                 </div>
                 <button type="button" onClick={() => void load(true)} disabled={loading}
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-brand hover:bg-brand-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-brand hover:bg-brand-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-50">
                     <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh
                 </button>
             </div>
 
-            <section className="flex flex-col gap-3 rounded-2xl border border-brand/20 bg-brand-soft/25 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:border-brand/25 dark:bg-brand/10">
+            <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand"><CalendarDays size={19} /></div>
                     <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Current Academic Year</p>
-                        <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">{loading ? "Loading…" : academicYear?.name ?? "Not available"}</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Current Academic Year</p>
+                        <p className="mt-0.5 text-lg font-bold text-slate-900">{loading ? "Loading…" : academicYear?.name ?? "Not available"}</p>
                     </div>
                 </div>
-                <span className="inline-flex w-fit items-center rounded-full border border-brand/20 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{loading ? "Loading" : academicYear?.active ? "Active" : "Unavailable"}</span>
+                <span className="inline-flex w-fit items-center rounded-full border border-brand/30 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{loading ? "Loading" : academicYear?.active ? "Active" : "Unavailable"}</span>
             </section>
 
             <div className="flex flex-wrap items-end justify-between gap-2">
@@ -441,12 +441,12 @@ export default function FacultyMySubjectsPage() {
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     {assignments.map((assignment) => (
                         <button key={assignment.key} type="button" onClick={() => void openAssignment(assignment)}
-                            className="group rounded-2xl border border-brand/20 bg-white p-5 text-left shadow-sm transition duration-200 hover:border-brand/50 hover:bg-brand-soft/30 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 dark:border-brand/25 dark:bg-slate-900 dark:hover:border-brand/50 dark:hover:bg-brand/10 dark:focus:ring-offset-slate-950">
+                            className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition duration-200 hover:border-brand/50 hover:bg-brand-soft hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand transition group-hover:bg-brand group-hover:text-white"><BookOpen size={21} /></div>
                                 <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">Active</span>
                             </div>
-                            <h3 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">{assignment.subjectName}</h3>
+                            <h3 className="mt-4 text-lg font-bold text-slate-900">{assignment.subjectName}</h3>
                             <p className="mt-1 text-sm font-medium text-brand">{assignment.subjectCode}</p>
                             <div className="mt-4"><span className="inline-flex max-w-full items-center rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{assignment.gradeName} · {assignment.sectionName}</span></div>
                             <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
