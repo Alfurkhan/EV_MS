@@ -92,7 +92,7 @@ cors:
 
 springdoc:
   packagesToScan: com.zukunftai.evidyalaya.controller
-  pathsToMatch: /auth/**,/user/**,/subject/**,/academic-year/**,/grade/**,/section/**,/student-enrollment/**,/timetable/**,/assignments/**,/class-session/**,/attendance/**
+  pathsToMatch: /auth/**,/user/**,/subject/**,/academic-year/**,/grade/**,/section/**,/student-enrollment/**,/timetable/**,/assignments/**,/class-session/**,/attendance/**,/syllabus/**
 
 service:
   api:
