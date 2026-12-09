@@ -1052,7 +1052,7 @@ public class ReportService {
         final List<List<String>> pdfRows = pdfMainRows;
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             boolean assignmentReport = data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report");
-            int mainRowsPerPage = assignmentReport ? 10 : data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report") ? 22 : pdfColumns.size() >= 8 ? 30 : 32;
+            int mainRowsPerPage = assignmentReport ? 14 : data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report") ? 22 : pdfColumns.size() >= 8 ? 30 : 32;
             int mainPages = Math.max(1, (int) Math.ceil(pdfRows.size() / (double) mainRowsPerPage));
             boolean compactAttendanceAudit = !classStrengthReport
                     && data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report")
@@ -1143,7 +1143,8 @@ public class ReportService {
                         y -= 19;
                     }
                     float headerHeight = 20;
-                    float rowHeight = assignmentReport ? 40f : classStrengthReport ? 20 : pdfColumns.size() >= 8 ? 12.5f : 17;
+                    float rowHeight = assignmentReport ? 28f : classStrengthReport ? 20 : pdfColumns.size() >= 8 ? 12.5f : 17;
+                    float mainTableTop = y + 3;
                     float[] columnRatios = pdfColumnRatios(pdfColumns);
                     float[] columnWidths = new float[pdfColumns.size()];
                     for (int col = 0; col < columnWidths.length; col++) columnWidths[col] = usableWidth * columnRatios[col];
@@ -1165,6 +1166,7 @@ public class ReportService {
                                 ? row.get(pdfColumns.indexOf("Attendance Flag")) : "";
                         Color rowBackground = attendanceFlag.equals("Low Attendance") ? new Color(255, 235, 235)
                                 : attendanceFlag.equals("Incomplete") ? new Color(255, 247, 220)
+                                : attendanceFlag.equals("Good") ? new Color(232, 248, 238)
                                 : rowIndex % 2 == 1 ? new Color(245, 247, 250) : null;
                         if (rowBackground != null) {
                             stream.setNonStrokingColor(rowBackground);
@@ -1177,11 +1179,8 @@ public class ReportService {
                                     ? attendanceStatusColor(pdfColumns.get(col)) : null;
                             float cellX = margin + pdfColumnOffset(columnWidths, col) + 3;
                             if (statusColor != null) {
-                                stream.setNonStrokingColor(statusColor);
-                                stream.addRect(cellX, y - 12, 6, 6);
-                                stream.fill();
-                                drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 7, 5.0f,
-                                        cellX + 9, y - 9, value, Color.BLACK, columnWidths[col] - 15);
+                                drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 7, 5.0f,
+                                        cellX, y - 9, value, attendanceStatusTextColor(pdfColumns.get(col)), columnWidths[col] - 6);
                             } else if (isNameColumn(pdfColumns.get(col))) {
                                 drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 7, 5.0f,
                                         cellX, y - 9, value, Color.BLACK, columnWidths[col] - 6);
@@ -1194,7 +1193,7 @@ public class ReportService {
                             } else if (assignmentReport && pdfColumns.get(col).equalsIgnoreCase("Student ID")) {
                                 // Never truncate identifiers: wrap long IDs across the enlarged cell.
                                 List<String> idLines = wrapPdfCell(value, Math.max(6, (int) (columnWidths[col] / 3.0f)));
-                                for (int line = 0; line < Math.min(4, idLines.size()); line++) {
+                                for (int line = 0; line < Math.min(2, idLines.size()); line++) {
                                     drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 5.8f, 5.0f,
                                             margin + pdfColumnOffset(columnWidths, col) + 2, y - 7 - line * 8,
                                             idLines.get(line), Color.BLACK, columnWidths[col] - 4);
@@ -1214,9 +1213,9 @@ public class ReportService {
                                 }
                             } else if (assignmentReport) {
                                 List<String> wrapped = wrapPdfCell(value, Math.max(5, (int) (columnWidths[col] / 3.2f)));
-                                for (int line = 0; line < Math.min(4, wrapped.size()); line++) {
-                                    drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6.0f, 4.8f,
-                                            margin + pdfColumnOffset(columnWidths, col) + 2, y - 8 - line * 8,
+                                for (int line = 0; line < Math.min(3, wrapped.size()); line++) {
+                                    drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 5.8f, 4.8f,
+                                            margin + pdfColumnOffset(columnWidths, col) + 2, y - 7 - line * 7,
                                             wrapped.get(line), Color.BLACK, columnWidths[col] - 4);
                                 }
                             } else {
@@ -1227,6 +1226,7 @@ public class ReportService {
                         }
                         y -= rowHeight;
                     }
+                    drawPdfTableGrid(stream, margin, mainTableTop, columnWidths, headerHeight, rowHeight, end - start);
                     if (compactAttendanceAudit && pageIndex == 0) {
                         ReportData.ReportSection audit = data.getSections().get(0);
                         if (y > 180) {
@@ -1235,6 +1235,7 @@ public class ReportService {
                             y -= 15;
                             float auditHeaderHeight = 17;
                             float auditRowHeight = 11;
+                            float auditTableTop = y + 3;
                             float[] auditRatios = pdfColumnRatios(audit.getColumns());
                             float[] auditWidths = new float[auditRatios.length];
                             for (int col = 0; col < auditWidths.length; col++) auditWidths[col] = usableWidth * auditRatios[col];
@@ -1249,8 +1250,12 @@ public class ReportService {
                             y -= auditHeaderHeight;
                             for (int rowIndex = 0; rowIndex < audit.getRows().size(); rowIndex++) {
                                 List<String> auditRow = audit.getRows().get(rowIndex);
-                                if (rowIndex % 2 == 1) {
-                                    stream.setNonStrokingColor(new Color(245, 247, 250));
+                                String marking = auditRow.size() > 13 ? auditRow.get(13) : "";
+                                Color auditBackground = "Complete".equalsIgnoreCase(marking) ? new Color(232, 248, 238)
+                                        : "Incomplete".equalsIgnoreCase(marking) ? new Color(255, 247, 220)
+                                        : rowIndex % 2 == 1 ? new Color(245, 247, 250) : null;
+                                if (auditBackground != null) {
+                                    stream.setNonStrokingColor(auditBackground);
                                     stream.addRect(margin, y - auditRowHeight + 2, usableWidth, auditRowHeight);
                                     stream.fill();
                                 }
@@ -1258,17 +1263,15 @@ public class ReportService {
                                     String value = col < auditRow.size() ? auditRow.get(col) : "";
                                     Color statusColor = attendanceStatusColor(audit.getColumns().get(col));
                                     float cellX = margin + pdfColumnOffset(auditWidths, col) + 2;
-                                    if (statusColor != null) {
-                                        stream.setNonStrokingColor(statusColor);
-                                        stream.addRect(cellX, y - 8, 5, 5);
-                                        stream.fill();
-                                    }
-                                    drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 5.6f, 4.0f,
-                                            cellX + (statusColor == null ? 0 : 7), y - 7,
-                                            value, Color.BLACK, auditWidths[col] - (statusColor == null ? 4 : 11));
+                                    drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA),
+                                            statusColor == null ? 5.6f : 5.8f, 4.0f,
+                                            cellX, y - 7, value,
+                                            statusColor == null ? Color.BLACK : attendanceStatusTextColor(audit.getColumns().get(col)),
+                                            auditWidths[col] - 4);
                                 }
                                 y -= auditRowHeight;
                             }
+                            drawPdfTableGrid(stream, margin, auditTableTop, auditWidths, auditHeaderHeight, auditRowHeight, audit.getRows().size());
                         }
                     }
                     if (compactAcademicDistribution && pageIndex == mainPages - 1) {
@@ -1279,6 +1282,7 @@ public class ReportService {
                         y -= 14;
                         float sectionHeaderHeight = 16;
                         float sectionRowHeight = 13;
+                        float distributionTableTop = y + 3;
                         float[] sectionRatios = pdfColumnRatios(distribution.getColumns());
                         float[] sectionWidths = new float[sectionRatios.length];
                         for (int col = 0; col < sectionWidths.length; col++) sectionWidths[col] = usableWidth * sectionRatios[col];
@@ -1305,6 +1309,7 @@ public class ReportService {
                             }
                             y -= sectionRowHeight;
                         }
+                        drawPdfTableGrid(stream, margin, distributionTableTop, sectionWidths, sectionHeaderHeight, sectionRowHeight, distribution.getRows().size());
                     }
                     drawPdfFooter(stream, pageWidth, margin, pageNumber, totalPages, data);
                 }
@@ -1344,6 +1349,7 @@ public class ReportService {
                             }
                             float headerHeight = 20;
                             float rowHeight = section.getColumns().size() >= 8 ? 12.5f : 17;
+                            float sectionTableTop = y + 3;
                             float[] ratios = pdfColumnRatios(section.getColumns());
                             float[] widths = new float[ratios.length];
                             for (int col = 0; col < widths.length; col++) widths[col] = usableWidth * ratios[col];
@@ -1391,6 +1397,7 @@ public class ReportService {
                                 }
                                 y -= rowHeight;
                             }
+                            drawPdfTableGrid(stream, margin, sectionTableTop, widths, headerHeight, rowHeight, end - start);
                             drawPdfFooter(stream, pageWidth, margin, pageNumber, totalPages, data);
                         }
                     }
@@ -1399,6 +1406,35 @@ public class ReportService {
             document.save(output);
             return output.toByteArray();
         }
+    }
+
+    private void drawPdfTableGrid(PDPageContentStream stream, float x, float topY, float[] widths,
+                                  float headerHeight, float rowHeight, int rowCount) throws Exception {
+        if (widths == null || widths.length == 0) return;
+        float totalWidth = 0;
+        for (float width : widths) totalWidth += width;
+        float totalHeight = headerHeight + rowHeight * Math.max(0, rowCount);
+        stream.saveGraphicsState();
+        stream.setStrokingColor(new Color(203, 213, 225));
+        stream.setLineWidth(0.35f);
+        stream.addRect(x, topY - totalHeight, totalWidth, totalHeight);
+        stream.stroke();
+        float cursorX = x;
+        for (int col = 0; col < widths.length - 1; col++) {
+            cursorX += widths[col];
+            stream.moveTo(cursorX, topY);
+            stream.lineTo(cursorX, topY - totalHeight);
+        }
+        stream.stroke();
+        stream.moveTo(x, topY - headerHeight);
+        stream.lineTo(x + totalWidth, topY - headerHeight);
+        for (int row = 1; row <= rowCount; row++) {
+            float lineY = topY - headerHeight - rowHeight * row;
+            stream.moveTo(x, lineY);
+            stream.lineTo(x + totalWidth, lineY);
+        }
+        stream.stroke();
+        stream.restoreGraphicsState();
     }
 
     private boolean isTimetableReport(ReportData data) {
@@ -1508,6 +1544,7 @@ public class ReportService {
                                 margin, y, section.getTitle(), color(data.getSchool().getPrimaryColor()));
                         y -= 18;
                         float headerHeight = 22f;
+                        float timetableTableTop = y + 3;
                         float[] widths = new float[section.getColumns().size()];
                         for (int c = 0; c < widths.length; c++) widths[c] = usableWidth * ratios[Math.min(c, ratios.length - 1)];
                         stream.setNonStrokingColor(color(data.getSchool().getPrimaryColor()));
@@ -1553,6 +1590,7 @@ public class ReportService {
                             }
                             y -= rowHeight;
                         }
+                        drawPdfTableGrid(stream, margin, timetableTableTop, widths, headerHeight, 31f, endRow - startRow);
                         drawPdfFooter(stream, pageSize.getWidth(), margin, pageNumber, totalPages, data);
                     }
                 }
@@ -1829,6 +1867,17 @@ public class ReportService {
         };
     }
 
+    private Color attendanceStatusTextColor(String column) {
+        return switch (safe(column).trim().toLowerCase(Locale.ROOT)) {
+            case "present" -> color("#15803D");
+            case "late" -> color("#B45309");
+            case "absent" -> color("#B91C1C");
+            case "excused" -> color("#1D4ED8");
+            case "unmarked" -> color("#475569");
+            default -> Color.BLACK;
+        };
+    }
+
     private void drawAttendanceLegend(PDPageContentStream stream, float x, float y, boolean includeSessionStatuses) throws Exception {
         String[][] attendanceItems = {
                 {"Present", "DCFCE7"}, {"Late", "FEF3C7"}, {"Absent", "FEE2E2"},
@@ -1854,9 +1903,9 @@ public class ReportService {
         String tagline = safe(school.getTagline()).trim();
         if (name.isBlank()) return;
         stream.saveGraphicsState();
-        stream.setNonStrokingColor(new Color(235, 238, 242));
+        stream.setNonStrokingColor(new Color(244, 246, 249));
         stream.beginText();
-        stream.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 42);
+        stream.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 38);
         stream.setTextMatrix(Matrix.getRotateInstance((float) Math.toRadians(32), page.getWidth() * 0.18f, page.getHeight() * 0.42f));
         stream.showText(sanitizePdfText(truncate(name, 42)));
         stream.endText();
@@ -2372,7 +2421,9 @@ public class ReportService {
 
     private Color color(String hex) {
         try {
-            return Color.decode(validColor(hex, DEFAULT_PRIMARY));
+            String normalized = hex == null ? "" : hex.trim();
+            if (normalized.matches("^[0-9A-Fa-f]{6}$")) normalized = "#" + normalized;
+            return Color.decode(validColor(normalized, DEFAULT_PRIMARY));
         } catch (Exception ignored) {
             return Color.decode(DEFAULT_PRIMARY);
         }
