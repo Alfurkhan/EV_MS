@@ -16,8 +16,9 @@ import {
 
 import AddSubjectModal from "../features/courses/components/AddSubjectModal";
 import ManageSubjectModal from "../features/courses/components/ManageSubjectModal";
+import FacultyMySubjectsPage from "../features/courses/pages/FacultyMySubjectsPage";
 
-export default function Courses() {
+function CoursesContent() {
 
     const {
         hasRole,
@@ -917,4 +918,14 @@ export default function Courses() {
 
         </div>
     );
+}
+
+export default function Courses() {
+    const { hasRole } = useAuth();
+
+    if (hasRole("ROLE_FACULTY")) {
+        return <FacultyMySubjectsPage />;
+    }
+
+    return <CoursesContent />;
 }
