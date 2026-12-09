@@ -250,7 +250,7 @@ public class ReportService {
                 + " · Assignment status: " + assignmentStatus
                 + " · Submission status: " + submissionStatus;
         return buildReport("Assignment Report", year.getName(),
-                List.of("Assignment", "Assignment Status", "Due Date", "Class", "Subject", "Faculty",
+                List.of("Assignment", "Status", "Due Date", "Class", "Subject", "Faculty",
                         "Student ID", "Student", "Submission Status", "Submitted At", "Evaluation Status", "Result"),
                 rows, subtitle, summary, List.of());
     }
@@ -1052,9 +1052,16 @@ public class ReportService {
         final List<List<String>> pdfRows = pdfMainRows;
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             boolean assignmentReport = data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report");
-            // Conservative limits preserve clear space above the footer, including on the first page with summary metrics.
-            int mainRowsPerPage = assignmentReport ? 9 : data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report") ? 20 : pdfColumns.size() >= 8 ? 24 : 18;
-            int mainPages = Math.max(1, (int) Math.ceil(pdfRows.size() / (double) mainRowsPerPage));
+            boolean assessmentReport = data.getReportTitle() != null && data.getReportTitle().startsWith("Assessment");
+            float mainRowHeight = assignmentReport ? 24f : classStrengthReport ? 20f : pdfColumns.size() >= 8 ? 12.5f : 17f;
+            float mainPageHeight = pdfColumns.size() >= 8 ? PDRectangle.A4.getWidth() : PDRectangle.A4.getHeight();
+            boolean hasSummary = data.getSummary() != null && !data.getSummary().isEmpty();
+            boolean hasAttendanceLegend = data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report")
+                    || pdfColumns.contains("Attendance Flag");
+            int firstPageRows = calculatePdfRowsPerPage(mainPageHeight, mainRowHeight, true, hasSummary, hasAttendanceLegend);
+            int continuationPageRows = calculatePdfRowsPerPage(mainPageHeight, mainRowHeight, false, false, false);
+            int mainPages = pdfRows.isEmpty() ? 1 : 1 + Math.max(0,
+                    (int) Math.ceil(Math.max(0, pdfRows.size() - firstPageRows) / (double) continuationPageRows));
             boolean compactAttendanceAudit = !classStrengthReport
                     && data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report")
                     && data.getSections() != null && data.getSections().size() == 1
@@ -1153,7 +1160,7 @@ public class ReportService {
                         y -= 19;
                     }
                     float headerHeight = 20;
-                    float rowHeight = assignmentReport ? 24f : classStrengthReport ? 20 : pdfColumns.size() >= 8 ? 12.5f : 17;
+                    float rowHeight = mainRowHeight;
                     float mainTableTop = y + 3;
                     float[] columnRatios = pdfColumnRatios(pdfColumns);
                     float[] columnWidths = new float[pdfColumns.size()];
@@ -1168,8 +1175,9 @@ public class ReportService {
                                 pdfColumns.get(col), Color.WHITE, columnWidths[col] - 6);
                     }
                     y -= headerHeight;
-                    int start = pageIndex * mainRowsPerPage;
-                    int end = Math.min(pdfRows.size(), start + mainRowsPerPage);
+                    int start = pageIndex == 0 ? 0 : firstPageRows + (pageIndex - 1) * continuationPageRows;
+                    int pageCapacity = pageIndex == 0 ? firstPageRows : continuationPageRows;
+                    int end = Math.min(pdfRows.size(), start + pageCapacity);
                     for (int rowIndex = start; rowIndex < end; rowIndex++) {
                         List<String> row = pdfRows.get(rowIndex);
                         String attendanceFlag = pdfColumns.contains("Attendance Flag") && row.size() > pdfColumns.indexOf("Attendance Flag")
@@ -1418,6 +1426,23 @@ public class ReportService {
             document.save(output);
             return output.toByteArray();
         }
+    }
+
+    /**
+     * Calculates the number of fixed-height rows that fit between the table header and
+     * the footer safety zone. The first page reserves extra space for report metadata,
+     * summary metrics, and (where applicable) the attendance legend.
+     */
+    private int calculatePdfRowsPerPage(float pageHeight, float rowHeight, boolean firstPage,
+                                        boolean hasSummary, boolean hasAttendanceLegend) {
+        float topMargin = 32f;
+        float footerSafetyZone = 58f;
+        float tableHeaderHeight = 20f;
+        float reservedHeaderSpace = 132f;
+        if (firstPage && hasSummary) reservedHeaderSpace += 45f;
+        if (firstPage && hasAttendanceLegend) reservedHeaderSpace += 19f;
+        float availableRowsHeight = pageHeight - topMargin - reservedHeaderSpace - footerSafetyZone - tableHeaderHeight;
+        return Math.max(1, (int) Math.floor(availableRowsHeight / Math.max(1f, rowHeight)));
     }
 
     private void drawPdfTableGrid(PDPageContentStream stream, float x, float topY, float[] widths,
