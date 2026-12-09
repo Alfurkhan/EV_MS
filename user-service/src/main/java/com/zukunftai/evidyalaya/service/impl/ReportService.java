@@ -1052,7 +1052,8 @@ public class ReportService {
         final List<List<String>> pdfRows = pdfMainRows;
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             boolean assignmentReport = data.getReportTitle() != null && data.getReportTitle().startsWith("Assignment Report");
-            int mainRowsPerPage = assignmentReport ? 14 : data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report") ? 22 : pdfColumns.size() >= 8 ? 30 : 32;
+            // Conservative limits preserve clear space above the footer, including on the first page with summary metrics.
+            int mainRowsPerPage = assignmentReport ? 9 : data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report") ? 20 : pdfColumns.size() >= 8 ? 24 : 25;
             int mainPages = Math.max(1, (int) Math.ceil(pdfRows.size() / (double) mainRowsPerPage));
             boolean compactAttendanceAudit = !classStrengthReport
                     && data.getReportTitle() != null && data.getReportTitle().startsWith("Attendance Report")
@@ -1062,8 +1063,9 @@ public class ReportService {
             boolean academicPerformanceReport = data.getReportTitle() != null && data.getReportTitle().startsWith("Academic Performance Report");
             boolean compactAcademicDistribution = academicPerformanceReport && data.getSections() != null
                     && data.getSections().size() == 1 && data.getSections().get(0).getRows().size() <= 4 && pdfRows.size() <= 25;
+            int sectionRowsPerPage = 24;
             int sectionPages = classStrengthReport || compactAttendanceAudit || compactAcademicDistribution || data.getSections() == null ? 0 : data.getSections().stream()
-                    .mapToInt(section -> Math.max(1, (int) Math.ceil(section.getRows().size() / 32.0))).sum();
+                    .mapToInt(section -> Math.max(1, (int) Math.ceil(section.getRows().size() / (double) sectionRowsPerPage))).sum();
             int totalPages = mainPages + sectionPages;
             int pageNumber = 0;
 
@@ -1115,13 +1117,21 @@ public class ReportService {
                         drawText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 11,
                                 margin, y, "Academic Performance Report", Color.BLACK);
                         y -= 14;
-                        drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 8, 6.5f,
-                                margin, y, reportSubtitle, Color.DARK_GRAY, usableWidth);
-                        y -= 12;
+                        List<String> subtitleLines = wrapPdfCell(reportSubtitle, Math.max(30, (int) (usableWidth / 4.2f)));
+                        for (String subtitleLine : subtitleLines.stream().limit(2).toList()) {
+                            drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 8, 6,
+                                    margin, y, subtitleLine, Color.DARK_GRAY, usableWidth);
+                            y -= 10;
+                        }
+                        y -= 2;
                     } else {
-                        drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 11, 7,
-                                margin, y, data.getReportTitle(), Color.BLACK, usableWidth - logoAreaWidth);
-                        y -= 15;
+                        List<String> titleLines = wrapPdfCell(data.getReportTitle(), Math.max(24, (int) (usableWidth / 5.8f)));
+                        for (String titleLine : titleLines.stream().limit(2).toList()) {
+                            drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 11, 7,
+                                    margin, y, titleLine, Color.BLACK, usableWidth);
+                            y -= 12;
+                        }
+                        y -= 3;
                     }
                     String metadata = (blank(data.getAcademicYear()) ? "" : "Academic Year: " + data.getAcademicYear() + " · ")
                             + "Generated: " + data.getGeneratedAt() + " · Records: " + pdfRows.size();
@@ -1143,7 +1153,7 @@ public class ReportService {
                         y -= 19;
                     }
                     float headerHeight = 20;
-                    float rowHeight = assignmentReport ? 28f : classStrengthReport ? 20 : pdfColumns.size() >= 8 ? 12.5f : 17;
+                    float rowHeight = assignmentReport ? 24f : classStrengthReport ? 20 : pdfColumns.size() >= 8 ? 12.5f : 17;
                     float mainTableTop = y + 3;
                     float[] columnRatios = pdfColumnRatios(pdfColumns);
                     float[] columnWidths = new float[pdfColumns.size()];
@@ -1188,7 +1198,7 @@ public class ReportService {
                                 drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6.5f, 5.0f,
                                         margin + pdfColumnOffset(columnWidths, col) + 3, y - 9, value, Color.BLACK, columnWidths[col] - 6);
                             } else if (pdfColumns.get(col).equalsIgnoreCase("Email")) {
-                                drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6, 4.25f,
+                                drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 5.5f, 3.8f,
                                         margin + pdfColumnOffset(columnWidths, col) + 3, y - 9, value, Color.BLACK, columnWidths[col] - 6);
                             } else if (assignmentReport && pdfColumns.get(col).equalsIgnoreCase("Student ID")) {
                                 // Never truncate identifiers: wrap long IDs across the enlarged cell.
@@ -1317,7 +1327,7 @@ public class ReportService {
 
             if (!classStrengthReport && !compactAttendanceAudit && !compactAcademicDistribution && data.getSections() != null) {
                 for (ReportData.ReportSection section : data.getSections()) {
-                    int rowsPerPage = 32;
+                    int rowsPerPage = sectionRowsPerPage;
                     int pages = Math.max(1, (int) Math.ceil(section.getRows().size() / (double) rowsPerPage));
                     for (int pageIndex = 0; pageIndex < pages; pageIndex++) {
                         PDRectangle pageSize = section.getColumns().size() >= 8 ? new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth()) : PDRectangle.A4;
@@ -1389,7 +1399,7 @@ public class ReportService {
                                         drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 7, 5.0f,
                                                 cellX, y - 9, value, Color.BLACK, widths[col] - 6);
                                     } else if (section.getColumns().get(col).equalsIgnoreCase("Email")) {
-                                        drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6, 4.25f,
+                                        drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 5.5f, 3.8f,
                                                 cellX, y - 9, value, Color.BLACK, widths[col] - 6);
                                     } else {
                                         drawText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), section.getColumns().size() >= 8 ? 6 : 7,
