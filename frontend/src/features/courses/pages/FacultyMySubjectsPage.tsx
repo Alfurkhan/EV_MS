@@ -401,7 +401,6 @@ export default function FacultyMySubjectsPage() {
         <div className="space-y-7">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">My Subjects</h1>
                     <p className="mt-1 text-sm text-slate-600">View your approved teaching assignments and manage each class syllabus.</p>
                 </div>
                 <button type="button" onClick={() => void load(true)} disabled={loading}
