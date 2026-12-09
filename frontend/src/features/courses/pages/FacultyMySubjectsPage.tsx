@@ -241,53 +241,8 @@ export default function FacultyMySubjectsPage() {
                             {syllabus && <span className="rounded-full border border-brand/20 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{syllabus.totalTopics} topics</span>}
                         </div>
 
-                        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-800/40">
-                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-brand shadow-sm dark:bg-slate-800"><UploadCloud size={20} /></div>
-                                        <div>
-                                            <p className="font-semibold text-slate-800 dark:text-slate-100">{syllabus ? "Replace syllabus" : "Upload syllabus"}</p>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400">Searchable PDF · Maximum 25 MB</p>
-                                        </div>
-                                    </div>
-                                    <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover focus-within:outline-none focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 dark:focus-within:ring-offset-slate-900">
-                                        <FileText size={16} /> Choose PDF
-                                        <input type="file" accept=".pdf,application/pdf" className="sr-only"
-                                            onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
-                                    </label>
-                                </div>
-                                {syllabusFile && (
-                                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900">
-                                        <span className="min-w-0 truncate font-medium text-slate-700 dark:text-slate-200">{syllabusFile.name} · {formatFileSize(syllabusFile.size)}</span>
-                                        <button type="button" onClick={() => chooseFile(null)} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"><X size={16} /></button>
-                                    </div>
-                                )}
-                                {syllabusFile && (
-                                    <div className="mt-3 flex flex-wrap gap-2">
-                                        <button type="button" onClick={() => void extract()} disabled={extracting}
-                                            className="inline-flex items-center gap-2 rounded-lg border border-brand/30 bg-white px-4 py-2 text-sm font-semibold text-brand transition hover:bg-brand-soft disabled:opacity-50 dark:bg-slate-900">
-                                            <RefreshCw size={15} className={extracting ? "animate-spin" : ""} />
-                                            {extracting ? "Extracting topics…" : "Extract syllabus topics"}
-                                        </button>
-                                        <button type="button" disabled={extracting}
-                                            onClick={() => {
-                                                setPreview({ sourceFilename: syllabusFile.name, detectedTopicCount: 0, topics: [], warnings: ["Add or edit the topic list manually before saving."] });
-                                                setTopics([]);
-                                            }}
-                                            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-                                            Enter topics manually
-                                        </button>
-                                    </div>
-                                )}
-                                {syllabus && (
-                                    <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                                        Current file: {syllabus.sourceName} · {formatFileSize(syllabus.sourceSize)}. Existing completion is preserved for matching topic names unless you choose to reset it.
-                                    </p>
-                                )}
-                            </div>
-
-                            {preview && (
+                        {preview && (
+                            <section className="rounded-2xl border border-brand/20 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                                 <div className="mt-5 space-y-3">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div>
@@ -327,6 +282,7 @@ export default function FacultyMySubjectsPage() {
                                 </div>
                             )}
                         </section>
+                        )}
 
                         {syllabus && (
                             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
@@ -337,7 +293,7 @@ export default function FacultyMySubjectsPage() {
                                     </div>
                                     <span className="text-xl font-bold text-brand">{progress}%</span>
                                 </div>
-                                <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                <div className="mt-3 h-2 overflow-hidden rounded-full bg-brand-soft dark:bg-brand/20">
                                     <div className="h-full rounded-full bg-brand transition-all" style={{ width: progress + "%" }} />
                                 </div>
 
@@ -354,7 +310,7 @@ export default function FacultyMySubjectsPage() {
                                         <button key={filter} type="button" onClick={() => setStatusFilter(filter)}
                                             className={statusFilter === filter
                                                 ? "rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white"
-                                                : "rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-brand-soft hover:text-brand dark:bg-slate-800 dark:text-slate-300"}>
+                                                : "rounded-full border border-brand/20 bg-brand-soft/50 px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand-soft dark:border-brand/30 dark:bg-brand/10 dark:text-brand"}>
                                             {filter === "ALL" ? "All topics" : filter === "PENDING" ? "Pending" : "Completed"}
                                         </button>
                                     ))}
@@ -362,7 +318,7 @@ export default function FacultyMySubjectsPage() {
                                 <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
                                     <div className="overflow-x-auto">
                                         <table className="w-full min-w-[520px] text-left text-sm">
-                                            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                                            <thead className="bg-brand-soft/60 text-xs uppercase tracking-wide text-brand dark:bg-brand/10 dark:text-brand">
                                                 <tr><th className="w-16 px-4 py-3">S.No.</th><th className="px-4 py-3">Topic / Chapter</th><th className="w-48 px-4 py-3 text-right">Status</th></tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -399,10 +355,41 @@ export default function FacultyMySubjectsPage() {
                         )}
 
                         {!syllabus && !preview && (
-                            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center dark:border-slate-700 dark:bg-slate-900">
+                            <div className="rounded-2xl border border-dashed border-brand/30 bg-brand-soft/30 px-6 py-8 text-center dark:border-brand/30 dark:bg-brand/10">
                                 <BookOpen className="mx-auto h-9 w-9 text-brand" />
                                 <h3 className="mt-3 font-semibold text-slate-900 dark:text-slate-100">No syllabus uploaded yet</h3>
-                                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Upload the syllabus PDF above to create this class's topic tracker.</p>
+                                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Choose a syllabus PDF below to create this class's topic tracker.</p>
+                                <div className="mt-5 flex flex-col items-center gap-3">
+                                    <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover focus-within:outline-none focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 dark:focus-within:ring-offset-slate-900">
+                                        <FileText size={16} /> Choose PDF
+                                        <input type="file" accept=".pdf,application/pdf" className="sr-only"
+                                            onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
+                                    </label>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">Searchable PDF · Maximum 25 MB</p>
+                                </div>
+                                {syllabusFile && (
+                                    <div className="mx-auto mt-4 max-w-xl rounded-xl border border-brand/20 bg-white p-3 text-left dark:border-slate-700 dark:bg-slate-900">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className="min-w-0 truncate text-sm font-medium text-slate-700 dark:text-slate-200">{syllabusFile.name} · {formatFileSize(syllabusFile.size)}</span>
+                                            <button type="button" onClick={() => chooseFile(null)} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"><X size={16} /></button>
+                                        </div>
+                                        <div className="mt-3 flex flex-wrap justify-center gap-2">
+                                            <button type="button" onClick={() => void extract()} disabled={extracting}
+                                                className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50">
+                                                <RefreshCw size={15} className={extracting ? "animate-spin" : ""} />
+                                                {extracting ? "Extracting topics…" : "Extract syllabus topics"}
+                                            </button>
+                                            <button type="button" disabled={extracting}
+                                                onClick={() => {
+                                                    setPreview({ sourceFilename: syllabusFile.name, detectedTopicCount: 0, topics: [], warnings: ["Add or edit the topic list manually before saving."] });
+                                                    setTopics([]);
+                                                }}
+                                                className="rounded-lg px-3 py-2 text-sm font-medium text-brand transition hover:bg-brand-soft">
+                                                Enter topics manually
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </>
@@ -424,7 +411,7 @@ export default function FacultyMySubjectsPage() {
                 </button>
             </div>
 
-            <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:border-slate-700 dark:bg-slate-900">
+            <section className="flex flex-col gap-3 rounded-2xl border border-brand/20 bg-brand-soft/25 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:border-brand/25 dark:bg-brand/10">
                 <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand"><CalendarDays size={19} /></div>
                     <div>
@@ -455,7 +442,7 @@ export default function FacultyMySubjectsPage() {
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     {assignments.map((assignment) => (
                         <button key={assignment.key} type="button" onClick={() => void openAssignment(assignment)}
-                            className="group rounded-2xl border border-slate-200/90 bg-white p-5 text-left shadow-sm transition duration-200 hover:border-brand/35 hover:bg-slate-50/70 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-brand/50 dark:hover:bg-slate-800/70 dark:focus:ring-offset-slate-950">
+                            className="group rounded-2xl border border-brand/20 bg-white p-5 text-left shadow-sm transition duration-200 hover:border-brand/50 hover:bg-brand-soft/30 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 dark:border-brand/25 dark:bg-slate-900 dark:hover:border-brand/50 dark:hover:bg-brand/10 dark:focus:ring-offset-slate-950">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand transition group-hover:bg-brand group-hover:text-white"><BookOpen size={21} /></div>
                                 <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">Active</span>
