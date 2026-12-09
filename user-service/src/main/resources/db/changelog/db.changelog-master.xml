@@ -883,5 +883,6 @@
     <include file="db/changelog/notifications/db.changelog-email-outbox-revisions.xml"/>
 
     <include file="db/changelog/db.changelog-school-settings.xml"/>
+    <include file="db/changelog/db.changelog-syllabus.xml"/>
 
 </databaseChangeLog>
