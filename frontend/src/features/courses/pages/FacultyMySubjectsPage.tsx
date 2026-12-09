@@ -441,7 +441,7 @@ export default function FacultyMySubjectsPage() {
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     {assignments.map((assignment) => (
                         <button key={assignment.key} type="button" onClick={() => void openAssignment(assignment)}
-                            className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition duration-200 hover:border-brand/50 hover:bg-brand-soft hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2">
+                            className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-shadow duration-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand"><BookOpen size={21} /></div>
                                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Active</span>
