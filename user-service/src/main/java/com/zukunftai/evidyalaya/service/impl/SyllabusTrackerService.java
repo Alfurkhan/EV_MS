@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.Authentication;
@@ -129,7 +131,9 @@ public class SyllabusTrackerService {
         String oldPath = null;
         try {
             Files.createDirectories(storageRoot);
-            Files.copy(file.getInputStream(), destination);
+            try (var input = file.getInputStream()) {
+                Files.copy(input, destination);
+            }
         } catch (IOException ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not store the syllabus file.", ex);
         }
@@ -172,7 +176,17 @@ public class SyllabusTrackerService {
                         .completedAt(completed ? now : null).createdAt(now).updatedAt(now).build());
             }
             topicRepository.saveAll(topics);
-            if (oldPath != null && !oldPath.equals(storedName)) deleteQuietly(storageRoot.resolve(oldPath).normalize());
+            if (oldPath != null && !oldPath.equals(storedName)) {
+                Path oldFile = storageRoot.resolve(oldPath).normalize();
+                if (oldFile.startsWith(storageRoot)) {
+                    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            deleteQuietly(oldFile);
+                        }
+                    });
+                }
+            }
             return toResponse(saved);
         } catch (RuntimeException ex) {
             deleteQuietly(destination);
@@ -268,7 +282,10 @@ public class SyllabusTrackerService {
         if (file == null || file.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a syllabus PDF.");
         if (file.getSize() > MAX_FILE_BYTES) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Syllabus files must be 25 MB or smaller.");
         try {
-            byte[] header = file.getInputStream().readNBytes(5);
+            byte[] header;
+            try (var input = file.getInputStream()) {
+                header = input.readNBytes(5);
+            }
             if (!Arrays.equals(header, new byte[]{'%', 'P', 'D', 'F', '-'})) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The uploaded file is not a valid PDF.");
             }
