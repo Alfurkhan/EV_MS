@@ -1,0 +1,73 @@
+import api from "../../../api/axios";
+
+export interface SyllabusImportPreview {
+    sourceFilename: string;
+    detectedTopicCount: number;
+    topics: string[];
+    warnings: string[];
+}
+
+export interface SyllabusTopic {
+    id: number;
+    title: string;
+    position: number;
+    completed: boolean;
+    completedAt: string | null;
+}
+
+export interface Syllabus {
+    id: number;
+    academicYearId: number;
+    academicYearName: string;
+    gradeId: number;
+    gradeName: string;
+    sectionId: number;
+    sectionName: string;
+    subjectId: number;
+    subjectName: string;
+    subjectCode: string;
+    sourceName: string;
+    sourceSize: number;
+    totalTopics: number;
+    completedTopics: number;
+    topics: SyllabusTopic[];
+}
+
+export async function previewSyllabus(file: File): Promise<SyllabusImportPreview> {
+    const form = new FormData();
+    form.append("file", file);
+    return (await api.post<SyllabusImportPreview>("/syllabus/faculty/preview", form, {
+        headers: { "Content-Type": "multipart/form-data" },
+    })).data;
+}
+
+export async function getSyllabusForAssignment(
+    academicYearId: number,
+    gradeId: number,
+    sectionId: number,
+    subjectId: number,
+): Promise<Syllabus> {
+    return (await api.get<Syllabus>("/syllabus/faculty/assignment", {
+        params: { academicYearId, gradeId, sectionId, subjectId },
+    })).data;
+}
+
+export async function saveSyllabus(
+    assignment: { academicYearId: number; gradeId: number; sectionId: number; subjectId: number },
+    file: File,
+    topics: string[],
+    resetProgress: boolean,
+): Promise<Syllabus> {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("topics", JSON.stringify(topics));
+    form.append("resetProgress", String(resetProgress));
+    return (await api.post<Syllabus>("/syllabus/faculty", form, {
+        params: assignment,
+        headers: { "Content-Type": "multipart/form-data" },
+    })).data;
+}
+
+export async function setSyllabusTopicCompletion(topicId: number, completed: boolean): Promise<SyllabusTopic> {
+    return (await api.put<SyllabusTopic>(`/syllabus/faculty/topics/${topicId}/completion`, { completed })).data;
+}
