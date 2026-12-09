@@ -1367,8 +1367,13 @@ public class ReportService {
                             int end = Math.min(section.getRows().size(), start + rowsPerPage);
                             for (int rowIndex = start; rowIndex < end; rowIndex++) {
                                 List<String> row = section.getRows().get(rowIndex);
-                                if (rowIndex % 2 == 1) {
-                                    stream.setNonStrokingColor(new Color(245, 247, 250));
+                                int markingColumn = section.getColumns().indexOf("Marking");
+                                String marking = markingColumn >= 0 && markingColumn < row.size() ? row.get(markingColumn) : "";
+                                Color rowBackground = "Complete".equalsIgnoreCase(marking) ? new Color(232, 248, 238)
+                                        : "Incomplete".equalsIgnoreCase(marking) ? new Color(255, 247, 220)
+                                        : rowIndex % 2 == 1 ? new Color(245, 247, 250) : null;
+                                if (rowBackground != null) {
+                                    stream.setNonStrokingColor(rowBackground);
                                     stream.addRect(margin, y - rowHeight + 3, usableWidth, rowHeight);
                                     stream.fill();
                                 }
@@ -1378,20 +1383,17 @@ public class ReportService {
                                             ? attendanceStatusColor(section.getColumns().get(col)) : null;
                                     float cellX = margin + pdfColumnOffset(widths, col) + 3;
                                     if (statusColor != null) {
-                                        stream.setNonStrokingColor(statusColor);
-                                        stream.addRect(cellX, y - 11, 5, 5);
-                                        stream.fill();
-                                        drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6, 4.5f,
-                                                cellX + 7, y - 9, value, Color.BLACK, widths[col] - 13);
+                                        drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 6, 4.5f,
+                                                cellX, y - 9, value, attendanceStatusTextColor(section.getColumns().get(col)), widths[col] - 6);
                                     } else if (isNameColumn(section.getColumns().get(col))) {
                                         drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 7, 5.0f,
                                                 cellX, y - 9, value, Color.BLACK, widths[col] - 6);
                                     } else if (section.getColumns().get(col).equalsIgnoreCase("Email")) {
                                         drawFitText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), 6, 4.25f,
-                                                margin + pdfColumnOffset(widths, col) + 3, y - 9, value, Color.BLACK, widths[col] - 6);
+                                                cellX, y - 9, value, Color.BLACK, widths[col] - 6);
                                     } else {
                                         drawText(stream, new PDType1Font(Standard14Fonts.FontName.HELVETICA), section.getColumns().size() >= 8 ? 6 : 7,
-                                                margin + pdfColumnOffset(widths, col) + 3, y - 9,
+                                                cellX, y - 9,
                                                 truncate(value, pdfTextLimit(widths[col])), Color.BLACK);
                                     }
                                 }
