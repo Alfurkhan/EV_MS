@@ -252,11 +252,21 @@ export default function FacultyMySubjectsPage() {
                                     </div>
                                 )}
                                 {syllabusFile && (
-                                    <button type="button" onClick={() => void extract()} disabled={extracting}
-                                        className="mt-3 inline-flex items-center gap-2 rounded-lg border border-brand/30 bg-white px-4 py-2 text-sm font-semibold text-brand transition hover:bg-brand-soft disabled:opacity-50 dark:bg-slate-900">
-                                        <RefreshCw size={15} className={extracting ? "animate-spin" : ""} />
-                                        {extracting ? "Extracting topics…" : "Extract syllabus topics"}
-                                    </button>
+                                    <div className="mt-3 flex flex-wrap gap-2">
+                                        <button type="button" onClick={() => void extract()} disabled={extracting}
+                                            className="inline-flex items-center gap-2 rounded-lg border border-brand/30 bg-white px-4 py-2 text-sm font-semibold text-brand transition hover:bg-brand-soft disabled:opacity-50 dark:bg-slate-900">
+                                            <RefreshCw size={15} className={extracting ? "animate-spin" : ""} />
+                                            {extracting ? "Extracting topics…" : "Extract syllabus topics"}
+                                        </button>
+                                        <button type="button" disabled={extracting}
+                                            onClick={() => {
+                                                setPreview({ sourceFilename: syllabusFile.name, detectedTopicCount: 0, topics: [], warnings: ["Add or edit the topic list manually before saving."] });
+                                                setTopics([]);
+                                            }}
+                                            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+                                            Enter topics manually
+                                        </button>
+                                    </div>
                                 )}
                                 {syllabus && (
                                     <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
