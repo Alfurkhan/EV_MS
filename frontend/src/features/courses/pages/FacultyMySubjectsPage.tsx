@@ -280,8 +280,7 @@ export default function FacultyMySubjectsPage() {
                                         </button>
                                     </div>
                                 </div>
-                            )}
-                        </section>
+                            </section>
                         )}
 
                         {syllabus && (
