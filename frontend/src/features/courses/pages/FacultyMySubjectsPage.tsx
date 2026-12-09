@@ -354,17 +354,17 @@ export default function FacultyMySubjectsPage() {
                         )}
 
                         {!syllabus && !preview && (
-                            <div className="rounded-2xl border border-dashed border-brand/30 bg-brand-soft/30 px-6 py-8 text-center dark:border-brand/30 dark:bg-brand/10">
-                                <BookOpen className="mx-auto h-9 w-9 text-brand" />
-                                <h3 className="mt-3 font-semibold text-slate-900 dark:text-slate-100">No syllabus uploaded yet</h3>
-                                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Choose a syllabus PDF below to create this class's topic tracker.</p>
-                                <div className="mt-5 flex flex-col items-center gap-3">
-                                    <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover focus-within:outline-none focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 dark:focus-within:ring-offset-slate-900">
+                            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+                                <BookOpen size={34} className="mx-auto text-slate-300" />
+                                <h3 className="mt-3 font-semibold text-slate-800">No syllabus uploaded yet</h3>
+                                <p className="mt-1 text-sm text-slate-600">Choose a syllabus PDF below to create this class's topic tracker.</p>
+                                <div className="mt-4 flex flex-col items-center gap-3">
+                                    <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover">
                                         <FileText size={16} /> Choose PDF
                                         <input type="file" accept=".pdf,application/pdf" className="sr-only"
                                             onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
                                     </label>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">Searchable PDF · Maximum 25 MB</p>
+                                    <p className="text-sm text-slate-500">Searchable PDF · Maximum 25 MB</p>
                                 </div>
                                 {syllabusFile && (
                                     <div className="mx-auto mt-4 max-w-xl rounded-xl border border-brand/20 bg-white p-3 text-left dark:border-slate-700 dark:bg-slate-900">
@@ -402,7 +402,7 @@ export default function FacultyMySubjectsPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                     <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100">My Subjects</h1>
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">View your approved teaching assignments and manage each class syllabus.</p>
+                    <p className="mt-1 text-sm text-slate-600">View your approved teaching assignments and manage each class syllabus.</p>
                 </div>
                 <button type="button" onClick={() => void load(true)} disabled={loading}
                     className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-brand hover:bg-brand-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-50">
@@ -424,9 +424,9 @@ export default function FacultyMySubjectsPage() {
             <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                     <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">My Teaching Assignments</h2>
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Each card represents one subject, grade and section combination.</p>
+                    <p className="mt-1 text-sm text-slate-600">Each card represents one subject, grade and section combination.</p>
                 </div>
-                <span className="text-sm font-medium text-slate-500 dark:text-slate-400">{assignments.length} {assignments.length === 1 ? "assignment" : "assignments"}</span>
+                <span className="text-sm font-medium text-slate-600">{assignments.length} {assignments.length === 1 ? "assignment" : "assignments"}</span>
             </div>
 
             {loading ? (
@@ -443,13 +443,13 @@ export default function FacultyMySubjectsPage() {
                         <button key={assignment.key} type="button" onClick={() => void openAssignment(assignment)}
                             className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition duration-200 hover:border-brand/50 hover:bg-brand-soft hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2">
                             <div className="flex items-start justify-between gap-3">
-                                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand transition group-hover:bg-brand group-hover:text-white"><BookOpen size={21} /></div>
-                                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">Active</span>
+                                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand"><BookOpen size={21} /></div>
+                                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Active</span>
                             </div>
                             <h3 className="mt-4 text-lg font-bold text-slate-900">{assignment.subjectName}</h3>
                             <p className="mt-1 text-sm font-medium text-brand">{assignment.subjectCode}</p>
                             <div className="mt-4"><span className="inline-flex max-w-full items-center rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{assignment.gradeName} · {assignment.sectionName}</span></div>
-                            <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                            <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-sm text-slate-700">
                                 <span>Open syllabus tracker</span><ChevronRight size={17} className="text-brand transition group-hover:translate-x-1" />
                             </div>
                         </button>
