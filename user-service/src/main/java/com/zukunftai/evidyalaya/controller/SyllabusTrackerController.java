@@ -1,0 +1,52 @@
+package com.zukunftai.evidyalaya.controller;
+
+import com.zukunftai.evidyalaya.service.impl.SyllabusTrackerService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+@RequestMapping(path = "/syllabus/faculty", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequiredArgsConstructor
+@PreAuthorize("hasRole('FACULTY')")
+public class SyllabusTrackerController {
+    private final SyllabusTrackerService syllabusService;
+
+    @PostMapping(path = "/preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public SyllabusTrackerService.ImportPreview preview(@RequestParam("file") MultipartFile file) {
+        return syllabusService.preview(file);
+    }
+
+    @GetMapping("/assignment")
+    public SyllabusTrackerService.SyllabusResponse getForAssignment(
+            @RequestParam Long academicYearId,
+            @RequestParam Long gradeId,
+            @RequestParam Long sectionId,
+            @RequestParam Long subjectId) {
+        return syllabusService.getForAssignment(academicYearId, gradeId, sectionId, subjectId);
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public SyllabusTrackerService.SyllabusResponse saveOrReplace(
+            @RequestParam Long academicYearId,
+            @RequestParam Long gradeId,
+            @RequestParam Long sectionId,
+            @RequestParam Long subjectId,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam String topics,
+            @RequestParam(defaultValue = "false") boolean resetProgress) {
+        return syllabusService.saveOrReplace(
+                academicYearId, gradeId, sectionId, subjectId, file, topics, resetProgress);
+    }
+
+    @PutMapping("/topics/{topicId}/completion")
+    public SyllabusTrackerService.TopicResponse setCompletion(
+            @PathVariable Long topicId,
+            @RequestBody CompletionRequest request) {
+        return syllabusService.setTopicCompletion(topicId, request.completed());
+    }
+
+    public record CompletionRequest(boolean completed) {}
+}
