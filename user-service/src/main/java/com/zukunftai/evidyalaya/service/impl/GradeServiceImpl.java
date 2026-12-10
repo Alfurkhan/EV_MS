@@ -4,7 +4,8 @@ import com.zukunftai.evidyalaya.database.AcademicYear;
 import com.zukunftai.evidyalaya.database.Grade;
 import com.zukunftai.evidyalaya.exception.APIException;
 import com.zukunftai.evidyalaya.repository.AcademicYearRepository;
-import com.zukunftai.evidyalaya.repository.GradeRepository;\nimport com.zukunftai.evidyalaya.repository.FacultyGradeAssignmentRepository;
+import com.zukunftai.evidyalaya.repository.GradeRepository;
+import com.zukunftai.evidyalaya.repository.FacultyGradeAssignmentRepository;
 import com.zukunftai.evidyalaya.service.GradeService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,14 +19,16 @@ import java.util.List;
 public class GradeServiceImpl implements GradeService {
 
     private final GradeRepository gradeRepository;
-    private final AcademicYearRepository academicYearRepository;\n    private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
+    private final AcademicYearRepository academicYearRepository;
+    private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
 
     public GradeServiceImpl(
             GradeRepository gradeRepository,
             AcademicYearRepository academicYearRepository
     ) {
         this.gradeRepository = gradeRepository;
-        this.academicYearRepository = academicYearRepository;\n        this.facultyGradeAssignmentRepository = facultyGradeAssignmentRepository;
+        this.academicYearRepository = academicYearRepository;
+        this.facultyGradeAssignmentRepository = facultyGradeAssignmentRepository;
     }
 
 
