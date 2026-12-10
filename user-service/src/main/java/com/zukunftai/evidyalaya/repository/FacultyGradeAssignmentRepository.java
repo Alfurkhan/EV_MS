@@ -8,7 +8,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface FacultyGradeAssignmentRepository extends JpaRepository<FacultyGradeAssignment, Long> {\n    boolean existsByFaculty_IdAndAcademicYear_IdAndGrade_IdAndSubject_IdAndSection_Id(\n            Long facultyId, Long academicYearId, Long gradeId, Long subjectId, Long sectionId);
+public interface FacultyGradeAssignmentRepository extends JpaRepository<FacultyGradeAssignment, Long> {
+    boolean existsByFaculty_IdAndAcademicYear_IdAndGrade_IdAndSubject_IdAndSection_Id(
+            Long facultyId, Long academicYearId, Long gradeId, Long subjectId, Long sectionId);
     @EntityGraph(attributePaths = {"faculty", "academicYear", "grade", "subject", "section"})
     List<FacultyGradeAssignment> findAllByOrderByAcademicYearNameAscGradeNameAscSubjectNameAscSectionNameAsc();
 
@@ -20,9 +22,11 @@ public interface FacultyGradeAssignmentRepository extends JpaRepository<FacultyG
             User faculty, AcademicYear academicYear, com.zukunftai.evidyalaya.database.Grade grade,
             com.zukunftai.evidyalaya.database.Subject subject, com.zukunftai.evidyalaya.database.Section section);
 
-    boolean existsByFaculty(com.zukunftai.evidyalaya.database.User faculty);\n    boolean existsByFacultyAndSubject(User faculty, com.zukunftai.evidyalaya.database.Subject subject);
+    boolean existsByFaculty(com.zukunftai.evidyalaya.database.User faculty);
+    boolean existsByFacultyAndSubject(User faculty, com.zukunftai.evidyalaya.database.Subject subject);
     boolean existsByGradeAndSubject(com.zukunftai.evidyalaya.database.Grade grade, com.zukunftai.evidyalaya.database.Subject subject);
-    boolean existsBySubject(com.zukunftai.evidyalaya.database.Subject subject);\n    boolean existsByGrade(com.zukunftai.evidyalaya.database.Grade grade);
+    boolean existsBySubject(com.zukunftai.evidyalaya.database.Subject subject);
+    boolean existsByGrade(com.zukunftai.evidyalaya.database.Grade grade);
     boolean existsByAcademicYear(com.zukunftai.evidyalaya.database.AcademicYear academicYear);
     List<FacultyGradeAssignment> findByFacultyAndSubject(User faculty, com.zukunftai.evidyalaya.database.Subject subject);
     List<FacultyGradeAssignment> findByGradeAndSubject(com.zukunftai.evidyalaya.database.Grade grade, com.zukunftai.evidyalaya.database.Subject subject);
