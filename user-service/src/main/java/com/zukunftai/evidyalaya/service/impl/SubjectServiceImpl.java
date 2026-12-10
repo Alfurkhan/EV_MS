@@ -11,10 +11,12 @@ import com.zukunftai.evidyalaya.database.TimetableStatus;
 import com.zukunftai.evidyalaya.database.User;
 import com.zukunftai.evidyalaya.exception.APIException;
 import com.zukunftai.evidyalaya.model.StudentSubjectResponse;
+import com.zukunftai.evidyalaya.model.FacultyTeachingAssignmentResponse;
 import com.zukunftai.evidyalaya.model.NotificationCommand;
 import com.zukunftai.evidyalaya.repository.AcademicYearRepository;
 import com.zukunftai.evidyalaya.repository.GradeRepository;
 import com.zukunftai.evidyalaya.repository.StudentEnrollmentRepository;
+import com.zukunftai.evidyalaya.repository.SectionRepository;
 import com.zukunftai.evidyalaya.repository.SubjectRepository;
 import com.zukunftai.evidyalaya.repository.TimetableRepository;
 import com.zukunftai.evidyalaya.repository.UserRepository;
@@ -49,6 +51,8 @@ public class SubjectServiceImpl implements SubjectService {
 
     private final StudentEnrollmentRepository enrollmentRepository;
 
+    private final SectionRepository sectionRepository;
+
     private final TimetableRepository timetableRepository;
     private final NotificationService notificationService;
 
@@ -59,6 +63,7 @@ public class SubjectServiceImpl implements SubjectService {
             GradeRepository gradeRepository,
             AcademicYearRepository academicYearRepository,
             StudentEnrollmentRepository enrollmentRepository,
+            SectionRepository sectionRepository,
             TimetableRepository timetableRepository,
             NotificationService notificationService
     ) {
@@ -67,6 +72,7 @@ public class SubjectServiceImpl implements SubjectService {
         this.gradeRepository = gradeRepository;
         this.academicYearRepository = academicYearRepository;
         this.enrollmentRepository = enrollmentRepository;
+        this.sectionRepository = sectionRepository;
         this.timetableRepository = timetableRepository;
         this.notificationService = notificationService;
     }
@@ -341,6 +347,43 @@ public class SubjectServiceImpl implements SubjectService {
                 .findByFacultiesContaining(currentUser);
     }
 
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FacultyTeachingAssignmentResponse> getMyTeachingAssignments() {
+        User faculty = userRepository.findByUsername(getCurrentUsername())
+                .orElseThrow(() -> new APIException(
+                        "Authenticated user not found.",
+                        HttpStatus.NOT_FOUND,
+                        "AUTHENTICATED_USER_NOT_FOUND"
+                ));
+        AcademicYear activeYear = academicYearRepository.findByActiveTrue()
+                .orElseThrow(() -> new APIException(
+                        "No active academic year is configured.",
+                        HttpStatus.NOT_FOUND,
+                        "ACTIVE_ACADEMIC_YEAR_NOT_FOUND"
+                ));
+
+        return gradeRepository.findActiveGradesAssignedToFaculty(activeYear, faculty).stream()
+                .flatMap(grade -> grade.getSubjects().stream()
+                        .filter(subject -> subject.isActive() && subject.getFaculties().contains(faculty))
+                        .flatMap(subject -> sectionRepository.findByGradeAndActiveTrue(grade).stream()
+                                .map(section -> FacultyTeachingAssignmentResponse.builder()
+                                        .academicYearId(activeYear.getId())
+                                        .academicYearName(activeYear.getName())
+                                        .gradeId(grade.getId())
+                                        .gradeName(grade.getName())
+                                        .sectionId(section.getId())
+                                        .sectionName(section.getName())
+                                        .subjectId(subject.getId())
+                                        .subjectName(subject.getName())
+                                        .subjectCode(subject.getCode())
+                                        .build())))
+                .sorted(Comparator.comparing(FacultyTeachingAssignmentResponse::getSubjectName)
+                        .thenComparing(FacultyTeachingAssignmentResponse::getGradeName)
+                        .thenComparing(FacultyTeachingAssignmentResponse::getSectionName))
+                .toList();
+    }
 
     /*
      * ============================================================
