@@ -36,7 +36,8 @@ public class SyllabusTrackerService {
     private final SectionRepository sectionRepository;
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
-    private final TimetableRepository timetableRepository;\n    private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
+    private final TimetableRepository timetableRepository;
+    private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
     private final ObjectMapper objectMapper;
     private final Path storageRoot;
 
