@@ -393,23 +393,6 @@ export default function FacultyMySubjectsPage() {
                         )}
 
                         {syllabus && (
-                                        <label className="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm text-slate-600">
-                                            <input type="checkbox" checked={resetProgress} onChange={(event) => setResetProgress(event.target.checked)} className="mt-0.5 accent-[var(--ev-primary)]" />
-                                            <span><strong className="font-semibold">Reset existing progress</strong><span className="block text-xs text-slate-500">If unchecked, completion is retained for topics with matching names.</span></span>
-                                        </label>
-                                    )}
-                                    <div className="flex flex-wrap justify-end gap-2">
-                                        <button type="button" onClick={() => { setPreview(null); setTopics([]); }} className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
-                                        <button type="button" onClick={() => void save()} disabled={saving || topics.every((topic) => !topic.trim())}
-                                            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50">
-                                            {saving ? "Saving…" : syllabus ? "Replace syllabus" : "Save syllabus"}
-                                        </button>
-                                    </div>
-                                </div>
-                            </section>
-                        )}
-
-                        {syllabus && (
                             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div>
