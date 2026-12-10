@@ -318,7 +318,7 @@ public class SyllabusTrackerService {
         Pattern romanHeadingPattern = Pattern.compile("^\\s*([IVXLCDM]{1,8})([.)])\\s+(.+?)\\s*$");
         Pattern numericHeadingPattern = Pattern.compile("^\\s*([0-9]{1,3})([.)])\\s+(.+?)\\s*$");
         Pattern mainPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}|[IVXLCDM]{1,8})([.)])|\\(([0-9]{1,3})\\))\\s+(.+?)\\s*$");
-        Pattern subPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}(?:\\.[0-9]{1,3})+|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})([.)])|\\(([0-9]{1,3}(?:\\.[0-9]{1,3})+|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})\\))\\s+(.+?)\\s*$");
+        Pattern subPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}(?:\\.[0-9]{1,3})+|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})([.)]?)|\\(([0-9]{1,3}(?:\\.[0-9]{1,3})+|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})\\))\\s+(.+?)\\s*$");
 
         for (String raw : source.replace('\r', '\n').split("\\n")) {
             String line = raw.replaceAll("\\s+", " ").trim();
@@ -373,7 +373,7 @@ public class SyllabusTrackerService {
 
             Matcher sub = subPattern.matcher(line);
             if (sub.matches()) {
-                String number = sub.group(1) != null ? sub.group(1) + sub.group(2) : "(" + sub.group(3) + ")";
+                String number = sub.group(1) != null ? sub.group(1) + (sub.group(2) == null ? "" : sub.group(2)) : "(" + sub.group(3) + ")";
                 String title = sub.group(4).trim();
                 if (currentTopic >= 0) {
                     nodes.add(new ImportNode(title, "SUBTOPIC", number, currentTopic));
