@@ -200,7 +200,7 @@ export default function GradeAssignmentsTab() {
                     </label>
                     <label className="space-y-1.5 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><Users size={15} className="text-brand" />Faculty</span>
                         <select value={facultyId} onChange={(e) => setFacultyId(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15">
-                            <option value="">Select Faculty</option>{faculties.filter((f) => f.accountEnabled && !f.accountLocked).map((f) => <option key={f.id} value={f.id}>{f.fullName}</option>)}
+                            <option value="">Select Faculty</option>{faculties.map((f) => <option key={f.id} value={f.id}>{f.fullName}</option>)}
                         </select>
                     </label>
                     <label className="space-y-1.5 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><GraduationCap size={15} className="text-brand" />Grade</span>
