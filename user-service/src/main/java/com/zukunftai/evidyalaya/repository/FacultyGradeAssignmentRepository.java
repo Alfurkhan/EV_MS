@@ -9,6 +9,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface FacultyGradeAssignmentRepository extends JpaRepository<FacultyGradeAssignment, Long> {
+    List<FacultyGradeAssignment> findByAcademicYearAndGradeAndSubject(
+            AcademicYear academicYear, com.zukunftai.evidyalaya.database.Grade grade,
+            com.zukunftai.evidyalaya.database.Subject subject);
+
     boolean existsByFaculty_IdAndAcademicYear_IdAndGrade_IdAndSubject_IdAndSection_Id(
             Long facultyId, Long academicYearId, Long gradeId, Long subjectId, Long sectionId);
     @EntityGraph(attributePaths = {"faculty", "academicYear", "grade", "subject", "section"})
