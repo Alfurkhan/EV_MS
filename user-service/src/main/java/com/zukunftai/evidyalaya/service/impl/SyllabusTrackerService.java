@@ -36,7 +36,6 @@ public class SyllabusTrackerService {
     private final SectionRepository sectionRepository;
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
-    private final TimetableRepository timetableRepository;
     private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
     private final ObjectMapper objectMapper;
     private final Path storageRoot;
@@ -49,7 +48,7 @@ public class SyllabusTrackerService {
             SectionRepository sectionRepository,
             SubjectRepository subjectRepository,
             UserRepository userRepository,
-            TimetableRepository timetableRepository,
+            FacultyGradeAssignmentRepository facultyGradeAssignmentRepository,
             ObjectMapper objectMapper,
             @Value("${app.syllabus-storage-dir:uploads/syllabuses}") String storageDirectory) {
         this.syllabusRepository = syllabusRepository;
@@ -59,7 +58,7 @@ public class SyllabusTrackerService {
         this.sectionRepository = sectionRepository;
         this.subjectRepository = subjectRepository;
         this.userRepository = userRepository;
-        this.timetableRepository = timetableRepository;
+        this.facultyGradeAssignmentRepository = facultyGradeAssignmentRepository;
         this.objectMapper = objectMapper;
         this.storageRoot = Paths.get(storageDirectory).toAbsolutePath().normalize();
     }
