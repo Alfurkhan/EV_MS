@@ -1,9 +1,18 @@
 import api from "../../../api/axios";
 
+export type SyllabusNodeType = "SECTION" | "TOPIC" | "SUBTOPIC";
+
+export interface SyllabusNodeDraft {
+    title: string;
+    nodeType: SyllabusNodeType;
+    numbering: string;
+    parentIndex: number | null;
+}
+
 export interface SyllabusImportPreview {
     sourceFilename: string;
     detectedTopicCount: number;
-    topics: string[];
+    nodes: SyllabusNodeDraft[];
     warnings: string[];
 }
 
@@ -13,6 +22,9 @@ export interface SyllabusTopic {
     position: number;
     completed: boolean;
     completedAt: string | null;
+    nodeType: SyllabusNodeType;
+    numbering: string | null;
+    parentId: number | null;
 }
 
 export interface Syllabus {
@@ -55,12 +67,12 @@ export async function getSyllabusForAssignment(
 export async function saveSyllabus(
     assignment: { academicYearId: number; gradeId: number; sectionId: number; subjectId: number },
     file: File,
-    topics: string[],
+    nodes: SyllabusNodeDraft[],
     resetProgress: boolean,
 ): Promise<Syllabus> {
     const form = new FormData();
     form.append("file", file);
-    form.append("topics", JSON.stringify(topics));
+    form.append("topics", JSON.stringify(nodes));
     form.append("resetProgress", String(resetProgress));
     return (await api.post<Syllabus>("/syllabus/faculty", form, {
         params: assignment,
