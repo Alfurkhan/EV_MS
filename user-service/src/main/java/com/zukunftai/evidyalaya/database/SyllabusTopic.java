@@ -30,6 +30,16 @@ public class SyllabusTopic {
     @Column(nullable = false)
     private int position;
 
+    @Column(name = "node_type", nullable = false, length = 20)
+    private String nodeType;
+
+    @Column(name = "display_number", length = 50)
+    private String displayNumber;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_topic_id")
+    private SyllabusTopic parent;
+
     @Column(nullable = false)
     private boolean completed;
 
