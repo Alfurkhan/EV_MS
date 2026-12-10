@@ -19,7 +19,13 @@ type TeachingAssignmentGroup = {
 
 type StatusFilter = "ALL" | "PENDING" | "COMPLETED";
 
-function formatSectionNames(sections: TeachingAssignment[]) {\n    const names = sections.map((item) => item.sectionName);\n    if (names.length < 2) return names.join("");\n    return names.length === 2 ? names.join(" & ") : names.slice(0, -1).join(", ") + " & " + names[names.length - 1];\n}\n\nfunction formatFileSize(bytes: number) {
+function formatSectionNames(sections: TeachingAssignment[]) {
+    const names = sections.map((item) => item.sectionName);
+    if (names.length < 2) return names.join("");
+    return names.length === 2 ? names.join(" & ") : names.slice(0, -1).join(", ") + " & " + names[names.length - 1];
+}
+
+function formatFileSize(bytes: number) {
     return bytes < 1024 * 1024 ? (bytes / 1024).toFixed(0) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
 }
 
