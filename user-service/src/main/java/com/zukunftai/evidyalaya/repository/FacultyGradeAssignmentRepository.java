@@ -1,0 +1,25 @@
+package com.zukunftai.evidyalaya.repository;
+
+import com.zukunftai.evidyalaya.database.AcademicYear;
+import com.zukunftai.evidyalaya.database.FacultyGradeAssignment;
+import com.zukunftai.evidyalaya.database.User;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface FacultyGradeAssignmentRepository extends JpaRepository<FacultyGradeAssignment, Long> {
+    @EntityGraph(attributePaths = {"faculty", "academicYear", "grade", "subject", "section"})
+    List<FacultyGradeAssignment> findAllByOrderByAcademicYearNameAscGradeNameAscSubjectNameAscSectionNameAsc();
+
+    @EntityGraph(attributePaths = {"faculty", "academicYear", "grade", "subject", "section"})
+    List<FacultyGradeAssignment> findByFacultyAndAcademicYearOrderBySubjectNameAscGradeNameAscSectionNameAsc(
+            User faculty, AcademicYear academicYear);
+
+    boolean existsByFacultyAndAcademicYearAndGradeAndSubjectAndSection(
+            User faculty, AcademicYear academicYear, com.zukunftai.evidyalaya.database.Grade grade,
+            com.zukunftai.evidyalaya.database.Subject subject, com.zukunftai.evidyalaya.database.Section section);
+
+    List<FacultyGradeAssignment> findByFacultyAndSubject(User faculty, com.zukunftai.evidyalaya.database.Subject subject);
+    List<FacultyGradeAssignment> findByGradeAndSubject(com.zukunftai.evidyalaya.database.Grade grade, com.zukunftai.evidyalaya.database.Subject subject);
+}
