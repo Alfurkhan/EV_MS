@@ -43,4 +43,30 @@
                 ON syllabus_topic (syllabus_id, position);
         </sql>
     </changeSet>
+
+    <changeSet id="10122026-001" author="Furkhan">
+        <comment>Support hierarchical syllabus sections, topics and subtopics while preserving existing topic rows</comment>
+        <sql>
+            ALTER TABLE syllabus_topic
+                ADD COLUMN IF NOT EXISTS node_type VARCHAR(20) NOT NULL DEFAULT 'TOPIC';
+            ALTER TABLE syllabus_topic
+                ADD COLUMN IF NOT EXISTS display_number VARCHAR(50);
+            ALTER TABLE syllabus_topic
+                ADD COLUMN IF NOT EXISTS parent_topic_id BIGINT;
+
+            DO $
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_constraint WHERE conname = 'fk_syllabus_topic_parent'
+                ) THEN
+                    ALTER TABLE syllabus_topic
+                        ADD CONSTRAINT fk_syllabus_topic_parent
+                        FOREIGN KEY (parent_topic_id) REFERENCES syllabus_topic(id) ON DELETE CASCADE;
+                END IF;
+            END $;
+
+            CREATE INDEX IF NOT EXISTS idx_syllabus_topic_parent
+                ON syllabus_topic (syllabus_id, parent_topic_id, position);
+        </sql>
+    </changeSet>
 </databaseChangeLog>
