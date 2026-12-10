@@ -5,53 +5,15 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { getActiveAcademicYear, type AcademicYear } from "../../academic/services/academicYearService";
-import { getMyAssignmentClasses } from "../../timetable/services/timetableService";
-import type { Timetable } from "../../timetable/types/timetable";
+import { getMyTeachingAssignments, type FacultyTeachingAssignment } from "../services/subjectService";
 import {
     getSyllabusForAssignment, previewSyllabus, saveSyllabus, setSyllabusTopicCompletion, removeSyllabusForAssignment,
     type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft,
 } from "../services/syllabusService";
 
-type TeachingAssignment = {
-    key: string;
-    academicYearId: number;
-    academicYearName: string;
-    gradeId: number;
-    gradeName: string;
-    sectionId: number;
-    sectionName: string;
-    subjectId: number;
-    subjectName: string;
-    subjectCode: string;
-};
+type TeachingAssignment = FacultyTeachingAssignment & { key: string };
 
 type StatusFilter = "ALL" | "PENDING" | "COMPLETED";
-
-function groupAssignments(entries: Timetable[]): TeachingAssignment[] {
-    const grouped = new Map<string, TeachingAssignment>();
-    entries.filter((entry) => entry.active && entry.status === "APPROVED").forEach((entry) => {
-        const key = [entry.academicYearId, entry.gradeId, entry.sectionId, entry.subjectId].join(":");
-        if (!grouped.has(key)) {
-            grouped.set(key, {
-                key,
-                academicYearId: entry.academicYearId,
-                academicYearName: entry.academicYearName,
-                gradeId: entry.gradeId,
-                gradeName: entry.gradeName,
-                sectionId: entry.sectionId,
-                sectionName: entry.sectionName,
-                subjectId: entry.subjectId,
-                subjectName: entry.subjectName,
-                subjectCode: entry.subjectCode,
-            });
-        }
-    });
-    return Array.from(grouped.values()).sort((a, b) =>
-        a.subjectName.localeCompare(b.subjectName) ||
-        a.gradeName.localeCompare(b.gradeName) ||
-        a.sectionName.localeCompare(b.sectionName),
-    );
-}
 
 function formatFileSize(bytes: number) {
     return bytes < 1024 * 1024 ? (bytes / 1024).toFixed(0) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
@@ -79,9 +41,14 @@ export default function FacultyMySubjectsPage() {
     const load = useCallback(async (showSuccess = false) => {
         setLoading(true);
         try {
-            const [year, classes] = await Promise.all([getActiveAcademicYear(), getMyAssignmentClasses()]);
+            const [year, teachingAssignments] = await Promise.all([getActiveAcademicYear(), getMyTeachingAssignments()]);
             setAcademicYear(year);
-            setAssignments(groupAssignments(classes).filter((item) => item.academicYearId === year.id));
+            setAssignments(teachingAssignments
+                .filter((item) => item.academicYearId === year.id)
+                .map((item) => ({ ...item, key: [item.academicYearId, item.gradeId, item.sectionId, item.subjectId].join(\":\") }))
+                .sort((a, b) => a.subjectName.localeCompare(b.subjectName)
+                    || a.gradeName.localeCompare(b.gradeName)
+                    || a.sectionName.localeCompare(b.sectionName)));
             if (showSuccess) toast.success("Teaching assignments refreshed.");
         } catch (error: any) {
             toast.error(error?.response?.data?.message ?? "Could not load your current academic year and teaching assignments.");
