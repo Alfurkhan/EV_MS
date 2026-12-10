@@ -172,7 +172,7 @@ public class SyllabusTrackerService {
                 String title = topicTitles.get(i);
                 boolean completed = !resetProgress && previousCompletion.getOrDefault(normalize(title), false);
                 topics.add(SyllabusTopic.builder()
-                        .syllabus(saved).title(title).position(i + 1).completed(completed)
+                        .syllabus(saved).title(title).position(i + 1).nodeType("TOPIC").displayNumber(String.valueOf(i + 1)).parent(null).completed(completed)
                         .completedAt(completed ? now : null).createdAt(now).updatedAt(now).build());
             }
             topicRepository.saveAll(topics);
