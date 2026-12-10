@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
 @Service
 public class SyllabusTrackerService {
     private static final long MAX_FILE_BYTES = 25L * 1024 * 1024;
-    private static final Pattern NUMBERED_TOPIC = Pattern.compile("(?i)(?:^|\\\\s)(?:topic\\\\s*)?(\\\\d{1,3}(?:\\\\.\\d{1,3})*)\\\\s*[.)\\\\-:]\\\\s*");
+    private static final Pattern NUMBERED_TOPIC = Pattern.compile("(?i)(?:^|\\s)(?:topic\\s*)?(\\d{1,3}(?:\\.\\d{1,3})*)\\s*[.)\\-:]\\s*");
     private static final Pattern UNIT_TOPIC = Pattern.compile("^\\s*(unit|chapter|module)\\s+([\\wIVX-]+)\\s*[:.\\-]?\\s*(.{2,})?$", Pattern.CASE_INSENSITIVE);
 
     private final SyllabusRepository syllabusRepository;
