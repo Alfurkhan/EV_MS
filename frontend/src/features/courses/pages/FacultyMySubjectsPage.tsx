@@ -414,7 +414,7 @@ export default function FacultyMySubjectsPage() {
                                 <div className="mt-4 max-h-[28rem] space-y-2 overflow-y-auto pr-1">
                                     {topics.map((node, index) => (
                                         <div key={index} className={node.nodeType === "SECTION"
-                                            ? "rounded-xl border border-brand/20 bg-brand-soft/50 p-3"
+                                            ? "flex items-center gap-2 rounded-xl border border-brand/20 bg-brand-soft/50 p-3"
                                             : node.nodeType === "SUBTOPIC"
                                                 ? "ml-8 flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2"
                                                 : "ml-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2"}>
