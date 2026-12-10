@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
 @Service
 public class SyllabusTrackerService {
     private static final long MAX_FILE_BYTES = 25L * 1024 * 1024;
-    private static final Pattern NUMBERED_TOPIC = Pattern.compile("^\\s*(?:topic\\s*)?(\\d{1,3}(?:\\.\\d{1,3})*)\\s*[.)\\-:]\\s*(.{3,})$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern NUMBERED_TOPIC = Pattern.compile("(?i)(?:^|\\\\s)(?:topic\\\\s*)?(\\\\d{1,3}(?:\\\\.\\d{1,3})*)\\\\s*[.)\\\\-:]\\\\s*");
     private static final Pattern UNIT_TOPIC = Pattern.compile("^\\s*(unit|chapter|module)\\s+([\\wIVX-]+)\\s*[:.\\-]?\\s*(.{2,})?$", Pattern.CASE_INSENSITIVE);
 
     private final SyllabusRepository syllabusRepository;
@@ -260,22 +260,65 @@ public class SyllabusTrackerService {
     }
 
     private List<String> extractTopics(String source) {
-        LinkedHashSet<String> topics = new LinkedHashSet<>();
+        LinkedHashSet<String> numberedTopics = new LinkedHashSet<>();
+        LinkedHashSet<String> unitHeadings = new LinkedHashSet<>();
+        String currentTopic = null;
+
         for (String raw : source.replace('\r', '\n').split("\\n")) {
             String line = raw.replaceAll("\\s+", " ").trim();
-            if (line.length() < 4 || line.length() > 1000) continue;
-            Matcher numbered = NUMBERED_TOPIC.matcher(line);
+            if (line.isBlank() || line.length() > 1000) continue;
+
             Matcher unit = UNIT_TOPIC.matcher(line);
-            if (numbered.matches()) {
-                String title = numbered.group(2).trim();
-                if (title.length() >= 4) topics.add(title);
-            } else if (unit.matches()) {
-                String title = unit.group(1) + " " + unit.group(2)
+            if (unit.matches()) {
+                if (currentTopic != null && currentTopic.length() >= 4) {
+                    numberedTopics.add(currentTopic);
+                    currentTopic = null;
+                }
+                String heading = unit.group(1) + " " + unit.group(2)
                         + (unit.group(3) == null ? "" : " - " + unit.group(3).trim());
-                topics.add(title);
+                unitHeadings.add(heading);
+                continue;
+            }
+
+            Matcher numbered = NUMBERED_TOPIC.matcher(line);
+            List<Integer> starts = new ArrayList<>();
+            List<Integer> ends = new ArrayList<>();
+            while (numbered.find()) {
+                starts.add(numbered.start());
+                ends.add(numbered.end());
+            }
+
+            if (!starts.isEmpty()) {
+                if (currentTopic != null && currentTopic.length() >= 4) {
+                    numberedTopics.add(currentTopic);
+                }
+                currentTopic = null;
+
+                for (int i = 0; i < starts.size(); i++) {
+                    int titleStart = ends.get(i);
+                    int titleEnd = i + 1 < starts.size() ? starts.get(i + 1) : line.length();
+                    String title = line.substring(titleStart, titleEnd)
+                            .replaceAll("^[:.)\\-\\s]+", "")
+                            .replaceAll("[\\s|•]+$", "")
+                            .trim();
+                    if (title.length() < 4) continue;
+
+                    if (currentTopic != null && currentTopic.length() >= 4) {
+                        numberedTopics.add(currentTopic);
+                    }
+                    currentTopic = title;
+                }
+            } else if (currentTopic != null) {
+                currentTopic = (currentTopic + " " + line).replaceAll("\\s+", " ").trim();
             }
         }
-        return new ArrayList<>(topics);
+
+        if (currentTopic != null && currentTopic.length() >= 4) {
+            numberedTopics.add(currentTopic);
+        }
+
+        // Prefer explicitly numbered topics; use unit/chapter headings only as a fallback.
+        return new ArrayList<>(numberedTopics.isEmpty() ? unitHeadings : numberedTopics);
     }
 
     private void validatePdf(MultipartFile file) {
