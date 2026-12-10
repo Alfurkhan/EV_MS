@@ -57,5 +57,7 @@ public interface SubjectService {
 
     List<Subject> getMySubjects();
 
+    List<com.zukunftai.evidyalaya.model.FacultyTeachingAssignmentResponse> getMyTeachingAssignments();
+
     List<StudentSubjectResponse> getMyStudentSubjects();
 }
