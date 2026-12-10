@@ -320,7 +320,7 @@ export default function FacultyMySubjectsPage() {
                             </div>
                             {syllabus && (
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <span className="rounded-full border border-brand/20 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{syllabus.totalTopics} topics</span>
+                                    <span className="rounded-full border border-brand/20 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{syllabus.totalTopics} learning items</span>
                                     <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-brand/20 px-3 py-2 text-xs font-semibold text-brand transition hover:bg-brand-soft">
                                         <FileText size={14} /> Replace PDF
                                         <input type="file" accept=".pdf,application/pdf" className="sr-only"
@@ -342,7 +342,7 @@ export default function FacultyMySubjectsPage() {
                                         <p className="mt-1 text-xs text-slate-500">{preview.detectedTopicCount} topics and subtopics detected · {preview.sourceFilename}</p>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
-                                        <button type="button" onClick={() => addNode("SECTION")} className="rounded-lg border border-brand/20 px-3 py-2 text-xs font-semibold text-brand hover:bg-brand-soft">+ Section</button>
+                                        <button type="button" onClick={() => addNode("SECTION")} className="rounded-lg border border-brand/20 px-3 py-2 text-xs font-semibold text-brand hover:bg-brand-soft">+ Heading</button>
                                         <button type="button" onClick={() => addNode("TOPIC")} className="rounded-lg border border-brand/20 px-3 py-2 text-xs font-semibold text-brand hover:bg-brand-soft">+ Topic</button>
                                         <button type="button" onClick={() => addNode("SUBTOPIC")} className="rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-hover">+ Subtopic</button>
                                     </div>
@@ -358,7 +358,7 @@ export default function FacultyMySubjectsPage() {
                                                 ? "ml-8 flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2"
                                                 : "ml-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2"}>
                                             <span className="w-20 shrink-0 text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                                                {node.nodeType === "SECTION" ? "Section" : node.nodeType === "SUBTOPIC" ? "Subtopic" : "Topic"}
+                                                {node.nodeType === "SECTION" ? "Heading" : node.nodeType === "SUBTOPIC" ? "Subtopic" : "Topic"}
                                             </span>
                                             <input value={node.numbering} onChange={(event) => updateNode(index, { numbering: event.target.value })}
                                                 aria-label="Original numbering" placeholder={node.nodeType === "SECTION" ? "UNIT I" : "No."}
@@ -395,7 +395,7 @@ export default function FacultyMySubjectsPage() {
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div>
                                         <h2 className="text-lg font-semibold text-slate-900">Syllabus Progress</h2>
-                                        <p className="mt-1 text-sm text-slate-500">{syllabus.completedTopics} of {syllabus.totalTopics} topics completed</p>
+                                        <p className="mt-1 text-sm text-slate-500">{syllabus.completedTopics} of {syllabus.totalTopics} topics and subtopics completed</p>
                                     </div>
                                     <span className="text-xl font-bold text-brand">{progress}%</span>
                                 </div>
