@@ -64,6 +64,23 @@ export async function getMySubjects(): Promise<Subject[]> {
     return response.data;
 }
 
+export interface FacultyTeachingAssignment {
+    academicYearId: number;
+    academicYearName: string;
+    gradeId: number;
+    gradeName: string;
+    sectionId: number;
+    sectionName: string;
+    subjectId: number;
+    subjectName: string;
+    subjectCode: string;
+}
+
+export async function getMyTeachingAssignments(): Promise<FacultyTeachingAssignment[]> {
+    const response = await api.get<FacultyTeachingAssignment[]>("/subject/my/teaching-assignments");
+    return response.data;
+}
+
 /*
  * Student:
  * Returns subjects belonging to the authenticated
