@@ -76,14 +76,26 @@ public class SyllabusTrackerService {
         return new ImportPreview(file.getOriginalFilename(), count, nodes, warnings);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public SyllabusResponse getForAssignment(Long academicYearId, Long gradeId, Long sectionId, Long subjectId) {
         User faculty = currentFaculty();
-        Syllabus syllabus = syllabusRepository
+        validateTeachingAssignment(faculty, academicYearId, gradeId, sectionId, subjectId);
+        Optional<Syllabus> exact = syllabusRepository
                 .findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
-                        academicYearId, gradeId, sectionId, subjectId, faculty.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No syllabus has been uploaded for this teaching assignment yet."));
-        return toResponse(syllabus);
+                        academicYearId, gradeId, sectionId, subjectId, faculty.getId());
+        if (exact.isPresent()) return toResponse(exact.get());
+
+        List<Syllabus> shared = syllabusRepository
+                .findByAcademicYearIdAndGradeIdAndSubjectIdOrderByUpdatedAtDesc(
+                        academicYearId, gradeId, subjectId);
+        if (shared.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "No syllabus has been uploaded for this subject and grade yet.");
+        }
+
+        Syllabus copied = copySyllabusForAssignment(shared.get(0), academicYearId, gradeId,
+                sectionId, subjectId, faculty);
+        return toResponse(copied);
     }
 
     @Transactional
@@ -125,7 +137,6 @@ public class SyllabusTrackerService {
         String storedName = UUID.randomUUID() + ".pdf";
         Path destination = storageRoot.resolve(storedName).normalize();
         if (!destination.startsWith(storageRoot)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid syllabus file path.");
-        String oldPath = null;
         try {
             Files.createDirectories(storageRoot);
             try (var input = file.getInputStream()) { Files.copy(input, destination); }
@@ -134,65 +145,30 @@ public class SyllabusTrackerService {
         }
 
         try {
-            Optional<Syllabus> existing = syllabusRepository
-                    .findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
-                            academicYearId, gradeId, sectionId, subjectId, faculty.getId());
-            Syllabus syllabus;
-            Map<String, Boolean> previousCompletion = new HashMap<>();
-            Instant now = Instant.now();
-            if (existing.isPresent()) {
-                syllabus = existing.get();
-                oldPath = syllabus.getSourcePath();
-                if (!resetProgress) {
-                    topicRepository.findBySyllabusIdOrderByPositionAsc(syllabus.getId()).stream()
-                            .filter(item -> !"SECTION".equals(item.getNodeType()))
-                            .forEach(item -> previousCompletion.put(
-                                    item.getNodeType() + "|" + normalize(item.getTitle()), item.isCompleted()));
-                }
-                topicRepository.deleteBySyllabusId(syllabus.getId());
-            } else {
-                syllabus = Syllabus.builder().academicYear(year).grade(grade).section(section)
-                        .subject(subject).faculty(faculty).createdAt(now).build();
+            List<FacultyGradeAssignment> assignments = facultyGradeAssignmentRepository
+                    .findByAcademicYearAndGradeAndSubject(year, grade, subject);
+            if (assignments.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "No Faculty section assignments exist for this subject and grade.");
             }
 
-            syllabus.setSourcePath(storedName);
-            syllabus.setSourceName(originalName);
-            syllabus.setSourceContentType("application/pdf");
-            syllabus.setSourceSize(file.getSize());
-            syllabus.setUpdatedAt(now);
-            Syllabus saved = syllabusRepository.save(syllabus);
-
-            List<SyllabusTopic> savedNodes = new ArrayList<>();
-            for (int i = 0; i < nodes.size(); i++) {
-                ImportNode node = nodes.get(i);
-                String nodeType = normalizeNodeType(node.nodeType());
-                SyllabusTopic parent = null;
-                if (node.parentIndex() != null) {
-                    int parentIndex = node.parentIndex();
-                    if (parentIndex < 0 || parentIndex >= i) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each syllabus item must follow its parent.");
-                    }
-                    parent = savedNodes.get(parentIndex);
-                    boolean validParent = ("TOPIC".equals(nodeType) && "SECTION".equals(parent.getNodeType()))
-                            || ("SUBTOPIC".equals(nodeType) && "TOPIC".equals(parent.getNodeType()));
-                    if (!validParent) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The syllabus contains an invalid heading/topic relationship.");
-                } else if ("SUBTOPIC".equals(nodeType)) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Every subtopic must belong to a main topic.");
+            Set<String> oldPaths = new LinkedHashSet<>();
+            Syllabus responseSyllabus = null;
+            for (FacultyGradeAssignment assignment : assignments) {
+                Syllabus saved = saveSyllabusForAssignment(
+                        assignment, nodes, resetProgress, storedName, originalName, file.getSize(), oldPaths);
+                if (assignment.getFaculty().getId().equals(faculty.getId())
+                        && assignment.getSection().getId().equals(sectionId)) {
+                    responseSyllabus = saved;
                 }
-
-                String title = node.title().trim();
-                boolean completed = !resetProgress && previousCompletion.getOrDefault(
-                        nodeType + "|" + normalize(title), false);
-                SyllabusTopic entity = SyllabusTopic.builder()
-                        .syllabus(saved).title(title).position(i + 1).nodeType(nodeType)
-                        .displayNumber(cleanNumber(node.numbering())).parent(parent)
-                        .completed(completed && !"SECTION".equals(nodeType))
-                        .completedAt(completed && !"SECTION".equals(nodeType) ? now : null)
-                        .createdAt(now).updatedAt(now).build();
-                savedNodes.add(topicRepository.save(entity));
+            }
+            if (responseSyllabus == null) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "Your Faculty section assignment could not be found for this subject and grade.");
             }
 
-            if (oldPath != null && !oldPath.equals(storedName)) {
+            for (String oldPath : oldPaths) {
+                if (oldPath.equals(storedName) || syllabusRepository.existsBySourcePath(oldPath)) continue;
                 Path oldFile = storageRoot.resolve(oldPath).normalize();
                 if (oldFile.startsWith(storageRoot)) {
                     TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -200,7 +176,7 @@ public class SyllabusTrackerService {
                     });
                 }
             }
-            return toResponse(saved);
+            return toResponse(responseSyllabus);
         } catch (RuntimeException ex) {
             deleteQuietly(destination);
             throw ex;
@@ -211,18 +187,134 @@ public class SyllabusTrackerService {
     public void removeForAssignment(Long academicYearId, Long gradeId, Long sectionId, Long subjectId) {
         User faculty = currentFaculty();
         validateTeachingAssignment(faculty, academicYearId, gradeId, sectionId, subjectId);
-        Syllabus syllabus = syllabusRepository
-                .findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
-                        academicYearId, gradeId, sectionId, subjectId, faculty.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No syllabus exists for this teaching assignment."));
-        Path storedFile = storageRoot.resolve(syllabus.getSourcePath()).normalize();
-        syllabusRepository.delete(syllabus);
-        if (storedFile.startsWith(storageRoot)) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() { deleteQuietly(storedFile); }
-            });
+
+        List<Syllabus> sharedSyllabuses = syllabusRepository
+                .findByAcademicYearIdAndGradeIdAndSubjectIdOrderByUpdatedAtDesc(
+                        academicYearId, gradeId, subjectId);
+        if (sharedSyllabuses.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "No syllabus exists for this subject and grade.");
         }
+
+        Set<String> storedPaths = new LinkedHashSet<>();
+        for (Syllabus syllabus : sharedSyllabuses) {
+            storedPaths.add(syllabus.getSourcePath());
+            topicRepository.deleteBySyllabusId(syllabus.getId());
+        }
+        syllabusRepository.deleteAll(sharedSyllabuses);
+
+        for (String storedPath : storedPaths) {
+            if (syllabusRepository.existsBySourcePath(storedPath)) continue;
+            Path storedFile = storageRoot.resolve(storedPath).normalize();
+            if (storedFile.startsWith(storageRoot)) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override public void afterCommit() { deleteQuietly(storedFile); }
+                });
+            }
+        }
+    }
+
+    private Syllabus saveSyllabusForAssignment(
+            FacultyGradeAssignment assignment, List<ImportNode> nodes, boolean resetProgress,
+            String storedName, String originalName, long fileSize, Set<String> oldPaths) {
+        Long yearId = assignment.getAcademicYear().getId();
+        Long gradeId = assignment.getGrade().getId();
+        Long sectionId = assignment.getSection().getId();
+        Long subjectId = assignment.getSubject().getId();
+        Long facultyId = assignment.getFaculty().getId();
+
+        Optional<Syllabus> existing = syllabusRepository
+                .findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
+                        yearId, gradeId, sectionId, subjectId, facultyId);
+        Map<String, Boolean> previousCompletion = new HashMap<>();
+        Instant now = Instant.now();
+        Syllabus syllabus;
+        if (existing.isPresent()) {
+            syllabus = existing.get();
+            oldPaths.add(syllabus.getSourcePath());
+            if (!resetProgress) {
+                topicRepository.findBySyllabusIdOrderByPositionAsc(syllabus.getId()).stream()
+                        .filter(item -> !"SECTION".equals(item.getNodeType()))
+                        .forEach(item -> previousCompletion.put(
+                                item.getNodeType() + "|" + normalize(item.getTitle()), item.isCompleted()));
+            }
+            topicRepository.deleteBySyllabusId(syllabus.getId());
+        } else {
+            syllabus = Syllabus.builder()
+                    .academicYear(assignment.getAcademicYear()).grade(assignment.getGrade())
+                    .section(assignment.getSection()).subject(assignment.getSubject())
+                    .faculty(assignment.getFaculty()).createdAt(now).build();
+        }
+
+        syllabus.setSourcePath(storedName);
+        syllabus.setSourceName(originalName);
+        syllabus.setSourceContentType("application/pdf");
+        syllabus.setSourceSize(fileSize);
+        syllabus.setUpdatedAt(now);
+        Syllabus saved = syllabusRepository.save(syllabus);
+
+        List<SyllabusTopic> savedNodes = new ArrayList<>();
+        for (int i = 0; i < nodes.size(); i++) {
+            ImportNode node = nodes.get(i);
+            String nodeType = normalizeNodeType(node.nodeType());
+            SyllabusTopic parent = null;
+            if (node.parentIndex() != null) {
+                int parentIndex = node.parentIndex();
+                if (parentIndex < 0 || parentIndex >= i) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each syllabus item must follow its parent.");
+                }
+                parent = savedNodes.get(parentIndex);
+                boolean validParent = ("TOPIC".equals(nodeType) && "SECTION".equals(parent.getNodeType()))
+                        || ("SUBTOPIC".equals(nodeType) && "TOPIC".equals(parent.getNodeType()));
+                if (!validParent) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "The syllabus contains an invalid heading/topic relationship.");
+            } else if ("SUBTOPIC".equals(nodeType)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Every subtopic must belong to a main topic.");
+            }
+
+            String title = node.title().trim();
+            boolean completed = !resetProgress && previousCompletion.getOrDefault(
+                    nodeType + "|" + normalize(title), false);
+            SyllabusTopic entity = SyllabusTopic.builder()
+                    .syllabus(saved).title(title).position(i + 1).nodeType(nodeType)
+                    .displayNumber(cleanNumber(node.numbering())).parent(parent)
+                    .completed(completed && !"SECTION".equals(nodeType))
+                    .completedAt(completed && !"SECTION".equals(nodeType) ? now : null)
+                    .createdAt(now).updatedAt(now).build();
+            savedNodes.add(topicRepository.save(entity));
+        }
+        return saved;
+    }
+
+    private Syllabus copySyllabusForAssignment(
+            Syllabus source, Long yearId, Long gradeId, Long sectionId, Long subjectId, User faculty) {
+        AcademicYear year = academicYearRepository.findById(yearId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Academic year not found."));
+        Grade grade = gradeRepository.findById(gradeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Grade not found."));
+        Section section = sectionRepository.findById(sectionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Section not found."));
+        Subject subject = subjectRepository.findById(subjectId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found."));
+        Instant now = Instant.now();
+        Syllabus copied = syllabusRepository.save(Syllabus.builder()
+                .academicYear(year).grade(grade).section(section).subject(subject).faculty(faculty)
+                .sourcePath(source.getSourcePath()).sourceName(source.getSourceName())
+                .sourceContentType(source.getSourceContentType()).sourceSize(source.getSourceSize())
+                .createdAt(now).updatedAt(now).build());
+
+        Map<Long, SyllabusTopic> copiedTopics = new HashMap<>();
+        for (SyllabusTopic sourceTopic : topicRepository.findBySyllabusIdOrderByPositionAsc(source.getId())) {
+            SyllabusTopic copiedParent = sourceTopic.getParent() == null
+                    ? null : copiedTopics.get(sourceTopic.getParent().getId());
+            SyllabusTopic copiedTopic = topicRepository.save(SyllabusTopic.builder()
+                    .syllabus(copied).title(sourceTopic.getTitle()).position(sourceTopic.getPosition())
+                    .nodeType(sourceTopic.getNodeType()).displayNumber(sourceTopic.getDisplayNumber())
+                    .parent(copiedParent).completed(false).completedAt(null)
+                    .createdAt(now).updatedAt(now).build());
+            copiedTopics.put(sourceTopic.getId(), copiedTopic);
+        }
+        return copied;
     }
 
     @Transactional
