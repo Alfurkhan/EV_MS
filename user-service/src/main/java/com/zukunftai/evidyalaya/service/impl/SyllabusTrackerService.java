@@ -195,6 +195,24 @@ public class SyllabusTrackerService {
     }
 
     @Transactional
+    public void removeForAssignment(Long academicYearId, Long gradeId, Long sectionId, Long subjectId) {
+        User faculty = currentFaculty();
+        validateTeachingAssignment(faculty, academicYearId, gradeId, sectionId, subjectId);
+        Syllabus syllabus = syllabusRepository
+                .findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
+                        academicYearId, gradeId, sectionId, subjectId, faculty.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No syllabus exists for this teaching assignment."));
+        Path storedFile = storageRoot.resolve(syllabus.getSourcePath()).normalize();
+        syllabusRepository.delete(syllabus);
+        if (storedFile.startsWith(storageRoot)) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() { deleteQuietly(storedFile); }
+            });
+        }
+    }
+
+    @Transactional
     public TopicResponse setTopicCompletion(Long topicId, boolean completed) {
         User faculty = currentFaculty();
         SyllabusTopic topic = topicRepository.findByIdAndSyllabusFacultyId(topicId, faculty.getId())
