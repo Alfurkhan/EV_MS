@@ -405,7 +405,7 @@ export default function FacultyMySubjectsPage() {
                     <p className="mt-1 text-sm text-slate-600">View your approved teaching assignments and manage each class syllabus.</p>
                 </div>
                 <button type="button" onClick={() => void load(true)} disabled={loading}
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-brand hover:bg-brand-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-50">
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300">
                     <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh
                 </button>
             </div>
