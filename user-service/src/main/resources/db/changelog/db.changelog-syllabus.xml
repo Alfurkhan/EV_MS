@@ -58,7 +58,6 @@
                 ON syllabus_topic (syllabus_id, parent_topic_id, position);
         </sql>
     </changeSet>
-</databaseChangeLog>
 
     <changeSet id="10122026-002" author="Furkhan">
         <comment>Enforce valid parent-child links for syllabus items</comment>
@@ -69,3 +68,4 @@
                                  referencedColumnNames="id"
                                  onDelete="CASCADE"/>
     </changeSet>
+</databaseChangeLog>
