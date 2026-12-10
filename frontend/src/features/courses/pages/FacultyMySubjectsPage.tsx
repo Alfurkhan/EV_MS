@@ -313,7 +313,7 @@ export default function FacultyMySubjectsPage() {
                     <>
                         <div className="flex flex-wrap items-end justify-between gap-3">
                             <div>
-                                <h2 className="text-xl font-bold tracking-tight text-slate-900">Manual Syllabus Tracker</h2>
+                                <h2 className="text-xl font-bold tracking-tight text-slate-900">Syllabus Tracker</h2>
                                 <p className="mt-1 text-sm text-slate-600">
                                     Upload a syllabus, review its extracted topics and track classroom progress.
                                 </p>
