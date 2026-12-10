@@ -8,8 +8,8 @@ import { getActiveAcademicYear, type AcademicYear } from "../../academic/service
 import { getMyAssignmentClasses } from "../../timetable/services/timetableService";
 import type { Timetable } from "../../timetable/types/timetable";
 import {
-    getSyllabusForAssignment, previewSyllabus, saveSyllabus, setSyllabusTopicCompletion,
-    type Syllabus, type SyllabusImportPreview,
+    getSyllabusForAssignment, previewSyllabus, saveSyllabus, setSyllabusTopicCompletion, removeSyllabusForAssignment,
+    type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft,
 } from "../services/syllabusService";
 
 type TeachingAssignment = {
@@ -66,7 +66,9 @@ export default function FacultyMySubjectsPage() {
     const [loading, setLoading] = useState(true);
     const [syllabusFile, setSyllabusFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<SyllabusImportPreview | null>(null);
-    const [topics, setTopics] = useState<string[]>([]);
+    const [topics, setTopics] = useState<SyllabusNodeDraft[]>([]);
+    const [confirmRemove, setConfirmRemove] = useState(false);
+    const [removing, setRemoving] = useState(false);
     const [extracting, setExtracting] = useState(false);
     const [saving, setSaving] = useState(false);
     const [resetProgress, setResetProgress] = useState(false);
@@ -128,8 +130,8 @@ export default function FacultyMySubjectsPage() {
         try {
             const result = await previewSyllabus(syllabusFile);
             setPreview(result);
-            setTopics(result.topics);
-            if (result.topics.length) toast.success(result.detectedTopicCount + " topic(s) extracted. Review them before saving.");
+            setTopics(result.nodes);
+            if (result.nodes.length) toast.success(result.detectedTopicCount + " syllabus item(s) extracted. Review the structure before saving.");
             else toast("No topics were detected. You can add them manually.");
         } catch (error: any) {
             toast.error(error?.response?.data?.detail ?? error?.response?.data?.message ?? "Could not extract topics from this syllabus.");
@@ -139,7 +141,7 @@ export default function FacultyMySubjectsPage() {
     };
 
     const save = async () => {
-        if (!selected || !syllabusFile || topics.filter((topic) => topic.trim()).length === 0) {
+        if (!selected || !syllabusFile || topics.every((node) => node.nodeType === "SECTION")) {
             toast.error("Choose a syllabus PDF and add at least one topic.");
             return;
         }
@@ -153,7 +155,7 @@ export default function FacultyMySubjectsPage() {
                     subjectId: selected.subjectId,
                 },
                 syllabusFile,
-                topics.map((topic) => topic.trim()).filter(Boolean),
+                topics,
                 resetProgress,
             );
             setSyllabus(saved);
@@ -166,6 +168,88 @@ export default function FacultyMySubjectsPage() {
             toast.error(error?.response?.data?.message ?? "Could not save this syllabus.");
         } finally {
             setSaving(false);
+        }
+    };
+
+    const updateNode = (index: number, changes: Partial<SyllabusNodeDraft>) => {
+        setTopics((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, ...changes } : item));
+    };
+
+    const addNode = (nodeType: SyllabusNodeDraft["nodeType"]) => {
+        setTopics((items) => {
+            let parentIndex: number | null = null;
+            if (nodeType === "TOPIC") {
+                const sectionIndex = items.map((item, index) => item.nodeType === "SECTION" ? index : -1).filter((index) => index >= 0).pop();
+                parentIndex = sectionIndex ?? null;
+            } else if (nodeType === "SUBTOPIC") {
+                const topicIndex = items.map((item, index) => item.nodeType === "TOPIC" ? index : -1).filter((index) => index >= 0).pop();
+                if (topicIndex == null || topicIndex < 0) {
+                    toast.error("Add a main topic before adding a subtopic.");
+                    return items;
+                }
+                parentIndex = topicIndex;
+            }
+            return [...items, { title: "", nodeType, numbering: "", parentIndex }];
+        });
+    };
+
+    const removeNode = (index: number) => {
+        setTopics((items) => {
+            const removed = new Set<number>([index]);
+            let changed = true;
+            while (changed) {
+                changed = false;
+                items.forEach((item, itemIndex) => {
+                    if (item.parentIndex != null && removed.has(item.parentIndex) && !removed.has(itemIndex)) {
+                        removed.add(itemIndex);
+                        changed = true;
+                    }
+                });
+            }
+            const kept = items.filter((_, itemIndex) => !removed.has(itemIndex));
+            const remap = new Map<number, number>();
+            let nextIndex = 0;
+            items.forEach((_, itemIndex) => { if (!removed.has(itemIndex)) remap.set(itemIndex, nextIndex++); });
+            return kept.map((item) => ({
+                ...item,
+                parentIndex: item.parentIndex == null ? null : (remap.get(item.parentIndex) ?? null),
+            }));
+        });
+    };
+
+    const moveNode = (index: number, direction: -1 | 1) => {
+        setTopics((items) => {
+            const target = index + direction;
+            if (target < 0 || target >= items.length) return items;
+            const next = [...items];
+            [next[index], next[target]] = [next[target], next[index]];
+            const oldToNew = new Map<number, number>();
+            oldToNew.set(index, target);
+            oldToNew.set(target, index);
+            return next.map((item) => ({
+                ...item,
+                parentIndex: item.parentIndex == null ? null : (oldToNew.get(item.parentIndex) ?? item.parentIndex),
+            }));
+        });
+    };
+
+    const removeSyllabus = async () => {
+        if (!selected) return;
+        setRemoving(true);
+        try {
+            await removeSyllabusForAssignment({
+                academicYearId: selected.academicYearId,
+                gradeId: selected.gradeId,
+                sectionId: selected.sectionId,
+                subjectId: selected.subjectId,
+            });
+            setSyllabus(null);
+            setConfirmRemove(false);
+            toast.success("Syllabus removed successfully.");
+        } catch (error: any) {
+            toast.error(error?.response?.data?.detail ?? error?.response?.data?.message ?? "Could not remove this syllabus.");
+        } finally {
+            setRemoving(false);
         }
     };
 
@@ -190,10 +274,21 @@ export default function FacultyMySubjectsPage() {
     const filteredTopics = useMemo(() => {
         if (!syllabus) return [];
         const query = search.trim().toLowerCase();
-        return syllabus.topics.filter((topic) =>
-            (!query || topic.title.toLowerCase().includes(query)) &&
-            (statusFilter === "ALL" || (statusFilter === "COMPLETED" ? topic.completed : !topic.completed)),
+        const matches = syllabus.topics.filter((node) =>
+            node.nodeType !== "SECTION" &&
+            (!query || node.title.toLowerCase().includes(query)) &&
+            (statusFilter === "ALL" || (statusFilter === "COMPLETED" ? node.completed : !node.completed)),
         );
+        if (statusFilter === "ALL" && !query) return syllabus.topics;
+        const included = new Set(matches.map((node) => node.id));
+        matches.forEach((node) => {
+            let parentId = node.parentId;
+            while (parentId != null) {
+                included.add(parentId);
+                parentId = syllabus.topics.find((item) => item.id === parentId)?.parentId ?? null;
+            }
+        });
+        return syllabus.topics.filter((node) => included.has(node.id));
     }, [syllabus, search, statusFilter]);
 
     if (selected) {
