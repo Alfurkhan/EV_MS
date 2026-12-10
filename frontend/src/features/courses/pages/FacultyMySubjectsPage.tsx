@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-    ArrowLeft, BookOpen, CalendarDays, Check, ChevronRight, FileText,
+    ArrowDown, ArrowLeft, ArrowUp, BookOpen, CalendarDays, Check, ChevronRight, FileText,
     RefreshCw, Search, Trash2, Undo2, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -195,6 +195,66 @@ export default function FacultyMySubjectsPage() {
         });
     };
 
+    const moveNode = (index: number, direction: -1 | 1) => {
+        setTopics((items) => {
+            const selectedNode = items[index];
+            if (!selectedNode) return items;
+            const descendants = (rootIndex: number) => {
+                const found = new Set<number>([rootIndex]);
+                let changed = true;
+                while (changed) {
+                    changed = false;
+                    items.forEach((item, itemIndex) => {
+                        if (item.parentIndex != null && found.has(item.parentIndex) && !found.has(itemIndex)) {
+                            found.add(itemIndex);
+                            changed = true;
+                        }
+                    });
+                }
+                return [...found].sort((a, b) => a - b);
+            };
+            const sourceBlock = descendants(index);
+            const sourceSet = new Set(sourceBlock);
+            let targetIndex = -1;
+            if (direction < 0) {
+                for (let cursor = index - 1; cursor >= 0; cursor--) {
+                    if (!sourceSet.has(cursor) && items[cursor].parentIndex === selectedNode.parentIndex &&
+                        items[cursor].nodeType === selectedNode.nodeType) {
+                        targetIndex = cursor;
+                        break;
+                    }
+                }
+            } else {
+                for (let cursor = sourceBlock[sourceBlock.length - 1] + 1; cursor < items.length; cursor++) {
+                    if (items[cursor].parentIndex === selectedNode.parentIndex &&
+                        items[cursor].nodeType === selectedNode.nodeType) {
+                        targetIndex = cursor;
+                        break;
+                    }
+                }
+            }
+            if (targetIndex < 0) return items;
+            const targetBlock = descendants(targetIndex);
+            const movedSet = new Set([...sourceBlock, ...targetBlock]);
+            const firstIndex = Math.min(sourceBlock[0], targetBlock[0]);
+            const replacement = direction < 0 ? [...sourceBlock, ...targetBlock] : [...targetBlock, ...sourceBlock];
+            const order: number[] = [];
+            for (let cursor = 0; cursor < items.length; cursor++) {
+                if (cursor === firstIndex) order.push(...replacement);
+                if (!movedSet.has(cursor)) order.push(cursor);
+            }
+            const remap = new Map<number, number>();
+            order.forEach((oldIndex, newIndex) => remap.set(oldIndex, newIndex));
+            return order.map((oldIndex) => {
+                const item = items[oldIndex];
+                return {
+                    ...item,
+                    parentIndex: item.parentIndex == null ? null : (remap.get(item.parentIndex) ?? null),
+                };
+            });
+        });
+    };
+
     const removeNode = (index: number) => {
         setTopics((items) => {
             const removed = new Set<number>([index]);
@@ -367,8 +427,14 @@ export default function FacultyMySubjectsPage() {
                                             <input value={node.title} onChange={(event) => updateNode(index, { title: event.target.value })}
                                                 placeholder={node.nodeType === "SECTION" ? "Section heading" : node.nodeType === "SUBTOPIC" ? "Subtopic name" : "Topic name"}
                                                 className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
-                                            <button type="button" onClick={() => removeNode(index)} aria-label="Remove syllabus item"
-                                                className="rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
+                                            <div className="flex shrink-0 items-center">
+                                                <button type="button" onClick={() => moveNode(index, -1)} aria-label="Move syllabus item up"
+                                                    className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowUp size={14} /></button>
+                                                <button type="button" onClick={() => moveNode(index, 1)} aria-label="Move syllabus item down"
+                                                    className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowDown size={14} /></button>
+                                                <button type="button" onClick={() => removeNode(index)} aria-label="Remove syllabus item"
+                                                    className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
+                                            </div>
                                         </div>
                                     ))}
                                     {topics.length === 0 && <p className="py-8 text-center text-sm text-slate-500">No structure items yet. Add a section or topic to begin.</p>}
