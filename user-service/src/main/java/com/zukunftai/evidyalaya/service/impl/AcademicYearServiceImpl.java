@@ -3,6 +3,7 @@ package com.zukunftai.evidyalaya.service.impl;
 import com.zukunftai.evidyalaya.database.AcademicYear;
 import com.zukunftai.evidyalaya.exception.APIException;
 import com.zukunftai.evidyalaya.repository.AcademicYearRepository;
+import com.zukunftai.evidyalaya.repository.FacultyGradeAssignmentRepository;
 import com.zukunftai.evidyalaya.service.AcademicYearService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,12 +19,15 @@ public class AcademicYearServiceImpl
         implements AcademicYearService {
 
     private final AcademicYearRepository academicYearRepository;
+    private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
 
     public AcademicYearServiceImpl(
-            AcademicYearRepository academicYearRepository
+            AcademicYearRepository academicYearRepository,
+            FacultyGradeAssignmentRepository facultyGradeAssignmentRepository
     ) {
         this.academicYearRepository =
                 academicYearRepository;
+        this.facultyGradeAssignmentRepository = facultyGradeAssignmentRepository;
     }
 
 
@@ -253,6 +257,14 @@ public class AcademicYearServiceImpl
 
         AcademicYear academicYear =
                 getAcademicYearById(id);
+
+        if (facultyGradeAssignmentRepository.existsByAcademicYear(academicYear)) {
+            throw new APIException(
+                    "Remove all Faculty Grade Assignments for this academic year before deleting it.",
+                    HttpStatus.CONFLICT,
+                    "ACADEMIC_YEAR_HAS_FACULTY_ASSIGNMENTS"
+            );
+        }
 
         academicYearRepository.delete(
                 academicYear
