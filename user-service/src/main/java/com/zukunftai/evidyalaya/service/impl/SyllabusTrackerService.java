@@ -28,8 +28,6 @@ import java.util.regex.Pattern;
 @Service
 public class SyllabusTrackerService {
     private static final long MAX_FILE_BYTES = 25L * 1024 * 1024;
-    private static final Pattern NUMBERED_TOPIC = Pattern.compile("(?i)(?:^|\\s)(?:topic\\s*)?(\\d{1,3}(?:\\.\\d{1,3})*)\\s*[.)\\-:]\\s*");
-    private static final Pattern UNIT_TOPIC = Pattern.compile("^\\s*(unit|chapter|module)\\s+([\\wIVX-]+)\\s*[:.\\-]?\\s*(.{2,})?$", Pattern.CASE_INSENSITIVE);
 
     private final SyllabusRepository syllabusRepository;
     private final SyllabusTopicRepository topicRepository;
@@ -315,9 +313,10 @@ public class SyllabusTrackerService {
         List<ImportNode> nodes = new ArrayList<>();
         int currentSection = -1;
         int currentTopic = -1;
+        int currentNode = -1;
         Pattern sectionPattern = Pattern.compile("(?i)^\\s*(unit|chapter|module|part)\\s+([\\wIVXLCDM-]+)\\s*[:.)-]?\\s*(.*?)\\s*$");
         Pattern mainPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}|[IVXLCDM]{1,8})[.)]|\\(([0-9]{1,3})\\))\\s+(.+?)\\s*$");
-        Pattern subPattern = Pattern.compile("^\\s*(?:([a-z]|[ivxlcdm]{1,8})[.)]|\\(([a-z]|[ivxlcdm]{1,8})\\))\\s+(.+?)\\s*$");
+        Pattern subPattern = Pattern.compile("^\\s*(?:([a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})[.)]|\\(([a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})\\))\\s+(.+?)\\s*$");
 
         for (String raw : source.replace('\r', '\n').split("\\n")) {
             String line = raw.replaceAll("\\s+", " ").trim();
@@ -331,6 +330,7 @@ public class SyllabusTrackerService {
                         "SECTION", section.group(1).toUpperCase(Locale.ROOT) + " " + section.group(2), null));
                 currentSection = nodes.size() - 1;
                 currentTopic = -1;
+                currentNode = nodes.size() - 1;
                 continue;
             }
 
@@ -340,6 +340,7 @@ public class SyllabusTrackerService {
                 String title = main.group(3).trim();
                 nodes.add(new ImportNode(title, "TOPIC", number, currentSection >= 0 ? currentSection : null));
                 currentTopic = nodes.size() - 1;
+                currentNode = currentTopic;
                 continue;
             }
 
@@ -348,19 +349,14 @@ public class SyllabusTrackerService {
                 String number = sub.group(1) != null ? sub.group(1) : sub.group(2);
                 String title = sub.group(3).trim();
                 nodes.add(new ImportNode(title, "SUBTOPIC", number, currentTopic));
+                currentNode = nodes.size() - 1;
                 continue;
             }
 
-            if (currentTopic >= 0) {
-                ImportNode previous = nodes.get(currentTopic);
-                nodes.set(currentTopic, new ImportNode((previous.title() + " " + line).trim(),
+            if (currentNode >= 0) {
+                ImportNode previous = nodes.get(currentNode);
+                nodes.set(currentNode, new ImportNode((previous.title() + " " + line).trim(),
                         previous.nodeType(), previous.numbering(), previous.parentIndex()));
-            } else if (!nodes.isEmpty()) {
-                ImportNode previous = nodes.get(nodes.size() - 1);
-                if ("SECTION".equals(previous.nodeType())) {
-                    nodes.set(nodes.size() - 1, new ImportNode((previous.title() + " " + line).trim(),
-                            previous.nodeType(), previous.numbering(), previous.parentIndex()));
-                }
             }
         }
         return nodes;
