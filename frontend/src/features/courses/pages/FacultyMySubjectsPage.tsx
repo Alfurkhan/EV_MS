@@ -45,7 +45,7 @@ export default function FacultyMySubjectsPage() {
             setAcademicYear(year);
             setAssignments(teachingAssignments
                 .filter((item) => item.academicYearId === year.id)
-                .map((item) => ({ ...item, key: [item.academicYearId, item.gradeId, item.sectionId, item.subjectId].join(\":\") }))
+                .map((item) => ({ ...item, key: [item.academicYearId, item.gradeId, item.sectionId, item.subjectId].join(":") }))
                 .sort((a, b) => a.subjectName.localeCompare(b.subjectName)
                     || a.gradeName.localeCompare(b.gradeName)
                     || a.sectionName.localeCompare(b.sectionName)));
