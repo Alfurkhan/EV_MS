@@ -315,8 +315,8 @@ public class SyllabusTrackerService {
         int currentTopic = -1;
         int currentNode = -1;
         Pattern sectionPattern = Pattern.compile("(?i)^\\s*(unit|chapter|module|part)\\s+([\\wIVXLCDM-]+)\\s*[:.)-]?\\s*(.*?)\\s*$");
-        Pattern mainPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}|[IVXLCDM]{1,8})[.)]|\\(([0-9]{1,3})\\))\\s+(.+?)\\s*$");
-        Pattern subPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}(?:\\.[0-9]{1,3})+|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})[.)]?|\\(([0-9]{1,3}(?:\\.[0-9]{1,3})+|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})\\))\\s+(.+?)\\s*$");
+        Pattern mainPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}|[IVXLCDM]{1,8})([.)]|\\s)|\\(([0-9]{1,3})\\))\\s+(.+?)\\s*$");
+        Pattern subPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}(?:\\.[0-9]{1,3})+|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})([.)])|\\(([0-9]{1,3}(?:\\.[0-9]{1,3})+|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})\\))\\s+(.+?)\\s*$");
 
         for (String raw : source.replace('\r', '\n').split("\\n")) {
             String line = raw.replaceAll("\\s+", " ").trim();
@@ -336,8 +336,8 @@ public class SyllabusTrackerService {
 
             Matcher main = mainPattern.matcher(line);
             if (main.matches()) {
-                String number = main.group(1) != null ? main.group(1) : main.group(2);
-                String title = main.group(3).trim();
+                String number = main.group(1) != null ? main.group(1) + (main.group(2) == null ? "" : main.group(2)) : "(" + main.group(3) + ")";
+                String title = main.group(4).trim();
                 nodes.add(new ImportNode(title, "TOPIC", number, currentSection >= 0 ? currentSection : null));
                 currentTopic = nodes.size() - 1;
                 currentNode = currentTopic;
@@ -346,8 +346,8 @@ public class SyllabusTrackerService {
 
             Matcher sub = subPattern.matcher(line);
             if (sub.matches() && currentTopic >= 0) {
-                String number = sub.group(1) != null ? sub.group(1) : sub.group(2);
-                String title = sub.group(3).trim();
+                String number = sub.group(1) != null ? sub.group(1) + sub.group(2) : "(" + sub.group(3) + ")";
+                String title = sub.group(4).trim();
                 nodes.add(new ImportNode(title, "SUBTOPIC", number, currentTopic));
                 currentNode = nodes.size() - 1;
                 continue;
