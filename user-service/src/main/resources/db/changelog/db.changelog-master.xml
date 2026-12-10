@@ -884,5 +884,6 @@
 
     <include file="db/changelog/db.changelog-school-settings.xml"/>
     <include file="db/changelog/db.changelog-syllabus.xml"/>
+    <include file="db/changelog/db.changelog-faculty-grade-assignments.xml"/>
 
 </databaseChangeLog>
