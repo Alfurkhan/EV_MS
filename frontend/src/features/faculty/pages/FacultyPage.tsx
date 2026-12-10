@@ -15,6 +15,7 @@ import ContextualReportButton from "../../reports/components/ContextualReportBut
 
 export default function FacultyPage() {
     const [activeTab, setActiveTab] = useState<"accounts" | "assignments">("accounts");
+    const [assignmentsRefreshKey, setAssignmentsRefreshKey] = useState(0);
     const { faculties, loading, error, refresh } = useFaculty();
     const [search, setSearch] = useState("");
     const [accountStatus, setAccountStatus] = useState("ALL");
@@ -37,7 +38,10 @@ export default function FacultyPage() {
         });
     }, [faculties, search, accountStatus]);
 
-    const handleRefresh = async () => { await refresh(); };
+    const handleRefresh = async () => {
+        await refresh();
+        setAssignmentsRefreshKey((value) => value + 1);
+    };
 
     return (
         <div className="space-y-6">
@@ -60,7 +64,7 @@ export default function FacultyPage() {
                 </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
+            <div className="inline-flex w-fit max-w-full flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
                 <button type="button" onClick={() => setActiveTab("accounts")}
                     className={activeTab === "accounts"
                         ? "inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm"
@@ -75,7 +79,7 @@ export default function FacultyPage() {
                 </button>
             </div>
 
-            {activeTab === "assignments" ? <GradeAssignmentsTab /> : (
+            {activeTab === "assignments" ? <GradeAssignmentsTab refreshKey={assignmentsRefreshKey} /> : (
                 <>
                     {error && (
                         <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">
