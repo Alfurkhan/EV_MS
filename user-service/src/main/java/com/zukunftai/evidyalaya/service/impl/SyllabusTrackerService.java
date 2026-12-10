@@ -83,11 +83,17 @@ public class SyllabusTrackerService {
         Optional<Syllabus> exact = syllabusRepository
                 .findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
                         academicYearId, gradeId, sectionId, subjectId, faculty.getId());
-        if (exact.isPresent()) return toResponse(exact.get());
-
         List<Syllabus> shared = syllabusRepository
                 .findByAcademicYearIdAndGradeIdAndSubjectIdOrderByUpdatedAtDesc(
                         academicYearId, gradeId, subjectId);
+        if (exact.isPresent()) {
+            Syllabus current = exact.get();
+            if (!shared.isEmpty() && !shared.get(0).getId().equals(current.getId())
+                    && shared.get(0).getUpdatedAt().isAfter(current.getUpdatedAt())) {
+                synchronizeSyllabusContent(shared.get(0), current);
+            }
+            return toResponse(current);
+        }
         if (shared.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "No syllabus has been uploaded for this subject and grade yet.");
@@ -284,6 +290,38 @@ public class SyllabusTrackerService {
             savedNodes.add(topicRepository.save(entity));
         }
         return saved;
+    }
+
+    private void synchronizeSyllabusContent(Syllabus source, Syllabus target) {
+        Map<String, Boolean> previousCompletion = new HashMap<>();
+        topicRepository.findBySyllabusIdOrderByPositionAsc(target.getId()).stream()
+                .filter(item -> !"SECTION".equals(item.getNodeType()))
+                .forEach(item -> previousCompletion.put(
+                        item.getNodeType() + "|" + normalize(item.getTitle()), item.isCompleted()));
+        topicRepository.deleteBySyllabusId(target.getId());
+
+        Instant now = Instant.now();
+        target.setSourcePath(source.getSourcePath());
+        target.setSourceName(source.getSourceName());
+        target.setSourceContentType(source.getSourceContentType());
+        target.setSourceSize(source.getSourceSize());
+        target.setUpdatedAt(now);
+        syllabusRepository.save(target);
+
+        Map<Long, SyllabusTopic> copiedTopics = new HashMap<>();
+        for (SyllabusTopic sourceTopic : topicRepository.findBySyllabusIdOrderByPositionAsc(source.getId())) {
+            SyllabusTopic copiedParent = sourceTopic.getParent() == null
+                    ? null : copiedTopics.get(sourceTopic.getParent().getId());
+            boolean completed = previousCompletion.getOrDefault(
+                    sourceTopic.getNodeType() + "|" + normalize(sourceTopic.getTitle()), false);
+            SyllabusTopic copiedTopic = topicRepository.save(SyllabusTopic.builder()
+                    .syllabus(target).title(sourceTopic.getTitle()).position(sourceTopic.getPosition())
+                    .nodeType(sourceTopic.getNodeType()).displayNumber(sourceTopic.getDisplayNumber())
+                    .parent(copiedParent).completed(completed && !"SECTION".equals(sourceTopic.getNodeType()))
+                    .completedAt(completed && !"SECTION".equals(sourceTopic.getNodeType()) ? now : null)
+                    .createdAt(now).updatedAt(now).build());
+            copiedTopics.put(sourceTopic.getId(), copiedTopic);
+        }
     }
 
     private Syllabus copySyllabusForAssignment(
