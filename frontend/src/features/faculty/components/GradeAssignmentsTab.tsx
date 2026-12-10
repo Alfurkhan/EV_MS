@@ -207,9 +207,12 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
 
                         {createOpen && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-4">
             <section role="dialog" aria-modal="true" aria-labelledby="create-grade-assignment-title" className="my-auto w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
-                <div className="mb-5 flex items-center justify-between gap-3"><div className="flex items-center gap-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand"><Plus size={19} /></div>
-                    <div><h3 id="create-grade-assignment-title" className="font-semibold text-slate-900">Create Grade Assignment</h3><p className="text-xs text-slate-500">Select multiple sections to allocate them in one operation.</p></div>
+                <div className="mb-5 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand"><Plus size={19} /></div>
+                        <div><h3 id="create-grade-assignment-title" className="font-semibold text-slate-900">Create Grade Assignment</h3><p className="text-xs text-slate-500">Select multiple sections to allocate them in one operation.</p></div>
+                    </div>
+                    <button type="button" onClick={() => setCreateOpen(false)} aria-label="Close form" className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"><X size={18} /></button>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     <label className="space-y-1.5 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><CalendarDays size={15} className="text-brand" />Academic Year</span>
