@@ -19,6 +19,7 @@ import com.zukunftai.evidyalaya.repository.StudentEnrollmentRepository;
 import com.zukunftai.evidyalaya.repository.SectionRepository;
 import com.zukunftai.evidyalaya.repository.SubjectRepository;
 import com.zukunftai.evidyalaya.repository.TimetableRepository;
+import com.zukunftai.evidyalaya.repository.FacultyGradeAssignmentRepository;
 import com.zukunftai.evidyalaya.repository.UserRepository;
 import com.zukunftai.evidyalaya.service.SubjectService;
 import com.zukunftai.evidyalaya.service.NotificationService;
@@ -54,6 +55,7 @@ public class SubjectServiceImpl implements SubjectService {
     private final SectionRepository sectionRepository;
 
     private final TimetableRepository timetableRepository;
+    private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
     private final NotificationService notificationService;
 
 
@@ -65,6 +67,7 @@ public class SubjectServiceImpl implements SubjectService {
             StudentEnrollmentRepository enrollmentRepository,
             SectionRepository sectionRepository,
             TimetableRepository timetableRepository,
+            FacultyGradeAssignmentRepository facultyGradeAssignmentRepository,
             NotificationService notificationService
     ) {
         this.subjectRepository = subjectRepository;
@@ -74,6 +77,7 @@ public class SubjectServiceImpl implements SubjectService {
         this.enrollmentRepository = enrollmentRepository;
         this.sectionRepository = sectionRepository;
         this.timetableRepository = timetableRepository;
+        this.facultyGradeAssignmentRepository = facultyGradeAssignmentRepository;
         this.notificationService = notificationService;
     }
 
@@ -364,24 +368,20 @@ public class SubjectServiceImpl implements SubjectService {
                         "ACTIVE_ACADEMIC_YEAR_NOT_FOUND"
                 ));
 
-        return gradeRepository.findActiveGradesAssignedToFaculty(activeYear, faculty).stream()
-                .flatMap(grade -> grade.getSubjects().stream()
-                        .filter(subject -> subject.isActive() && subject.getFaculties().contains(faculty))
-                        .flatMap(subject -> sectionRepository.findByGradeAndActiveTrue(grade).stream()
-                                .map(section -> FacultyTeachingAssignmentResponse.builder()
-                                        .academicYearId(activeYear.getId())
-                                        .academicYearName(activeYear.getName())
-                                        .gradeId(grade.getId())
-                                        .gradeName(grade.getName())
-                                        .sectionId(section.getId())
-                                        .sectionName(section.getName())
-                                        .subjectId(subject.getId())
-                                        .subjectName(subject.getName())
-                                        .subjectCode(subject.getCode())
-                                        .build())))
-                .sorted(Comparator.comparing(FacultyTeachingAssignmentResponse::getSubjectName)
-                        .thenComparing(FacultyTeachingAssignmentResponse::getGradeName)
-                        .thenComparing(FacultyTeachingAssignmentResponse::getSectionName))
+        return facultyGradeAssignmentRepository
+                .findByFacultyAndAcademicYearOrderBySubjectNameAscGradeNameAscSectionNameAsc(faculty, activeYear)
+                .stream()
+                .map(assignment -> FacultyTeachingAssignmentResponse.builder()
+                        .academicYearId(assignment.getAcademicYear().getId())
+                        .academicYearName(assignment.getAcademicYear().getName())
+                        .gradeId(assignment.getGrade().getId())
+                        .gradeName(assignment.getGrade().getName())
+                        .sectionId(assignment.getSection().getId())
+                        .sectionName(assignment.getSection().getName())
+                        .subjectId(assignment.getSubject().getId())
+                        .subjectName(assignment.getSubject().getName())
+                        .subjectCode(assignment.getSubject().getCode())
+                        .build())
                 .toList();
     }
 
