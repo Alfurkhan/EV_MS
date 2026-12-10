@@ -315,6 +315,8 @@ public class SyllabusTrackerService {
         int currentTopic = -1;
         int currentNode = -1;
         Pattern sectionPattern = Pattern.compile("(?i)^\\s*(unit|chapter|module|part)\\s+([\\wIVXLCDM-]+)\\s*[:.)-]?\\s*(.*?)\\s*$");
+        Pattern romanHeadingPattern = Pattern.compile("^\\s*([IVXLCDM]{1,8})([.)])\\s+(.+?)\\s*$");
+        Pattern numericHeadingPattern = Pattern.compile("^\\s*([0-9]{1,3})([.)])\\s+(.+?)\\s*$");
         Pattern mainPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}|[IVXLCDM]{1,8})([.)])|\\(([0-9]{1,3})\\))\\s+(.+?)\\s*$");
         Pattern subPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}(?:\\.[0-9]{1,3})+|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})([.)])|\\(([0-9]{1,3}(?:\\.[0-9]{1,3})+|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,8})\\))\\s+(.+?)\\s*$");
 
@@ -334,6 +336,31 @@ public class SyllabusTrackerService {
                 continue;
             }
 
+            Matcher romanHeading = romanHeadingPattern.matcher(line);
+            Matcher numericHeading = numericHeadingPattern.matcher(line);
+            boolean genericSection = false;
+            String genericNumber = null;
+            String genericTitle = null;
+            if (romanHeading.matches()) {
+                genericSection = true;
+                genericNumber = romanHeading.group(1) + romanHeading.group(2);
+                genericTitle = romanHeading.group(3).trim();
+            } else if (numericHeading.matches()) {
+                String candidate = numericHeading.group(3).trim();
+                if (candidate.matches(".*[A-Za-z].*") && candidate.equals(candidate.toUpperCase(Locale.ROOT))) {
+                    genericSection = true;
+                    genericNumber = numericHeading.group(1) + numericHeading.group(2);
+                    genericTitle = candidate;
+                }
+            }
+            if (genericSection) {
+                nodes.add(new ImportNode(genericTitle, "SECTION", genericNumber, null));
+                currentSection = nodes.size() - 1;
+                currentTopic = -1;
+                currentNode = currentSection;
+                continue;
+            }
+
             Matcher main = mainPattern.matcher(line);
             if (main.matches()) {
                 String number = main.group(1) != null ? main.group(1) + main.group(2) : "(" + main.group(3) + ")";
@@ -345,10 +372,16 @@ public class SyllabusTrackerService {
             }
 
             Matcher sub = subPattern.matcher(line);
-            if (sub.matches() && currentTopic >= 0) {
+            if (sub.matches()) {
                 String number = sub.group(1) != null ? sub.group(1) + sub.group(2) : "(" + sub.group(3) + ")";
                 String title = sub.group(4).trim();
-                nodes.add(new ImportNode(title, "SUBTOPIC", number, currentTopic));
+                if (currentTopic >= 0) {
+                    nodes.add(new ImportNode(title, "SUBTOPIC", number, currentTopic));
+                } else if (currentSection >= 0) {
+                    nodes.add(new ImportNode(title, "TOPIC", number, currentSection));
+                } else {
+                    nodes.add(new ImportNode(title, "TOPIC", number, null));
+                }
                 currentNode = nodes.size() - 1;
                 continue;
             }
