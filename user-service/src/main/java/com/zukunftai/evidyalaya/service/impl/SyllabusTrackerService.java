@@ -314,7 +314,7 @@ public class SyllabusTrackerService {
         int currentSection = -1;
         int currentTopic = -1;
         int currentNode = -1;
-        Pattern sectionPattern = Pattern.compile("(?i)^\\s*(unit|chapter|module|part)\\s+([\\wIVXLCDM-]+)\\s*[:.)-]?\\s*(.*?)\\s*$");
+        Pattern sectionPattern = Pattern.compile("(?i)^\\s*(unit|chapter|module|part|lesson|topic)\\s+([\\wIVXLCDM-]+)\\s*[:.)-]?\\s*(.*?)\\s*$");
         Pattern romanHeadingPattern = Pattern.compile("^\\s*([IVXLCDM]{1,8})([.)])\\s+(.+?)\\s*$");
         Pattern numericHeadingPattern = Pattern.compile("^\\s*([0-9]{1,3})([.)])\\s+(.+?)\\s*$");
         Pattern mainPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}|[IVXLCDM]{1,8})([.)])|\\(([0-9]{1,3})\\))\\s+(.+?)\\s*$");
