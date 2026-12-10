@@ -159,7 +159,7 @@ export default function FacultyMySubjectsPage() {
             setSyllabusFile(null);
             setTopics([]);
             setResetProgress(false);
-            toast.success("Syllabus saved and tracker updated.");
+            toast.success("Shared syllabus updated across all assigned sections.");
         } catch (error: any) {
             toast.error(error?.response?.data?.message ?? "Could not save this syllabus.");
         } finally {
@@ -285,7 +285,7 @@ export default function FacultyMySubjectsPage() {
             });
             setSyllabus(null);
             setConfirmRemove(false);
-            toast.success("Syllabus removed successfully.");
+            toast.success("Shared syllabus removed from all assigned sections.");
         } catch (error: any) {
             toast.error(error?.response?.data?.detail ?? error?.response?.data?.message ?? "Could not remove this syllabus.");
         } finally {
@@ -391,7 +391,7 @@ export default function FacultyMySubjectsPage() {
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="rounded-full border border-brand/20 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{syllabus.totalTopics} learning items</span>
                                     <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-brand/20 px-3 py-2 text-xs font-semibold text-brand transition hover:bg-brand-soft">
-                                        <FileText size={14} /> Replace PDF
+                                        <FileText size={14} /> Replace Shared PDF
                                         <input type="file" accept=".pdf,application/pdf" className="sr-only"
                                             onChange={(event) => { chooseFile(event.currentTarget.files?.[0] ?? null); event.currentTarget.value = ""; }} />
                                     </label>
