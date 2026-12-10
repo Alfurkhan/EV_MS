@@ -94,6 +94,7 @@ export default function FacultyMySubjectsPage() {
 
     const openAssignment = async (assignment: TeachingAssignment) => {
         setSelected(assignment);
+        setConfirmRemove(false);
         setSyllabus(null);
         setPreview(null);
         setTopics([]);
@@ -324,7 +325,7 @@ export default function FacultyMySubjectsPage() {
                                     <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-brand/20 px-3 py-2 text-xs font-semibold text-brand transition hover:bg-brand-soft">
                                         <FileText size={14} /> Replace PDF
                                         <input type="file" accept=".pdf,application/pdf" className="sr-only"
-                                            onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
+                                            onChange={(event) => { chooseFile(event.currentTarget.files?.[0] ?? null); event.currentTarget.value = ""; }} />
                                     </label>
                                     <button type="button" onClick={() => setConfirmRemove(true)}
                                         className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50">
@@ -385,6 +386,24 @@ export default function FacultyMySubjectsPage() {
                                         disabled={saving || topics.every((node) => node.nodeType === "SECTION" || !node.title.trim())}
                                         className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50">
                                         {saving ? "Saving…" : syllabus ? "Replace syllabus" : "Save syllabus"}
+                                    </button>
+                                </div>
+                            </section>
+                        )}
+
+                        {syllabus && !preview && syllabusFile && (
+                            <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/20 bg-brand-soft/30 p-4">
+                                <div className="min-w-0">
+                                    <p className="text-sm font-semibold text-slate-800">Replacement PDF selected</p>
+                                    <p className="mt-1 truncate text-xs text-slate-600">{syllabusFile.name} · {formatFileSize(syllabusFile.size)}</p>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <button type="button" onClick={() => chooseFile(null)} disabled={extracting}
+                                        className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white">Cancel</button>
+                                    <button type="button" onClick={() => void extract()} disabled={extracting}
+                                        className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
+                                        <RefreshCw size={14} className={extracting ? "animate-spin" : ""} />
+                                        {extracting ? "Extracting…" : "Extract replacement"}
                                     </button>
                                 </div>
                             </section>
