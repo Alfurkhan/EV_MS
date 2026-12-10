@@ -338,30 +338,61 @@ export default function FacultyMySubjectsPage() {
 
                         {preview && (
                             <section className="rounded-2xl border border-brand/20 bg-white p-5 shadow-sm">
-                                <div className="mt-5 space-y-3">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <div>
-                                            <h3 className="font-semibold text-slate-900">Review extracted topics</h3>
-                                            <p className="text-xs text-slate-500">{preview.detectedTopicCount} detected · Edit, remove or add topics before saving.</p>
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                        <h3 className="font-semibold text-slate-900">Review syllabus structure</h3>
+                                        <p className="mt-1 text-xs text-slate-500">{preview.detectedTopicCount} topics and subtopics detected · {preview.sourceFilename}</p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        <button type="button" onClick={() => addNode("SECTION")} className="rounded-lg border border-brand/20 px-3 py-2 text-xs font-semibold text-brand hover:bg-brand-soft">+ Section</button>
+                                        <button type="button" onClick={() => addNode("TOPIC")} className="rounded-lg border border-brand/20 px-3 py-2 text-xs font-semibold text-brand hover:bg-brand-soft">+ Topic</button>
+                                        <button type="button" onClick={() => addNode("SUBTOPIC")} className="rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-hover">+ Subtopic</button>
+                                    </div>
+                                </div>
+                                {preview.warnings.map((warning, index) => (
+                                    <p key={index} className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{warning}</p>
+                                ))}
+                                <div className="mt-4 max-h-[28rem] space-y-2 overflow-y-auto pr-1">
+                                    {topics.map((node, index) => (
+                                        <div key={index} className={node.nodeType === "SECTION"
+                                            ? "rounded-xl border border-brand/20 bg-brand-soft/50 p-3"
+                                            : node.nodeType === "SUBTOPIC"
+                                                ? "ml-8 flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2"
+                                                : "ml-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2"}>
+                                            <span className="w-20 shrink-0 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                                                {node.nodeType === "SECTION" ? "Section" : node.nodeType === "SUBTOPIC" ? "Subtopic" : "Topic"}
+                                            </span>
+                                            <input value={node.numbering} onChange={(event) => updateNode(index, { numbering: event.target.value })}
+                                                aria-label="Original numbering" placeholder={node.nodeType === "SECTION" ? "UNIT I" : "No."}
+                                                className="w-20 shrink-0 rounded-md border border-slate-200 bg-white px-2 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-brand" />
+                                            <input value={node.title} onChange={(event) => updateNode(index, { title: event.target.value })}
+                                                placeholder={node.nodeType === "SECTION" ? "Section heading" : node.nodeType === "SUBTOPIC" ? "Subtopic name" : "Topic name"}
+                                                className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+                                            <button type="button" onClick={() => removeNode(index)} aria-label="Remove syllabus item"
+                                                className="rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
                                         </div>
-                                        <button type="button" onClick={() => setTopics((items) => [...items, ""])}
-                                            className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-brand hover:bg-brand-soft"><Plus size={15} /> Add topic</button>
-                                    </div>
-                                    {preview.warnings.map((warning, index) => (
-                                        <p key={index} className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{warning}</p>
                                     ))}
-                                    <div className="max-h-80 space-y-2 overflow-y-auto">
-                                        {topics.map((topic, index) => (
-                                            <div key={index} className="flex items-center gap-2">
-                                                <span className="w-8 shrink-0 text-center text-xs font-semibold text-slate-400">{index + 1}</span>
-                                                <input value={topic} onChange={(event) => setTopics((items) => items.map((item, i) => i === index ? event.target.value : item))}
-                                                    placeholder="Enter topic name" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
-                                                <button type="button" onClick={() => setTopics((items) => items.filter((_, i) => i !== index))}
-                                                    aria-label="Remove topic" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    {syllabus && (
+                                    {topics.length === 0 && <p className="py-8 text-center text-sm text-slate-500">No structure items yet. Add a section or topic to begin.</p>}
+                                </div>
+                                {syllabus && (
+                                    <label className="mt-4 flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm text-slate-600">
+                                        <input type="checkbox" checked={resetProgress} onChange={(event) => setResetProgress(event.target.checked)} className="mt-0.5 accent-[var(--ev-primary)]" />
+                                        <span><strong className="font-semibold">Reset existing progress</strong><span className="block text-xs text-slate-500">If unchecked, completion is retained for matching topic names.</span></span>
+                                    </label>
+                                )}
+                                <div className="mt-4 flex flex-wrap justify-end gap-2">
+                                    <button type="button" onClick={() => { setPreview(null); setTopics([]); }}
+                                        className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                                    <button type="button" onClick={() => void save()}
+                                        disabled={saving || topics.every((node) => node.nodeType === "SECTION" || !node.title.trim())}
+                                        className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50">
+                                        {saving ? "Saving…" : syllabus ? "Replace syllabus" : "Save syllabus"}
+                                    </button>
+                                </div>
+                            </section>
+                        )}
+
+                        {syllabus && (
                                         <label className="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm text-slate-600">
                                             <input type="checkbox" checked={resetProgress} onChange={(event) => setResetProgress(event.target.checked)} className="mt-0.5 accent-[var(--ev-primary)]" />
                                             <span><strong className="font-semibold">Reset existing progress</strong><span className="block text-xs text-slate-500">If unchecked, completion is retained for topics with matching names.</span></span>
@@ -416,10 +447,19 @@ export default function FacultyMySubjectsPage() {
                                                 <tr><th className="w-16 px-4 py-3">S.No.</th><th className="px-4 py-3">Topic / Chapter</th><th className="w-48 px-4 py-3 text-right">Status</th></tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100">
-                                                {filteredTopics.map((topic) => (
+                                                {filteredTopics.map((topic) => topic.nodeType === "SECTION" ? (
+                                                    <tr key={topic.id} className="bg-brand-soft/60">
+                                                        <td colSpan={3} className="px-4 py-3 font-bold text-brand">
+                                                            <span className="mr-2 text-xs uppercase tracking-wide">{topic.numbering}</span>{topic.title}
+                                                        </td>
+                                                    </tr>
+                                                ) : (
                                                     <tr key={topic.id} className="transition hover:bg-slate-50">
-                                                        <td className="px-4 py-3 font-medium text-slate-400">{topic.position}</td>
-                                                        <td className="px-4 py-3 font-medium text-slate-800">{topic.title}</td>
+                                                        <td className="px-4 py-3 font-medium text-slate-400">{topic.numbering || topic.position}</td>
+                                                        <td className={topic.nodeType === "SUBTOPIC" ? "px-4 py-3 pl-10 text-slate-700" : "px-4 py-3 font-medium text-slate-800"}>
+                                                            {topic.nodeType === "SUBTOPIC" && <span className="mr-2 text-slate-400">↳</span>}
+                                                            {topic.title}
+                                                        </td>
                                                         <td className="px-4 py-3 text-right">
                                                             {topic.completed ? (
                                                                 <span className="inline-flex items-center gap-2">
