@@ -66,6 +66,7 @@ public class UserServiceImpl implements UserService {
     private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenService refreshTokenService;
     private final EmailRegistrationOtpService emailRegistrationOtpService;
+    private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
 
     @Autowired
     public UserServiceImpl(CustomUserDetailsService customUserDetailsService,
@@ -77,7 +78,8 @@ public class UserServiceImpl implements UserService {
                            RefreshTokenRepository refreshTokenRepository,
                            AuthenticationManager authenticationManager,
                            JwtTokenProvider jwtTokenProvider,
-                           RefreshTokenService refreshTokenService) {
+                           RefreshTokenService refreshTokenService,
+                           FacultyGradeAssignmentRepository facultyGradeAssignmentRepository) {
         this.customUserDetailsService = customUserDetailsService;
         this.roleRepository = roleRepository;
         this.userRepository = userRepository;
@@ -88,6 +90,7 @@ public class UserServiceImpl implements UserService {
         this.authenticationManager = authenticationManager;
         this.jwtTokenProvider = jwtTokenProvider;
         this.refreshTokenService = refreshTokenService;
+        this.facultyGradeAssignmentRepository = facultyGradeAssignmentRepository;
     }
 
     private HttpHeaders createEmailServiceHeaders() {
@@ -903,6 +906,14 @@ public class UserServiceImpl implements UserService {
                     "The selected user is not a faculty member.",
                     HttpStatus.BAD_REQUEST,
                     "USER_IS_NOT_FACULTY"
+            );
+        }
+
+        if (facultyGradeAssignmentRepository.existsByFaculty(faculty)) {
+            throw new APIException(
+                    "Remove this Faculty member's Grade Assignments before deleting the account.",
+                    HttpStatus.CONFLICT,
+                    "FACULTY_HAS_GRADE_ASSIGNMENTS"
             );
         }
 
