@@ -132,7 +132,7 @@ export default function FacultyMySubjectsPage() {
             if (result.topics.length) toast.success(result.detectedTopicCount + " topic(s) extracted. Review them before saving.");
             else toast("No topics were detected. You can add them manually.");
         } catch (error: any) {
-            toast.error(error?.response?.data?.message ?? "Could not extract topics from this syllabus.");
+            toast.error(error?.response?.data?.detail ?? error?.response?.data?.message ?? "Could not extract topics from this syllabus.");
         } finally {
             setExtracting(false);
         }
@@ -215,9 +215,9 @@ export default function FacultyMySubjectsPage() {
                                 <span className="font-semibold text-slate-700">{selected.subjectCode}</span>
                                 <span className="text-slate-300">·</span>
                                 <span>{selected.gradeName}</span>
-                                <span className="text-slate-300 dark:text-slate-600">·</span>
+                                <span className="text-slate-300">·</span>
                                 <span>{selected.sectionName}</span>
-                                <span className="text-slate-300 dark:text-slate-600">·</span>
+                                <span className="text-slate-300">·</span>
                                 <span>{selected.academicYearName}</span>
                             </div>
                         </div>
@@ -228,12 +228,12 @@ export default function FacultyMySubjectsPage() {
                 </section>
 
                 {syllabusLoading ? (
-                    <div className="h-48 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
+                    <div className="h-48 animate-pulse rounded-2xl bg-slate-200" />
                 ) : (
                     <>
                         <div className="flex flex-wrap items-end justify-between gap-3">
                             <div>
-                                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Manual Syllabus Tracker</h2>
+                                <h2 className="text-xl font-bold tracking-tight text-slate-900">Manual Syllabus Tracker</h2>
                                 <p className="mt-1 text-sm text-slate-600">
                                     Upload a syllabus, review its extracted topics and track classroom progress.
                                 </p>
@@ -242,38 +242,38 @@ export default function FacultyMySubjectsPage() {
                         </div>
 
                         {preview && (
-                            <section className="rounded-2xl border border-brand/20 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                            <section className="rounded-2xl border border-brand/20 bg-white p-5 shadow-sm">
                                 <div className="mt-5 space-y-3">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div>
-                                            <h3 className="font-semibold text-slate-900 dark:text-slate-100">Review extracted topics</h3>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400">{preview.detectedTopicCount} detected · Edit, remove or add topics before saving.</p>
+                                            <h3 className="font-semibold text-slate-900">Review extracted topics</h3>
+                                            <p className="text-xs text-slate-500">{preview.detectedTopicCount} detected · Edit, remove or add topics before saving.</p>
                                         </div>
                                         <button type="button" onClick={() => setTopics((items) => [...items, ""])}
                                             className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-brand hover:bg-brand-soft"><Plus size={15} /> Add topic</button>
                                     </div>
                                     {preview.warnings.map((warning, index) => (
-                                        <p key={index} className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-200">{warning}</p>
+                                        <p key={index} className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{warning}</p>
                                     ))}
                                     <div className="max-h-80 space-y-2 overflow-y-auto">
                                         {topics.map((topic, index) => (
                                             <div key={index} className="flex items-center gap-2">
                                                 <span className="w-8 shrink-0 text-center text-xs font-semibold text-slate-400">{index + 1}</span>
                                                 <input value={topic} onChange={(event) => setTopics((items) => items.map((item, i) => i === index ? event.target.value : item))}
-                                                    placeholder="Enter topic name" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                                                    placeholder="Enter topic name" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
                                                 <button type="button" onClick={() => setTopics((items) => items.filter((_, i) => i !== index))}
-                                                    aria-label="Remove topic" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20"><Trash2 size={15} /></button>
+                                                    aria-label="Remove topic" className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
                                             </div>
                                         ))}
                                     </div>
                                     {syllabus && (
-                                        <label className="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                                        <label className="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm text-slate-600">
                                             <input type="checkbox" checked={resetProgress} onChange={(event) => setResetProgress(event.target.checked)} className="mt-0.5 accent-[var(--ev-primary)]" />
-                                            <span><strong className="font-semibold">Reset existing progress</strong><span className="block text-xs text-slate-500 dark:text-slate-400">If unchecked, completion is retained for topics with matching names.</span></span>
+                                            <span><strong className="font-semibold">Reset existing progress</strong><span className="block text-xs text-slate-500">If unchecked, completion is retained for topics with matching names.</span></span>
                                         </label>
                                     )}
                                     <div className="flex flex-wrap justify-end gap-2">
-                                        <button type="button" onClick={() => { setPreview(null); setTopics([]); }} className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button>
+                                        <button type="button" onClick={() => { setPreview(null); setTopics([]); }} className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
                                         <button type="button" onClick={() => void save()} disabled={saving || topics.every((topic) => !topic.trim())}
                                             className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50">
                                             {saving ? "Saving…" : syllabus ? "Replace syllabus" : "Save syllabus"}
@@ -284,24 +284,24 @@ export default function FacultyMySubjectsPage() {
                         )}
 
                         {syllabus && (
-                            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div>
-                                        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Syllabus Progress</h2>
-                                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{syllabus.completedTopics} of {syllabus.totalTopics} topics completed</p>
+                                        <h2 className="text-lg font-semibold text-slate-900">Syllabus Progress</h2>
+                                        <p className="mt-1 text-sm text-slate-500">{syllabus.completedTopics} of {syllabus.totalTopics} topics completed</p>
                                     </div>
                                     <span className="text-xl font-bold text-brand">{progress}%</span>
                                 </div>
-                                <div className="mt-3 h-2 overflow-hidden rounded-full bg-brand-soft dark:bg-brand/20">
+                                <div className="mt-3 h-2 overflow-hidden rounded-full bg-brand-soft">
                                     <div className="h-full rounded-full bg-brand transition-all" style={{ width: progress + "%" }} />
                                 </div>
 
                                 <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                    <h3 className="font-semibold text-slate-900 dark:text-slate-100">Topic Index</h3>
+                                    <h3 className="font-semibold text-slate-900">Topic Index</h3>
                                     <div className="relative w-full sm:max-w-xs">
                                         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                         <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search topics…"
-                                            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                                            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
                                     </div>
                                 </div>
                                 <div className="mt-3 flex flex-wrap gap-2">
@@ -309,26 +309,26 @@ export default function FacultyMySubjectsPage() {
                                         <button key={filter} type="button" onClick={() => setStatusFilter(filter)}
                                             className={statusFilter === filter
                                                 ? "rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white"
-                                                : "rounded-full border border-brand/20 bg-brand-soft/50 px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand-soft dark:border-brand/30 dark:bg-brand/10 dark:text-brand"}>
+                                                : "rounded-full border border-brand/20 bg-brand-soft/50 px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand-soft"}>
                                             {filter === "ALL" ? "All topics" : filter === "PENDING" ? "Pending" : "Completed"}
                                         </button>
                                     ))}
                                 </div>
-                                <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                                <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
                                     <div className="overflow-x-auto">
                                         <table className="w-full min-w-[520px] text-left text-sm">
-                                            <thead className="bg-brand-soft/60 text-xs uppercase tracking-wide text-brand dark:bg-brand/10 dark:text-brand">
+                                            <thead className="bg-brand-soft/60 text-xs uppercase tracking-wide text-brand">
                                                 <tr><th className="w-16 px-4 py-3">S.No.</th><th className="px-4 py-3">Topic / Chapter</th><th className="w-48 px-4 py-3 text-right">Status</th></tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                            <tbody className="divide-y divide-slate-100">
                                                 {filteredTopics.map((topic) => (
-                                                    <tr key={topic.id} className="transition hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                                                    <tr key={topic.id} className="transition hover:bg-slate-50">
                                                         <td className="px-4 py-3 font-medium text-slate-400">{topic.position}</td>
-                                                        <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">{topic.title}</td>
+                                                        <td className="px-4 py-3 font-medium text-slate-800">{topic.title}</td>
                                                         <td className="px-4 py-3 text-right">
                                                             {topic.completed ? (
                                                                 <span className="inline-flex items-center gap-2">
-                                                                    <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"><Check size={12} className="mr-1 inline" />Completed</span>
+                                                                    <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"><Check size={12} className="mr-1 inline" />Completed</span>
                                                                     <button type="button" disabled={updatingTopicId === topic.id} onClick={() => void toggleTopic(topic.id, false)}
                                                                         className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-brand hover:bg-brand-soft disabled:opacity-50"><Undo2 size={13} />Undo</button>
                                                                 </span>
@@ -342,7 +342,7 @@ export default function FacultyMySubjectsPage() {
                                                     </tr>
                                                 ))}
                                                 {filteredTopics.length === 0 && (
-                                                    <tr><td colSpan={3} className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                                                    <tr><td colSpan={3} className="px-4 py-10 text-center text-sm text-slate-500">
                                                         {search ? "No topics match your search." : "No topics in this filter."}
                                                     </td></tr>
                                                 )}
@@ -367,10 +367,10 @@ export default function FacultyMySubjectsPage() {
                                     <p className="text-sm text-slate-500">Searchable PDF · Maximum 25 MB</p>
                                 </div>
                                 {syllabusFile && (
-                                    <div className="mx-auto mt-4 max-w-xl rounded-xl border border-brand/20 bg-white p-3 text-left dark:border-slate-700 dark:bg-slate-900">
+                                    <div className="mx-auto mt-4 max-w-xl rounded-xl border border-brand/20 bg-white p-3 text-left">
                                         <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <span className="min-w-0 truncate text-sm font-medium text-slate-700 dark:text-slate-200">{syllabusFile.name} · {formatFileSize(syllabusFile.size)}</span>
-                                            <button type="button" onClick={() => chooseFile(null)} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"><X size={16} /></button>
+                                            <span className="min-w-0 truncate text-sm font-medium text-slate-700">{syllabusFile.name} · {formatFileSize(syllabusFile.size)}</span>
+                                            <button type="button" onClick={() => chooseFile(null)} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={16} /></button>
                                         </div>
                                         <div className="mt-3 flex flex-wrap justify-center gap-2">
                                             <button type="button" onClick={() => void extract()} disabled={extracting}
@@ -423,19 +423,19 @@ export default function FacultyMySubjectsPage() {
 
             <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">My Teaching Assignments</h2>
+                    <h2 className="text-xl font-bold text-slate-900">My Teaching Assignments</h2>
                     <p className="mt-1 text-sm text-slate-600">Each card represents one subject, grade and section combination.</p>
                 </div>
                 <span className="text-sm font-medium text-slate-600">{assignments.length} {assignments.length === 1 ? "assignment" : "assignments"}</span>
             </div>
 
             {loading ? (
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="h-56 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />)}</div>
+                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="h-56 animate-pulse rounded-2xl bg-slate-200" />)}</div>
             ) : assignments.length === 0 ? (
-                <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 text-center dark:border-slate-700 dark:bg-slate-900">
+                <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 text-center">
                     <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand"><BookOpen size={25} /></div>
-                    <h3 className="mt-4 text-lg font-semibold text-slate-900 dark:text-slate-100">No approved assignments for this academic year</h3>
-                    <p className="mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">Your approved and active subject assignments will appear here when they are assigned by the school.</p>
+                    <h3 className="mt-4 text-lg font-semibold text-slate-900">No approved assignments for this academic year</h3>
+                    <p className="mt-1 max-w-md text-sm text-slate-500">Your approved and active subject assignments will appear here when they are assigned by the school.</p>
                 </div>
             ) : (
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
