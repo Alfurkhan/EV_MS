@@ -217,22 +217,6 @@ export default function FacultyMySubjectsPage() {
         });
     };
 
-    const moveNode = (index: number, direction: -1 | 1) => {
-        setTopics((items) => {
-            const target = index + direction;
-            if (target < 0 || target >= items.length) return items;
-            const next = [...items];
-            [next[index], next[target]] = [next[target], next[index]];
-            const oldToNew = new Map<number, number>();
-            oldToNew.set(index, target);
-            oldToNew.set(target, index);
-            return next.map((item) => ({
-                ...item,
-                parentIndex: item.parentIndex == null ? null : (oldToNew.get(item.parentIndex) ?? item.parentIndex),
-            }));
-        });
-    };
-
     const removeSyllabus = async () => {
         if (!selected) return;
         setRemoving(true);
@@ -333,7 +317,15 @@ export default function FacultyMySubjectsPage() {
                                     Upload a syllabus, review its extracted topics and track classroom progress.
                                 </p>
                             </div>
-                            {syllabus && <span className="rounded-full border border-brand/20 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{syllabus.totalTopics} topics</span>}
+                            {syllabus && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="rounded-full border border-brand/20 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{syllabus.totalTopics} topics</span>
+                                    <button type="button" onClick={() => setConfirmRemove(true)}
+                                        className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50">
+                                        <Trash2 size={14} /> Remove Syllabus
+                                    </button>
+                                </div>
+                            )}
                         </div>
 
                         {preview && (
@@ -469,6 +461,27 @@ export default function FacultyMySubjectsPage() {
                                     </div>
                                 </div>
                             </section>
+                        )}
+
+                        {confirmRemove && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="presentation">
+                                <section role="dialog" aria-modal="true" aria-labelledby="remove-syllabus-title"
+                                    className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+                                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600"><Trash2 size={20} /></div>
+                                    <h3 id="remove-syllabus-title" className="mt-4 text-lg font-bold text-slate-900">Remove this syllabus?</h3>
+                                    <p className="mt-2 text-sm leading-6 text-slate-600">
+                                        This will permanently remove the uploaded PDF, its section/topic structure and the progress recorded for this teaching assignment. This action cannot be undone.
+                                    </p>
+                                    <div className="mt-6 flex justify-end gap-2">
+                                        <button type="button" onClick={() => setConfirmRemove(false)} disabled={removing}
+                                            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+                                        <button type="button" onClick={() => void removeSyllabus()} disabled={removing}
+                                            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50">
+                                            {removing ? "Removing…" : "Remove Syllabus"}
+                                        </button>
+                                    </div>
+                                </section>
+                            </div>
                         )}
 
                         {!syllabus && !preview && (
