@@ -83,3 +83,9 @@ export async function saveSyllabus(
 export async function setSyllabusTopicCompletion(topicId: number, completed: boolean): Promise<SyllabusTopic> {
     return (await api.put<SyllabusTopic>(`/syllabus/faculty/topics/${topicId}/completion`, { completed })).data;
 }
+
+export async function removeSyllabusForAssignment(
+    assignment: { academicYearId: number; gradeId: number; sectionId: number; subjectId: number },
+): Promise<void> {
+    await api.delete("/syllabus/faculty/assignment", { params: assignment });
+}
