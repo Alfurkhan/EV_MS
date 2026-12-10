@@ -19,7 +19,7 @@ type TeachingAssignmentGroup = {
 
 type StatusFilter = "ALL" | "PENDING" | "COMPLETED";
 
-function formatFileSize(bytes: number) {
+function formatSectionNames(sections: TeachingAssignment[]) {\n    const names = sections.map((item) => item.sectionName);\n    if (names.length < 2) return names.join("");\n    return names.length === 2 ? names.join(" & ") : names.slice(0, -1).join(", ") + " & " + names[names.length - 1];\n}\n\nfunction formatFileSize(bytes: number) {
     return bytes < 1024 * 1024 ? (bytes / 1024).toFixed(0) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
 }
 
@@ -626,7 +626,7 @@ export default function FacultyMySubjectsPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                     <h1 className="!text-black text-3xl font-bold">My Subjects</h1>
-                    <p className="mt-1 text-sm text-slate-600">View your approved teaching assignments and manage each class syllabus.</p>
+                    <p className="mt-1 text-sm text-slate-600">View your assigned subjects and manage the shared syllabus with section-specific progress.</p>
                 </div>
                 <button type="button" onClick={() => void load(true)} disabled={loading}
                     className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300">
@@ -658,8 +658,8 @@ export default function FacultyMySubjectsPage() {
             ) : groupedAssignments.length === 0 ? (
                 <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 text-center">
                     <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand"><BookOpen size={25} /></div>
-                    <h3 className="mt-4 text-lg font-semibold text-slate-900">No approved assignments for this academic year</h3>
-                    <p className="mt-1 max-w-md text-sm text-slate-500">Your approved and active subject assignments will appear here when they are assigned by the school.</p>
+                    <h3 className="mt-4 text-lg font-semibold text-slate-900">No teaching assignments for this academic year</h3>
+                    <p className="mt-1 max-w-md text-sm text-slate-500">Your subjects will appear here after Admin allocates one or more sections to you in Faculty Management.</p>
                 </div>
             ) : (
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -674,7 +674,7 @@ export default function FacultyMySubjectsPage() {
                             <p className="mt-1 text-sm font-medium text-brand">{group.subjectCode}</p>
                             <div className="mt-4 flex flex-wrap items-center gap-2">
                                 <span className="inline-flex items-center rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{group.gradeName}</span>
-                                <span className="text-xs font-medium text-slate-500">Sections {group.sections.map((item) => item.sectionName).join(", ")}</span>
+                                <span className="text-xs font-medium text-slate-500">Sections {formatSectionNames(group.sections)}</span>
                             </div>
                             <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-sm text-slate-700">
                                 <span>Open syllabus tracker</span><ChevronRight size={17} className="text-brand transition group-hover:translate-x-1" />
