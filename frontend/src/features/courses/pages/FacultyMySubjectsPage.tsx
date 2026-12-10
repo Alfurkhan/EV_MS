@@ -378,7 +378,7 @@ export default function FacultyMySubjectsPage() {
                             <div>
                                 <h2 className="text-xl font-bold tracking-tight text-slate-900">Syllabus Tracker</h2>
                                 <p className="mt-1 text-sm text-slate-600">
-                                    Upload a syllabus, review its extracted topics and track classroom progress.
+                                    Upload or replace the shared syllabus structure. Each assigned section keeps its own completion progress.
                                 </p>
                             </div>
                             {syllabus && (
@@ -563,7 +563,7 @@ export default function FacultyMySubjectsPage() {
                                     <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600"><Trash2 size={20} /></div>
                                     <h3 id="remove-syllabus-title" className="mt-4 text-lg font-bold text-slate-900">Remove this syllabus?</h3>
                                     <p className="mt-2 text-sm leading-6 text-slate-600">
-                                        This will permanently remove the uploaded PDF, its section/topic structure and the progress recorded for this teaching assignment. This action cannot be undone.
+                                        This will permanently remove the shared syllabus PDF and topic structure for this subject and grade across all assigned sections, along with their recorded progress. This action cannot be undone.
                                     </p>
                                     <div className="mt-6 flex justify-end gap-2">
                                         <button type="button" onClick={() => setConfirmRemove(false)} disabled={removing}
@@ -581,7 +581,7 @@ export default function FacultyMySubjectsPage() {
                             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
                                 <BookOpen size={34} className="mx-auto text-slate-300" />
                                 <h3 className="mt-3 font-semibold text-slate-800">No syllabus uploaded yet</h3>
-                                <p className="mt-1 text-sm text-slate-600">Choose a syllabus PDF below to create this class's topic tracker.</p>
+                                <p className="mt-1 text-sm text-slate-600">Choose a syllabus PDF below to create the shared topic tracker for this subject and grade. All assigned sections will use the same syllabus content.</p>
                                 <div className="mt-4 flex flex-col items-center gap-3">
                                     <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover">
                                         <FileText size={16} /> Choose PDF
