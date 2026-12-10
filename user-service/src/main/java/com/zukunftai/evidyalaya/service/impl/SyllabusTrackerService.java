@@ -66,14 +66,16 @@ public class SyllabusTrackerService {
     }
 
     public ImportPreview preview(MultipartFile file) {
-        String text = extractPdfText(file);
-        List<String> topics = extractTopics(text);
+        List<ImportNode> nodes = extractStructure(extractPdfText(file));
+        int count = (int) nodes.stream().filter(node -> !"SECTION".equals(node.nodeType())).count();
         List<String> warnings = new ArrayList<>();
-        if (topics.isEmpty()) {
-            warnings.add("No clear numbered topics, units or chapters were detected. You can add topics manually before saving.");
+        if (nodes.isEmpty()) {
+            warnings.add("No clear headings or numbered topics were detected. You can build the syllabus structure manually.");
+        } else if (nodes.stream().noneMatch(node -> "SECTION".equals(node.nodeType()))) {
+            warnings.add("No unit or chapter headings were detected. Review the extracted topic grouping before saving.");
         }
-        warnings.add("Review the extracted topic names and order before saving the syllabus.");
-        return new ImportPreview(file.getOriginalFilename(), topics.size(), topics, warnings);
+        warnings.add("Check the original numbering and nesting before saving. Complex PDF layouts may need manual corrections.");
+        return new ImportPreview(file.getOriginalFilename(), count, nodes, warnings);
     }
 
     @Transactional(readOnly = true)
@@ -94,19 +96,18 @@ public class SyllabusTrackerService {
         validateTeachingAssignment(faculty, academicYearId, gradeId, sectionId, subjectId);
         validatePdf(file);
 
-        List<String> topicTitles;
+        List<ImportNode> nodes;
         try {
-            topicTitles = objectMapper.readValue(topicsJson, new TypeReference<List<String>>() {});
+            nodes = objectMapper.readValue(topicsJson, new TypeReference<List<ImportNode>>() {});
         } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The reviewed topic list is invalid.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The reviewed syllabus structure is invalid.");
         }
-        topicTitles = topicTitles.stream().filter(Objects::nonNull).map(String::trim)
-                .filter(value -> !value.isBlank()).distinct().toList();
-        if (topicTitles.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add at least one syllabus topic before saving.");
-        }
-        if (topicTitles.size() > 500) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A syllabus can contain at most 500 topics.");
+        if (nodes == null) nodes = List.of();
+        if (nodes.size() > 750) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A syllabus can contain at most 750 structure items.");
+        nodes = nodes.stream().filter(Objects::nonNull)
+                .filter(node -> node.title() != null && !node.title().trim().isBlank()).toList();
+        if (nodes.isEmpty() || nodes.stream().noneMatch(node -> !"SECTION".equalsIgnoreCase(node.nodeType()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add at least one topic before saving the syllabus.");
         }
 
         AcademicYear year = academicYearRepository.findById(academicYearId)
@@ -117,7 +118,6 @@ public class SyllabusTrackerService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Section not found."));
         Subject subject = subjectRepository.findById(subjectId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found."));
-
         if (!grade.getAcademicYear().getId().equals(year.getId()) || !section.getGrade().getId().equals(grade.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The selected grade and section do not belong to this academic year.");
         }
@@ -125,15 +125,11 @@ public class SyllabusTrackerService {
         String originalName = safeName(file.getOriginalFilename());
         String storedName = UUID.randomUUID() + ".pdf";
         Path destination = storageRoot.resolve(storedName).normalize();
-        if (!destination.startsWith(storageRoot)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid syllabus file path.");
-        }
+        if (!destination.startsWith(storageRoot)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid syllabus file path.");
         String oldPath = null;
         try {
             Files.createDirectories(storageRoot);
-            try (var input = file.getInputStream()) {
-                Files.copy(input, destination);
-            }
+            try (var input = file.getInputStream()) { Files.copy(input, destination); }
         } catch (IOException ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not store the syllabus file.", ex);
         }
@@ -145,19 +141,19 @@ public class SyllabusTrackerService {
             Syllabus syllabus;
             Map<String, Boolean> previousCompletion = new HashMap<>();
             Instant now = Instant.now();
-
             if (existing.isPresent()) {
                 syllabus = existing.get();
                 oldPath = syllabus.getSourcePath();
                 if (!resetProgress) {
-                    topicRepository.findBySyllabusIdOrderByPositionAsc(syllabus.getId())
-                            .forEach(topic -> previousCompletion.put(normalize(topic.getTitle()), topic.isCompleted()));
+                    topicRepository.findBySyllabusIdOrderByPositionAsc(syllabus.getId()).stream()
+                            .filter(item -> !"SECTION".equals(item.getNodeType()))
+                            .forEach(item -> previousCompletion.put(
+                                    item.getNodeType() + "|" + normalize(item.getTitle()), item.isCompleted()));
                 }
                 topicRepository.deleteBySyllabusId(syllabus.getId());
             } else {
-                syllabus = Syllabus.builder()
-                        .academicYear(year).grade(grade).section(section).subject(subject).faculty(faculty)
-                        .createdAt(now).build();
+                syllabus = Syllabus.builder().academicYear(year).grade(grade).section(section)
+                        .subject(subject).faculty(faculty).createdAt(now).build();
             }
 
             syllabus.setSourcePath(storedName);
@@ -167,23 +163,41 @@ public class SyllabusTrackerService {
             syllabus.setUpdatedAt(now);
             Syllabus saved = syllabusRepository.save(syllabus);
 
-            List<SyllabusTopic> topics = new ArrayList<>();
-            for (int i = 0; i < topicTitles.size(); i++) {
-                String title = topicTitles.get(i);
-                boolean completed = !resetProgress && previousCompletion.getOrDefault(normalize(title), false);
-                topics.add(SyllabusTopic.builder()
-                        .syllabus(saved).title(title).position(i + 1).nodeType("TOPIC").displayNumber(String.valueOf(i + 1)).parent(null).completed(completed)
-                        .completedAt(completed ? now : null).createdAt(now).updatedAt(now).build());
+            List<SyllabusTopic> savedNodes = new ArrayList<>();
+            for (int i = 0; i < nodes.size(); i++) {
+                ImportNode node = nodes.get(i);
+                String nodeType = normalizeNodeType(node.nodeType());
+                SyllabusTopic parent = null;
+                if (node.parentIndex() != null) {
+                    int parentIndex = node.parentIndex();
+                    if (parentIndex < 0 || parentIndex >= i) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each syllabus item must follow its parent.");
+                    }
+                    parent = savedNodes.get(parentIndex);
+                    boolean validParent = ("TOPIC".equals(nodeType) && "SECTION".equals(parent.getNodeType()))
+                            || ("SUBTOPIC".equals(nodeType) && "TOPIC".equals(parent.getNodeType()));
+                    if (!validParent) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The syllabus contains an invalid heading/topic relationship.");
+                } else if ("SUBTOPIC".equals(nodeType)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Every subtopic must belong to a main topic.");
+                }
+
+                String title = node.title().trim();
+                boolean completed = !resetProgress && previousCompletion.getOrDefault(
+                        nodeType + "|" + normalize(title), false);
+                SyllabusTopic entity = SyllabusTopic.builder()
+                        .syllabus(saved).title(title).position(i + 1).nodeType(nodeType)
+                        .displayNumber(cleanNumber(node.numbering())).parent(parent)
+                        .completed(completed && !"SECTION".equals(nodeType))
+                        .completedAt(completed && !"SECTION".equals(nodeType) ? now : null)
+                        .createdAt(now).updatedAt(now).build();
+                savedNodes.add(topicRepository.save(entity));
             }
-            topicRepository.saveAll(topics);
+
             if (oldPath != null && !oldPath.equals(storedName)) {
                 Path oldFile = storageRoot.resolve(oldPath).normalize();
                 if (oldFile.startsWith(storageRoot)) {
                     TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                        @Override
-                        public void afterCommit() {
-                            deleteQuietly(oldFile);
-                        }
+                        @Override public void afterCommit() { deleteQuietly(oldFile); }
                     });
                 }
             }
@@ -216,29 +230,48 @@ public class SyllabusTrackerService {
     public TopicResponse setTopicCompletion(Long topicId, boolean completed) {
         User faculty = currentFaculty();
         SyllabusTopic topic = topicRepository.findByIdAndSyllabusFacultyId(topicId, faculty.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Syllabus topic not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Syllabus item not found."));
+        if ("SECTION".equals(topic.getNodeType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section headings cannot be marked as completed.");
+        }
         Instant now = Instant.now();
         topic.setCompleted(completed);
         topic.setCompletedAt(completed ? now : null);
         topic.setUpdatedAt(now);
-        SyllabusTopic saved = topicRepository.save(topic);
-        return toTopicResponse(saved);
+        return toTopicResponse(topicRepository.save(topic));
     }
 
     private SyllabusResponse toResponse(Syllabus syllabus) {
-        List<TopicResponse> topics = topicRepository.findBySyllabusIdOrderByPositionAsc(syllabus.getId())
+        List<TopicResponse> nodes = topicRepository.findBySyllabusIdOrderByPositionAsc(syllabus.getId())
                 .stream().map(this::toTopicResponse).toList();
-        long completed = topics.stream().filter(TopicResponse::completed).count();
+        long total = nodes.stream().filter(node -> !"SECTION".equals(node.nodeType())).count();
+        long completed = nodes.stream().filter(node -> !"SECTION".equals(node.nodeType()) && node.completed()).count();
         return new SyllabusResponse(syllabus.getId(), syllabus.getAcademicYear().getId(),
                 syllabus.getAcademicYear().getName(), syllabus.getGrade().getId(), syllabus.getGrade().getName(),
                 syllabus.getSection().getId(), syllabus.getSection().getName(), syllabus.getSubject().getId(),
                 syllabus.getSubject().getName(), syllabus.getSubject().getCode(), syllabus.getSourceName(),
-                syllabus.getSourceSize(), topics.size(), (int) completed, topics);
+                syllabus.getSourceSize(), (int) total, (int) completed, nodes);
     }
 
     private TopicResponse toTopicResponse(SyllabusTopic topic) {
         return new TopicResponse(topic.getId(), topic.getTitle(), topic.getPosition(),
-                topic.isCompleted(), topic.getCompletedAt());
+                topic.isCompleted(), topic.getCompletedAt(), topic.getNodeType(), topic.getDisplayNumber(),
+                topic.getParent() == null ? null : topic.getParent().getId());
+    }
+
+    private String normalizeNodeType(String supplied) {
+        String type = supplied == null ? "TOPIC" : supplied.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("SECTION", "TOPIC", "SUBTOPIC").contains(type)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported syllabus item type.");
+        }
+        return type;
+    }
+
+    private String cleanNumber(String supplied) {
+        if (supplied == null || supplied.isBlank()) return null;
+        String value = supplied.trim();
+        if (value.length() > 50) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Syllabus numbering is too long.");
+        return value;
     }
 
     private void validateTeachingAssignment(User faculty, Long yearId, Long gradeId, Long sectionId, Long subjectId) {
@@ -277,66 +310,59 @@ public class SyllabusTrackerService {
         }
     }
 
-    private List<String> extractTopics(String source) {
-        LinkedHashSet<String> numberedTopics = new LinkedHashSet<>();
-        LinkedHashSet<String> unitHeadings = new LinkedHashSet<>();
-        String currentTopic = null;
+    private List<ImportNode> extractStructure(String source) {
+        List<ImportNode> nodes = new ArrayList<>();
+        int currentSection = -1;
+        int currentTopic = -1;
+        Pattern sectionPattern = Pattern.compile("(?i)^\\s*(unit|chapter|module|part)\\s+([\\wIVXLCDM-]+)\\s*[:.)-]?\\s*(.*?)\\s*$");
+        Pattern mainPattern = Pattern.compile("^\\s*(?:([0-9]{1,3}|[IVXLCDM]{1,8})[.)]|\\(([0-9]{1,3})\\))\\s+(.+?)\\s*$");
+        Pattern subPattern = Pattern.compile("^\\s*(?:([a-z]|[ivxlcdm]{1,8})[.)]|\\(([a-z]|[ivxlcdm]{1,8})\\))\\s+(.+?)\\s*$");
 
         for (String raw : source.replace('\r', '\n').split("\\n")) {
             String line = raw.replaceAll("\\s+", " ").trim();
-            if (line.isBlank() || line.length() > 1000) continue;
+            if (line.isBlank() || line.length() > 1000 ||
+                    line.matches("(?i)^page\\s+\\d+(?:\\s+of\\s+\\d+)?$")) continue;
 
-            Matcher unit = UNIT_TOPIC.matcher(line);
-            if (unit.matches()) {
-                if (currentTopic != null && currentTopic.length() >= 4) {
-                    numberedTopics.add(currentTopic);
-                    currentTopic = null;
-                }
-                String heading = unit.group(1) + " " + unit.group(2)
-                        + (unit.group(3) == null ? "" : " - " + unit.group(3).trim());
-                unitHeadings.add(heading);
+            Matcher section = sectionPattern.matcher(line);
+            if (section.matches()) {
+                String title = section.group(3).trim();
+                nodes.add(new ImportNode(title.isBlank() ? section.group(1) + " " + section.group(2) : title,
+                        "SECTION", section.group(1).toUpperCase(Locale.ROOT) + " " + section.group(2), null));
+                currentSection = nodes.size() - 1;
+                currentTopic = -1;
                 continue;
             }
 
-            Matcher numbered = NUMBERED_TOPIC.matcher(line);
-            List<Integer> starts = new ArrayList<>();
-            List<Integer> ends = new ArrayList<>();
-            while (numbered.find()) {
-                starts.add(numbered.start());
-                ends.add(numbered.end());
+            Matcher main = mainPattern.matcher(line);
+            if (main.matches()) {
+                String number = main.group(1) != null ? main.group(1) : main.group(2);
+                String title = main.group(3).trim();
+                nodes.add(new ImportNode(title, "TOPIC", number, currentSection >= 0 ? currentSection : null));
+                currentTopic = nodes.size() - 1;
+                continue;
             }
 
-            if (!starts.isEmpty()) {
-                if (currentTopic != null && currentTopic.length() >= 4) {
-                    numberedTopics.add(currentTopic);
-                }
-                currentTopic = null;
+            Matcher sub = subPattern.matcher(line);
+            if (sub.matches() && currentTopic >= 0) {
+                String number = sub.group(1) != null ? sub.group(1) : sub.group(2);
+                String title = sub.group(3).trim();
+                nodes.add(new ImportNode(title, "SUBTOPIC", number, currentTopic));
+                continue;
+            }
 
-                for (int i = 0; i < starts.size(); i++) {
-                    int titleStart = ends.get(i);
-                    int titleEnd = i + 1 < starts.size() ? starts.get(i + 1) : line.length();
-                    String title = line.substring(titleStart, titleEnd)
-                            .replaceAll("^[:.)\\-\\s]+", "")
-                            .replaceAll("[\\s|•]+$", "")
-                            .trim();
-                    if (title.length() < 4) continue;
-
-                    if (currentTopic != null && currentTopic.length() >= 4) {
-                        numberedTopics.add(currentTopic);
-                    }
-                    currentTopic = title;
+            if (currentTopic >= 0) {
+                ImportNode previous = nodes.get(currentTopic);
+                nodes.set(currentTopic, new ImportNode((previous.title() + " " + line).trim(),
+                        previous.nodeType(), previous.numbering(), previous.parentIndex()));
+            } else if (!nodes.isEmpty()) {
+                ImportNode previous = nodes.get(nodes.size() - 1);
+                if ("SECTION".equals(previous.nodeType())) {
+                    nodes.set(nodes.size() - 1, new ImportNode((previous.title() + " " + line).trim(),
+                            previous.nodeType(), previous.numbering(), previous.parentIndex()));
                 }
-            } else if (currentTopic != null) {
-                currentTopic = (currentTopic + " " + line).replaceAll("\\s+", " ").trim();
             }
         }
-
-        if (currentTopic != null && currentTopic.length() >= 4) {
-            numberedTopics.add(currentTopic);
-        }
-
-        // Prefer explicitly numbered topics; use unit/chapter headings only as a fallback.
-        return new ArrayList<>(numberedTopics.isEmpty() ? unitHeadings : numberedTopics);
+        return nodes;
     }
 
     private void validatePdf(MultipartFile file) {
