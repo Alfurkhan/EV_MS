@@ -365,9 +365,14 @@ public class SyllabusTrackerService {
             if (main.matches()) {
                 String number = main.group(1) != null ? main.group(1) + main.group(2) : "(" + main.group(3) + ")";
                 String title = main.group(4).trim();
-                nodes.add(new ImportNode(title, "TOPIC", number, currentSection >= 0 ? currentSection : null));
-                currentTopic = nodes.size() - 1;
-                currentNode = currentTopic;
+                if (main.group(3) != null && currentTopic >= 0) {
+                    nodes.add(new ImportNode(title, "SUBTOPIC", number, currentTopic));
+                    currentNode = nodes.size() - 1;
+                } else {
+                    nodes.add(new ImportNode(title, "TOPIC", number, currentSection >= 0 ? currentSection : null));
+                    currentTopic = nodes.size() - 1;
+                    currentNode = currentTopic;
+                }
                 continue;
             }
 
