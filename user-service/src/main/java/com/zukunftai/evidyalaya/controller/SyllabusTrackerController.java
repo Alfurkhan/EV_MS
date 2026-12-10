@@ -41,6 +41,15 @@ public class SyllabusTrackerController {
                 academicYearId, gradeId, sectionId, subjectId, file, topics, resetProgress);
     }
 
+    @DeleteMapping("/assignment")
+    public void removeForAssignment(
+            @RequestParam Long academicYearId,
+            @RequestParam Long gradeId,
+            @RequestParam Long sectionId,
+            @RequestParam Long subjectId) {
+        syllabusService.removeForAssignment(academicYearId, gradeId, sectionId, subjectId);
+    }
+
     @PutMapping("/topics/{topicId}/completion")
     public SyllabusTrackerService.TopicResponse setCompletion(
             @PathVariable Long topicId,
