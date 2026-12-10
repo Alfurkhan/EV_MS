@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+    <changeSet id="20261210-001-faculty-grade-assignments" author="Furkhan">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="faculty_grade_assignment"/></not>
+        </preConditions>
+        <createTable tableName="faculty_grade_assignment">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false" primaryKeyName="pk_faculty_grade_assignment"/>
+            </column>
+            <column name="faculty_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="academic_year_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="grade_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="subject_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="section_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="faculty_grade_assignment" baseColumnNames="faculty_id"
+                referencedTableName="user" referencedColumnNames="id" constraintName="fk_fga_faculty" onDelete="CASCADE"/>
+        <addForeignKeyConstraint baseTableName="faculty_grade_assignment" baseColumnNames="academic_year_id"
+                referencedTableName="academic_year" referencedColumnNames="id" constraintName="fk_fga_year" onDelete="CASCADE"/>
+        <addForeignKeyConstraint baseTableName="faculty_grade_assignment" baseColumnNames="grade_id"
+                referencedTableName="grade" referencedColumnNames="id" constraintName="fk_fga_grade" onDelete="CASCADE"/>
+        <addForeignKeyConstraint baseTableName="faculty_grade_assignment" baseColumnNames="subject_id"
+                referencedTableName="subject" referencedColumnNames="id" constraintName="fk_fga_subject" onDelete="CASCADE"/>
+        <addForeignKeyConstraint baseTableName="faculty_grade_assignment" baseColumnNames="section_id"
+                referencedTableName="section" referencedColumnNames="id" constraintName="fk_fga_section" onDelete="CASCADE"/>
+        <addUniqueConstraint tableName="faculty_grade_assignment"
+                columnNames="faculty_id, academic_year_id, grade_id, subject_id, section_id"
+                constraintName="uk_faculty_grade_assignment"/>
+        <createIndex tableName="faculty_grade_assignment" indexName="idx_fga_faculty_year">
+            <column name="faculty_id"/><column name="academic_year_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>
