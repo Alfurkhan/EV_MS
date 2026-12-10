@@ -328,7 +328,7 @@ public class SyllabusTrackerService {
             Matcher section = sectionPattern.matcher(line);
             if (section.matches()) {
                 String title = section.group(3).trim();
-                nodes.add(new ImportNode(title.isBlank() ? section.group(1) + " " + section.group(2) : title,
+                nodes.add(new ImportNode(title,
                         "SECTION", section.group(1).toUpperCase(Locale.ROOT) + " " + section.group(2), null));
                 currentSection = nodes.size() - 1;
                 currentTopic = -1;
