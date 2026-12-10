@@ -59,3 +59,13 @@
         </sql>
     </changeSet>
 </databaseChangeLog>
+
+    <changeSet id="10122026-002" author="Furkhan">
+        <comment>Enforce valid parent-child links for syllabus items</comment>
+        <addForeignKeyConstraint baseTableName="syllabus_topic"
+                                 baseColumnNames="parent_topic_id"
+                                 constraintName="fk_syllabus_topic_parent"
+                                 referencedTableName="syllabus_topic"
+                                 referencedColumnNames="id"
+                                 onDelete="CASCADE"/>
+    </changeSet>
