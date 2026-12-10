@@ -104,8 +104,9 @@ public class SyllabusTrackerService {
         }
         if (nodes == null) nodes = List.of();
         if (nodes.size() > 750) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A syllabus can contain at most 750 structure items.");
-        nodes = nodes.stream().filter(Objects::nonNull)
-                .filter(node -> node.title() != null && !node.title().trim().isBlank()).toList();
+        if (nodes.stream().anyMatch(node -> node == null || node.title() == null || node.title().trim().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Remove empty syllabus items before saving.");
+        }
         if (nodes.isEmpty() || nodes.stream().noneMatch(node -> !"SECTION".equalsIgnoreCase(node.nodeType()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add at least one topic before saving the syllabus.");
         }
@@ -403,8 +404,10 @@ public class SyllabusTrackerService {
         }
     }
 
-    public record ImportPreview(String sourceFilename, int detectedTopicCount, List<String> topics, List<String> warnings) {}
-    public record TopicResponse(Long id, String title, int position, boolean completed, Instant completedAt) {}
+    public record ImportNode(String title, String nodeType, String numbering, Integer parentIndex) {}
+    public record ImportPreview(String sourceFilename, int detectedTopicCount, List<ImportNode> nodes, List<String> warnings) {}
+    public record TopicResponse(Long id, String title, int position, boolean completed, Instant completedAt,
+                                String nodeType, String numbering, Long parentId) {}
     public record SyllabusResponse(Long id, Long academicYearId, String academicYearName, Long gradeId,
             String gradeName, Long sectionId, String sectionName, Long subjectId, String subjectName,
             String subjectCode, String sourceName, long sourceSize, int totalTopics, int completedTopics,
