@@ -36,7 +36,7 @@ public class SyllabusTrackerService {
     private final SectionRepository sectionRepository;
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
-    private final TimetableRepository timetableRepository;
+    private final TimetableRepository timetableRepository;\n    private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
     private final ObjectMapper objectMapper;
     private final Path storageRoot;
 
@@ -274,12 +274,11 @@ public class SyllabusTrackerService {
     }
 
     private void validateTeachingAssignment(User faculty, Long yearId, Long gradeId, Long sectionId, Long subjectId) {
-        boolean assigned = timetableRepository.findByFacultyAndStatusAndActiveTrue(faculty, TimetableStatus.APPROVED)
-                .stream().anyMatch(item -> item.getAcademicYear().getId().equals(yearId)
-                        && item.getGrade().getId().equals(gradeId)
-                        && item.getSection().getId().equals(sectionId)
-                        && item.getSubject().getId().equals(subjectId));
-        if (!assigned) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have an approved teaching assignment for this class and subject.");
+        boolean assigned = facultyGradeAssignmentRepository
+                .existsByFaculty_IdAndAcademicYear_IdAndGrade_IdAndSubject_IdAndSection_Id(
+                        faculty.getId(), yearId, gradeId, subjectId, sectionId);
+        if (!assigned) throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "You do not have a Grade Assignment for this section, subject and academic year.");
     }
 
     private User currentFaculty() {
