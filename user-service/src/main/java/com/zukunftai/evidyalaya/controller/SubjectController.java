@@ -2,6 +2,7 @@ package com.zukunftai.evidyalaya.controller;
 
 import com.zukunftai.evidyalaya.database.Subject;
 import com.zukunftai.evidyalaya.model.FacultySummaryResponse;
+import com.zukunftai.evidyalaya.model.FacultyTeachingAssignmentResponse;
 import com.zukunftai.evidyalaya.model.StudentSubjectResponse;
 import com.zukunftai.evidyalaya.model.SubjectFacultyRequest;
 import com.zukunftai.evidyalaya.model.SubjectRequest;
@@ -217,6 +218,13 @@ public class SubjectController {
                         .toList();
 
         return ResponseEntity.ok(response);
+    }
+
+
+    @GetMapping("/my/teaching-assignments")
+    @PreAuthorize("hasRole('FACULTY')")
+    public ResponseEntity<List<FacultyTeachingAssignmentResponse>> getMyTeachingAssignments() {
+        return ResponseEntity.ok(subjectService.getMyTeachingAssignments());
     }
 
 
