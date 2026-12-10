@@ -200,6 +200,10 @@ public class SubjectServiceImpl implements SubjectService {
     @Override
     public void deleteSubject(Long id) {
         Subject subject = getSubjectById(id);
+        if (facultyGradeAssignmentRepository.existsBySubject(subject)) {
+            throw new APIException("Remove all Faculty Grade Assignments for this subject before deleting it.",
+                    HttpStatus.CONFLICT, "SUBJECT_HAS_FACULTY_GRADE_ASSIGNMENTS");
+        }
         String eventKey = "SUBJECT:" + subject.getId() + ":DELETED:" + Instant.now().toEpochMilli();
         notifySubjectFaculty(subject, "Subject removed",
                 subject.getName() + " (" + subject.getCode() + ") has been removed.",
@@ -244,6 +248,10 @@ public class SubjectServiceImpl implements SubjectService {
         User faculty = userRepository.findById(facultyId)
                 .orElseThrow(() -> new APIException("Faculty not found.",
                         HttpStatus.NOT_FOUND, "FACULTY_NOT_FOUND"));
+        if (facultyGradeAssignmentRepository.existsByFacultyAndSubject(faculty, subject)) {
+            throw new APIException("Remove this Faculty member's Grade Assignments for the subject before removing the Faculty–Subject relationship.",
+                    HttpStatus.CONFLICT, "FACULTY_SUBJECT_HAS_GRADE_ASSIGNMENTS");
+        }
         if (!subject.getFaculties().remove(faculty)) {
             throw new APIException("This Faculty is not assigned to the subject.",
                     HttpStatus.NOT_FOUND, "FACULTY_ASSIGNMENT_NOT_FOUND");
@@ -286,6 +294,10 @@ public class SubjectServiceImpl implements SubjectService {
         Grade grade = gradeRepository.findById(gradeId)
                 .orElseThrow(() -> new APIException("Grade not found.",
                         HttpStatus.NOT_FOUND, "GRADE_NOT_FOUND"));
+        if (facultyGradeAssignmentRepository.existsByGradeAndSubject(grade, subject)) {
+            throw new APIException("Remove all Faculty Grade Assignments for this Grade and subject before removing the Grade–Subject relationship.",
+                    HttpStatus.CONFLICT, "GRADE_SUBJECT_HAS_FACULTY_ASSIGNMENTS");
+        }
         if (!grade.getSubjects().remove(subject)) {
             throw new APIException("This Subject is not assigned to the Grade.",
                     HttpStatus.NOT_FOUND, "SUBJECT_GRADE_ASSIGNMENT_NOT_FOUND");
