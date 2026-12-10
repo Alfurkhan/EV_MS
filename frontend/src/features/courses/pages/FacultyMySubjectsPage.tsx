@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     ArrowLeft, BookOpen, CalendarDays, Check, ChevronRight, FileText,
-    Plus, RefreshCw, Search, Trash2, Undo2, X,
+    RefreshCw, Search, Trash2, Undo2, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { getActiveAcademicYear, type AcademicYear } from "../../academic/services/academicYearService";
@@ -141,8 +141,9 @@ export default function FacultyMySubjectsPage() {
     };
 
     const save = async () => {
-        if (!selected || !syllabusFile || topics.every((node) => node.nodeType === "SECTION")) {
-            toast.error("Choose a syllabus PDF and add at least one topic.");
+        if (!selected || !syllabusFile || topics.every((node) => node.nodeType === "SECTION") ||
+            topics.some((node) => !node.title.trim())) {
+            toast.error("Choose a syllabus PDF and make sure every section, topic and subtopic has a name.");
             return;
         }
         setSaving(true);
@@ -320,6 +321,11 @@ export default function FacultyMySubjectsPage() {
                             {syllabus && (
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="rounded-full border border-brand/20 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{syllabus.totalTopics} topics</span>
+                                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-brand/20 px-3 py-2 text-xs font-semibold text-brand transition hover:bg-brand-soft">
+                                        <FileText size={14} /> Replace PDF
+                                        <input type="file" accept=".pdf,application/pdf" className="sr-only"
+                                            onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
+                                    </label>
                                     <button type="button" onClick={() => setConfirmRemove(true)}
                                         className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50">
                                         <Trash2 size={14} /> Remove Syllabus
