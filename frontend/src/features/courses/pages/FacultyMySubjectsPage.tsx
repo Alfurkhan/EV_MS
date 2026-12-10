@@ -536,7 +536,7 @@ export default function FacultyMySubjectsPage() {
                                             </button>
                                             <button type="button" disabled={extracting}
                                                 onClick={() => {
-                                                    setPreview({ sourceFilename: syllabusFile.name, detectedTopicCount: 0, topics: [], warnings: ["Add or edit the topic list manually before saving."] });
+                                                    setPreview({ sourceFilename: syllabusFile.name, detectedTopicCount: 0, nodes: [], warnings: ["Add or edit the syllabus structure manually before saving."] });
                                                     setTopics([]);
                                                 }}
                                                 className="rounded-lg px-3 py-2 text-sm font-medium text-brand transition hover:bg-brand-soft">
