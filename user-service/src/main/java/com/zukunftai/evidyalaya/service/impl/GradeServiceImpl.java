@@ -24,7 +24,8 @@ public class GradeServiceImpl implements GradeService {
 
     public GradeServiceImpl(
             GradeRepository gradeRepository,
-            AcademicYearRepository academicYearRepository
+            AcademicYearRepository academicYearRepository,
+            FacultyGradeAssignmentRepository facultyGradeAssignmentRepository
     ) {
         this.gradeRepository = gradeRepository;
         this.academicYearRepository = academicYearRepository;
