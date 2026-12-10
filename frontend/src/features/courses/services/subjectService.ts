@@ -58,6 +58,11 @@ export async function getAllSubjects(): Promise<Subject[]> {
  * Faculty:
  * Returns subjects assigned to the authenticated Faculty.
  */
+export async function getSubjectsForFaculty(facultyId: number): Promise<Subject[]> {
+    const response = await api.get<Subject[]>(`/subject/faculty/${facultyId}`);
+    return response.data;
+}
+
 export async function getMySubjects(): Promise<Subject[]> {
     const response = await api.get<Subject[]>("/subject/my");
 
