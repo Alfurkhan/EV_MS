@@ -5,8 +5,15 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
+import java.util.List;
 
 public interface SyllabusRepository extends JpaRepository<Syllabus, Long> {
+    @EntityGraph(attributePaths = {"academicYear", "grade", "section", "subject"})
+    List<Syllabus> findByAcademicYearIdAndGradeIdAndSubjectIdOrderByUpdatedAtDesc(
+            Long academicYearId, Long gradeId, Long subjectId);
+
+    boolean existsBySourcePath(String sourcePath);
+
     @EntityGraph(attributePaths = {"academicYear", "grade", "section", "subject"})
     Optional<Syllabus> findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
             Long academicYearId, Long gradeId, Long sectionId, Long subjectId, Long facultyId);
