@@ -10,4 +10,6 @@ public interface SyllabusTopicRepository extends JpaRepository<SyllabusTopic, Lo
     List<SyllabusTopic> findBySyllabusIdOrderByPositionAsc(Long syllabusId);
     Optional<SyllabusTopic> findByIdAndSyllabusFacultyId(Long id, Long facultyId);
     void deleteBySyllabusId(Long syllabusId);
+    long countBySyllabusIdAndNodeTypeNot(Long syllabusId, String nodeType);
+    long countBySyllabusIdAndNodeTypeNotAndCompletedTrue(Long syllabusId, String nodeType);
 }
