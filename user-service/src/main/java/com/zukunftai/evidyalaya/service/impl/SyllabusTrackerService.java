@@ -360,6 +360,9 @@ public class SyllabusTrackerService {
         User faculty = currentFaculty();
         SyllabusTopic topic = topicRepository.findByIdAndSyllabusFacultyId(topicId, faculty.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Syllabus item not found."));
+        Syllabus syllabus = topic.getSyllabus();
+        validateTeachingAssignment(faculty, syllabus.getAcademicYear().getId(), syllabus.getGrade().getId(),
+                syllabus.getSection().getId(), syllabus.getSubject().getId());
         if ("SECTION".equals(topic.getNodeType())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section headings cannot be marked as completed.");
         }
