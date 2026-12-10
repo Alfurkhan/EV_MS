@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, CalendarDays, GraduationCap, Plus, RefreshCw, Trash2, Users } from "lucide-react";
+import { BookOpen, CalendarDays, GraduationCap, Plus, RefreshCw, Trash2, Users, X } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { getAcademicYears, type AcademicYear } from "../../academic/services/academicYearService";
@@ -35,7 +35,7 @@ type AssignmentGroup = {
     rows: Assignment[];
 };
 
-export default function GradeAssignmentsTab() {
+export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: number }) {
     const [years, setYears] = useState<AcademicYear[]>([]);
     const [faculties, setFaculties] = useState<Faculty[]>([]);
     const [grades, setGrades] = useState<Grade[]>([]);
@@ -52,6 +52,7 @@ export default function GradeAssignmentsTab() {
     const [saving, setSaving] = useState(false);
     const [removingId, setRemovingId] = useState<number | null>(null);
     const [confirmRemove, setConfirmRemove] = useState<Assignment | null>(null);
+    const [createOpen, setCreateOpen] = useState(false);
 
     const loadAssignments = async () => {
         const response = await api.get<Assignment[]>("/faculty-grade-assignments");
@@ -77,6 +78,10 @@ export default function GradeAssignmentsTab() {
     };
 
     useEffect(() => { void loadInitial(); }, []);
+
+    useEffect(() => {
+        if (refreshKey > 0) void loadAssignments().catch(() => toast.error("Unable to refresh grade assignments."));
+    }, [refreshKey]);
 
     useEffect(() => {
         if (!yearId) { setGrades([]); setGradeId(""); return; }
@@ -146,6 +151,7 @@ export default function GradeAssignmentsTab() {
             });
             setAssignments((current) => [...current, ...response.data]);
             setSectionIds([]);
+            setCreateOpen(false);
             toast.success("Grade assignments saved successfully.");
         } catch (error: any) {
             toast.error(error?.response?.data?.detail || error?.response?.data?.message || "Unable to save these assignments.");
@@ -182,15 +188,28 @@ export default function GradeAssignmentsTab() {
                     <h2 className="text-xl font-bold text-slate-900">Faculty Grade Assignments</h2>
                     <p className="mt-1 text-sm text-slate-500">Connect existing Faculty–Subject and Grade–Subject assignments to the sections each Faculty member teaches.</p>
                 </div>
-                <button type="button" onClick={() => void loadAssignments()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
-                    <RefreshCw size={15} /> Refresh
-                </button>
+ 
             </div>
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="mb-5 flex items-center gap-2">
+
+
+            <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-lg font-bold text-slate-900">Existing Assignments</h3><p className="mt-1 text-sm text-slate-500">Assignments are grouped by Faculty, academic year, grade and subject.</p></div><button type="button" onClick={() => setCreateOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover"><Plus size={16} /> Grade Assignment</button></div>
+                {groups.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"><Users size={28} className="mx-auto text-slate-300" /><p className="mt-3 font-semibold text-slate-800">No grade assignments yet</p><p className="mt-1 text-sm text-slate-500">Create an assignment above to allocate Faculty to sections.</p></div>
+                : <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
+                    <thead className="bg-brand-soft/60 text-xs uppercase tracking-wide text-brand"><tr><th className="px-4 py-3">Faculty</th><th className="px-4 py-3">Academic Year</th><th className="px-4 py-3">Grade</th><th className="px-4 py-3">Subject</th><th className="px-4 py-3">Sections</th></tr></thead>
+                    <tbody className="divide-y divide-slate-100">{groups.map((group) => <tr key={group.key} className="align-top hover:bg-slate-50/70">
+                        <td className="px-4 py-4 font-semibold text-slate-800">{group.facultyName}</td><td className="px-4 py-4 text-slate-600">{group.academicYearName}</td><td className="px-4 py-4 text-slate-700">{group.gradeName}</td><td className="px-4 py-4"><p className="font-semibold text-slate-800">{group.subjectName}</p><p className="text-xs text-slate-500">{group.subjectCode}</p></td>
+                        <td className="px-4 py-4"><div className="flex flex-wrap gap-1.5">{group.rows.map((row) => <span key={row.id} className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">{row.sectionName}<button type="button" title={`Remove section ${row.sectionName}`} onClick={() => setConfirmRemove(row)} className="rounded-full p-0.5 transition hover:bg-white hover:text-red-600"><Trash2 size={12} /></button></span>)}</div></td>
+                    </tr>)}</tbody>
+                </table></div></div>}
+            </section>
+
+                        {createOpen && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-4">
+            <section role="dialog" aria-modal="true" aria-labelledby="create-grade-assignment-title" className="my-auto w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+                <div className="mb-5 flex items-center justify-between gap-3"><div className="flex items-center gap-2">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand"><Plus size={19} /></div>
-                    <div><h3 className="font-semibold text-slate-900">Create Grade Assignment</h3><p className="text-xs text-slate-500">Select multiple sections to allocate them in one operation.</p></div>
+                    <div><h3 id="create-grade-assignment-title" className="font-semibold text-slate-900">Create Grade Assignment</h3><p className="text-xs text-slate-500">Select multiple sections to allocate them in one operation.</p></div>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     <label className="space-y-1.5 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><CalendarDays size={15} className="text-brand" />Academic Year</span>
@@ -225,23 +244,12 @@ export default function GradeAssignmentsTab() {
                         <input type="checkbox" checked={sectionIds.includes(section.id)} onChange={() => toggleSection(section.id)} className="accent-[var(--ev-primary)]" />{section.name}
                     </label>)}</div>}
                 </div>
-                <div className="mt-5 flex justify-end"><button type="button" onClick={() => void saveAssignment()} disabled={saving || !subjectId || sectionIds.length === 0}
+                <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setCreateOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</button><button type="button" onClick={() => void saveAssignment()} disabled={saving || !subjectId || sectionIds.length === 0}
                     className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
                     <Plus size={16} />{saving ? "Saving…" : "Save Assignments"}
                 </button></div>
             </section>
-
-            <section className="space-y-3">
-                <div><h3 className="text-lg font-bold text-slate-900">Existing Assignments</h3><p className="mt-1 text-sm text-slate-500">Assignments are grouped by Faculty, academic year, grade and subject.</p></div>
-                {groups.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"><Users size={28} className="mx-auto text-slate-300" /><p className="mt-3 font-semibold text-slate-800">No grade assignments yet</p><p className="mt-1 text-sm text-slate-500">Create an assignment above to allocate Faculty to sections.</p></div>
-                : <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
-                    <thead className="bg-brand-soft/60 text-xs uppercase tracking-wide text-brand"><tr><th className="px-4 py-3">Faculty</th><th className="px-4 py-3">Academic Year</th><th className="px-4 py-3">Grade</th><th className="px-4 py-3">Subject</th><th className="px-4 py-3">Sections</th></tr></thead>
-                    <tbody className="divide-y divide-slate-100">{groups.map((group) => <tr key={group.key} className="align-top hover:bg-slate-50/70">
-                        <td className="px-4 py-4 font-semibold text-slate-800">{group.facultyName}</td><td className="px-4 py-4 text-slate-600">{group.academicYearName}</td><td className="px-4 py-4 text-slate-700">{group.gradeName}</td><td className="px-4 py-4"><p className="font-semibold text-slate-800">{group.subjectName}</p><p className="text-xs text-slate-500">{group.subjectCode}</p></td>
-                        <td className="px-4 py-4"><div className="flex flex-wrap gap-1.5">{group.rows.map((row) => <span key={row.id} className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">{row.sectionName}<button type="button" title={`Remove section ${row.sectionName}`} onClick={() => setConfirmRemove(row)} className="rounded-full p-0.5 transition hover:bg-white hover:text-red-600"><Trash2 size={12} /></button></span>)}</div></td>
-                    </tr>)}</tbody>
-                </table></div></div>}
-            </section>
+        </div>}
 
             {confirmRemove && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
                 <section role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
