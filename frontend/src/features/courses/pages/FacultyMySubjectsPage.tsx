@@ -12,6 +12,10 @@ import {
 } from "../services/syllabusService";
 
 type TeachingAssignment = FacultyTeachingAssignment & { key: string };
+type TeachingAssignmentGroup = {
+    key: string; academicYearId: number; academicYearName: string; gradeId: number; gradeName: string;
+    subjectId: number; subjectName: string; subjectCode: string; sections: TeachingAssignment[];
+};
 
 type StatusFilter = "ALL" | "PENDING" | "COMPLETED";
 
@@ -56,6 +60,23 @@ export default function FacultyMySubjectsPage() {
             setLoading(false);
         }
     }, []);
+
+    const groupedAssignments = useMemo<TeachingAssignmentGroup[]>(() => {
+        const grouped = new Map<string, TeachingAssignmentGroup>();
+        assignments.forEach((assignment) => {
+            const key = [assignment.academicYearId, assignment.gradeId, assignment.subjectId].join(":");
+            const group = grouped.get(key) ?? {
+                key, academicYearId: assignment.academicYearId, academicYearName: assignment.academicYearName,
+                gradeId: assignment.gradeId, gradeName: assignment.gradeName, subjectId: assignment.subjectId,
+                subjectName: assignment.subjectName, subjectCode: assignment.subjectCode, sections: [],
+            };
+            group.sections.push(assignment);
+            grouped.set(key, group);
+        });
+        return [...grouped.values()].map((group) => ({
+            ...group, sections: group.sections.sort((a, b) => a.sectionName.localeCompare(b.sectionName)),
+        })).sort((a, b) => a.subjectName.localeCompare(b.subjectName) || a.gradeName.localeCompare(b.gradeName));
+    }, [assignments]);
 
     useEffect(() => { void load(); }, [load]);
 
@@ -324,14 +345,28 @@ export default function FacultyMySubjectsPage() {
                                 <span className="text-slate-300">·</span>
                                 <span>{selected.gradeName}</span>
                                 <span className="text-slate-300">·</span>
-                                <span>{selected.sectionName}</span>
-                                <span className="text-slate-300">·</span>
                                 <span>{selected.academicYearName}</span>
                             </div>
                         </div>
                         <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-brand/20 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">
                             <span className="h-1.5 w-1.5 rounded-full bg-brand" /> Active assignment
                         </span>
+                    </div>
+                </section>
+
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div><h2 className="text-sm font-semibold text-slate-900">Assigned Sections</h2>
+                            <p className="mt-0.5 text-xs text-slate-500">Switch sections to view and update their individual progress.</p></div>
+                        <div className="flex flex-wrap gap-2">
+                            {assignments.filter((item) => item.academicYearId === selected.academicYearId && item.gradeId === selected.gradeId && item.subjectId === selected.subjectId)
+                                .map((item) => <button key={item.sectionId} type="button" onClick={() => void openAssignment(item)}
+                                    className={item.sectionId === selected.sectionId
+                                        ? "rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white shadow-sm"
+                                        : "rounded-full border border-brand/20 bg-brand-soft/50 px-4 py-2 text-xs font-semibold text-brand transition hover:bg-brand-soft"}>
+                                    {item.sectionName}
+                                </button>)}
+                        </div>
                     </div>
                 </section>
 
@@ -613,14 +648,14 @@ export default function FacultyMySubjectsPage() {
             <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                     <h2 className="text-xl font-bold text-slate-900">My Teaching Assignments</h2>
-                    <p className="mt-1 text-sm text-slate-600">Each card represents one subject, grade and section combination.</p>
+                    <p className="mt-1 text-sm text-slate-600">Each card represents one subject and grade. Switch between assigned sections to track progress separately.</p>
                 </div>
-                <span className="text-sm font-medium text-slate-600">{assignments.length} {assignments.length === 1 ? "assignment" : "assignments"}</span>
+                <span className="text-sm font-medium text-slate-600">{groupedAssignments.length} {groupedAssignments.length === 1 ? "subject" : "subjects"}</span>
             </div>
 
             {loading ? (
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="h-56 animate-pulse rounded-2xl bg-slate-200" />)}</div>
-            ) : assignments.length === 0 ? (
+            ) : groupedAssignments.length === 0 ? (
                 <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 text-center">
                     <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand"><BookOpen size={25} /></div>
                     <h3 className="mt-4 text-lg font-semibold text-slate-900">No approved assignments for this academic year</h3>
@@ -628,16 +663,19 @@ export default function FacultyMySubjectsPage() {
                 </div>
             ) : (
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                    {assignments.map((assignment) => (
-                        <button key={assignment.key} type="button" onClick={() => void openAssignment(assignment)}
+                    {groupedAssignments.map((group) => (
+                        <button key={group.key} type="button" onClick={() => void openAssignment(group.sections[0])}
                             className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-shadow duration-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand"><BookOpen size={21} /></div>
                                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Active</span>
                             </div>
-                            <h3 className="mt-4 text-lg font-bold text-slate-900">{assignment.subjectName}</h3>
-                            <p className="mt-1 text-sm font-medium text-brand">{assignment.subjectCode}</p>
-                            <div className="mt-4"><span className="inline-flex max-w-full items-center rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{assignment.gradeName} · {assignment.sectionName}</span></div>
+                            <h3 className="mt-4 text-lg font-bold text-slate-900">{group.subjectName}</h3>
+                            <p className="mt-1 text-sm font-medium text-brand">{group.subjectCode}</p>
+                            <div className="mt-4 flex flex-wrap items-center gap-2">
+                                <span className="inline-flex items-center rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{group.gradeName}</span>
+                                <span className="text-xs font-medium text-slate-500">Sections {group.sections.map((item) => item.sectionName).join(", ")}</span>
+                            </div>
                             <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-sm text-slate-700">
                                 <span>Open syllabus tracker</span><ChevronRight size={17} className="text-brand transition group-hover:translate-x-1" />
                             </div>
