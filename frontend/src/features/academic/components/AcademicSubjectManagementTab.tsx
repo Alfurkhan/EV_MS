@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Check, Loader2, Plus, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -30,6 +30,7 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
     const [saving, setSaving] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<Subject | null>(null);
+    const lastRefreshKey = useRef(refreshKey);
 
     const loadData = async (refresh = false) => {
         if (!refresh) setLoading(true);
@@ -66,7 +67,10 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
     useEffect(() => { void loadData(); }, []);
 
     useEffect(() => {
-        if (refreshKey > 0) void loadData(true);
+        if (lastRefreshKey.current !== refreshKey) {
+            lastRefreshKey.current = refreshKey;
+            void loadData(true);
+        }
     }, [refreshKey]);
 
     const gradeLookup = useMemo(() => new Map(grades.map((grade) => [grade.id, grade])), [grades]);
