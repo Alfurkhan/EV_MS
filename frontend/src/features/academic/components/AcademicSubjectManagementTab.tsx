@@ -25,7 +25,6 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
     const [grades, setGrades] = useState<GradeOption[]>([]);
     const [assignedGrades, setAssignedGrades] = useState<Record<number, number[]>>({});
     const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
     const [formOpen, setFormOpen] = useState(false);
     const [form, setForm] = useState<SubjectForm>(emptyForm);
     const [saving, setSaving] = useState(false);
@@ -33,7 +32,7 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
     const [deleteTarget, setDeleteTarget] = useState<Subject | null>(null);
 
     const loadData = async (refresh = false) => {
-        refresh ? setRefreshing(true) : setLoading(true);
+        if (!refresh) setLoading(true);
         try {
             const [years, subjectRows] = await Promise.all([getAcademicYears(), getAllSubjects()]);
             const gradeRowsByYear = await Promise.all(years.map(async (year: AcademicYear) => ({
@@ -61,7 +60,6 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
             toast.error(error?.response?.data?.message || "Unable to load academic subjects.");
         } finally {
             setLoading(false);
-            setRefreshing(false);
         }
     };
 
