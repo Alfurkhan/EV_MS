@@ -32,6 +32,7 @@ public interface FacultyGradeAssignmentRepository extends JpaRepository<FacultyG
     boolean existsBySubject(com.zukunftai.evidyalaya.database.Subject subject);
     boolean existsByGrade(com.zukunftai.evidyalaya.database.Grade grade);
     boolean existsByAcademicYear(com.zukunftai.evidyalaya.database.AcademicYear academicYear);
+    List<FacultyGradeAssignment> findByFacultyAndAcademicYearAndGradeAndSubject(User faculty, AcademicYear academicYear, com.zukunftai.evidyalaya.database.Grade grade, com.zukunftai.evidyalaya.database.Subject subject);
     List<FacultyGradeAssignment> findByFacultyAndSubject(User faculty, com.zukunftai.evidyalaya.database.Subject subject);
     List<FacultyGradeAssignment> findByGradeAndSubject(com.zukunftai.evidyalaya.database.Grade grade, com.zukunftai.evidyalaya.database.Subject subject);
 }
