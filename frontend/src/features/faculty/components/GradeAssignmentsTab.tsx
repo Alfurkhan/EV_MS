@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, CalendarDays, GraduationCap, Plus, RefreshCw, Trash2, Users, X } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronDown, GraduationCap, Plus, RefreshCw, Trash2, Users, X } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { getAcademicYears, type AcademicYear } from "../../academic/services/academicYearService";
@@ -52,6 +52,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
     const [removingId, setRemovingId] = useState<number | null>(null);
     const [confirmRemove, setConfirmRemove] = useState<Assignment | null>(null);
     const [createOpen, setCreateOpen] = useState(false);
+    const [gradePickerOpen, setGradePickerOpen] = useState(false);
 
     const loadAssignments = async () => {
         const response = await api.get<Assignment[]>("/faculty-grade-assignments");
@@ -90,6 +91,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
             setSelectedGradeIds([]);
             setSectionIdsByGrade({});
             setSubjectId("");
+            setGradePickerOpen(false);
             return;
         }
         let cancelled = false;
@@ -114,6 +116,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
                 setSelectedGradeIds([]);
                 setSectionIdsByGrade({});
                 setSubjectId("");
+                setGradePickerOpen(false);
             } catch {
                 if (!cancelled) toast.error("Unable to load Grades, subjects or sections for this academic year.");
             }
@@ -277,28 +280,39 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
                     </label>
                 </div>
                 <div className="mt-5">
-                    <div className="mb-2 flex items-center justify-between gap-3"><div><p className="text-sm font-semibold text-slate-800">Grades & Sections</p><p className="text-xs text-slate-500">Select one or more Grades, then choose the sections each Faculty member teaches.</p></div><span className="shrink-0 text-xs font-medium text-brand">{selectedSectionCount} sections selected</span></div>
-                    {!yearId ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">Select an academic year to view its Grades and their sections.</p>
-                    : grades.length === 0 ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">No active Grades are configured for this academic year.</p>
-                    : <div className="space-y-2">{grades.map((grade) => {
-                        const selected = selectedGradeIds.includes(grade.id);
-                        const gradeSections = sectionsByGrade[grade.id] ?? [];
-                        const selectedIds = sectionIdsByGrade[grade.id] ?? [];
-                        return <div key={grade.id} className={selected ? "rounded-xl border border-brand/50 bg-brand-soft/30 p-3" : "rounded-xl border border-slate-200 bg-white p-3"}>
-                            <div className="flex flex-wrap items-center gap-3">
-                                <label className="inline-flex min-w-[125px] cursor-pointer items-center gap-2 text-sm font-semibold text-slate-800">
-                                    <input type="checkbox" checked={selected} onChange={() => toggleGrade(grade.id)} className="accent-[var(--ev-primary)]" />
-                                    <GraduationCap size={16} className="text-brand" />{grade.name}
-                                </label>
-                                <div className="flex flex-1 flex-wrap items-center gap-2">
-                                    {gradeSections.length === 0 ? <span className="text-xs text-slate-400">No active sections</span>
-                                    : gradeSections.map((section) => <label key={section.id} className={selectedIds.includes(section.id) ? "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-brand bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand" : "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-brand/40"}>
-                                        <input type="checkbox" disabled={!selected} checked={selectedIds.includes(section.id)} onChange={() => toggleSection(grade.id, section.id)} className="accent-[var(--ev-primary)]" />Section {section.name}
-                                    </label>)}
-                                </div>
-                            </div>
-                        </div>;
-                    })}</div>}
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                        <div><p className="text-sm font-semibold text-slate-800">Grade & Sections</p><p className="text-xs text-slate-500">Choose Grades and their teaching sections.</p></div>
+                        <span className="shrink-0 text-xs font-medium text-brand">{selectedSectionCount} sections selected</span>
+                    </div>
+                    <button type="button" disabled={!yearId} onClick={() => setGradePickerOpen((open) => !open)}
+                        className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-left text-sm font-medium text-slate-700 transition hover:border-brand/50 focus:outline-none focus:ring-2 focus:ring-brand/15 disabled:bg-slate-50 disabled:text-slate-400">
+                        <span className="min-w-0 truncate">{selectedGradeIds.length ? grades.filter((grade) => selectedGradeIds.includes(grade.id)).map((grade) => grade.name).join(", ") : "Select Grades and Sections"}</span>
+                        <span className="flex shrink-0 items-center gap-2 text-xs text-slate-500">{selectedGradeIds.length} Grades <ChevronDown size={16} className={gradePickerOpen ? "rotate-180 transition-transform" : "transition-transform"} /></span>
+                    </button>
+                    {gradePickerOpen && (
+                        <div className="mt-2 max-h-64 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                            {grades.length === 0 ? <p className="px-2 py-3 text-sm text-slate-500">No active Grades are configured for this academic year.</p>
+                            : grades.map((grade) => {
+                                const selected = selectedGradeIds.includes(grade.id);
+                                const gradeSections = sectionsByGrade[grade.id] ?? [];
+                                const selectedIds = sectionIdsByGrade[grade.id] ?? [];
+                                return <div key={grade.id} className={selected ? "rounded-xl border border-brand/50 bg-brand-soft/30 p-3" : "rounded-xl border border-slate-200 bg-white p-3"}>
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <label className="inline-flex min-w-[125px] cursor-pointer items-center gap-2 text-sm font-semibold text-slate-800">
+                                            <input type="checkbox" checked={selected} onChange={() => toggleGrade(grade.id)} className="accent-[var(--ev-primary)]" />
+                                            <GraduationCap size={16} className="text-brand" />{grade.name}
+                                        </label>
+                                        <div className="flex flex-1 flex-wrap items-center gap-2">
+                                            {gradeSections.length === 0 ? <span className="text-xs text-slate-400">No active sections</span>
+                                            : gradeSections.map((section) => <label key={section.id} className={selectedIds.includes(section.id) ? "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-brand bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand" : "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-brand/40"}>
+                                                <input type="checkbox" disabled={!selected} checked={selectedIds.includes(section.id)} onChange={() => toggleSection(grade.id, section.id)} className="accent-[var(--ev-primary)]" />Section {section.name}
+                                            </label>)}
+                                        </div>
+                                    </div>
+                                </div>;
+                            })}
+                        </div>
+                    )}
                 </div>
                 <div className="mt-5">
                     <label className="space-y-1.5 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><BookOpen size={15} className="text-brand" />Subject (available across selected Grades)</span>
