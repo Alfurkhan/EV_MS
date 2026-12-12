@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Navigate } from "react-router-dom";
 import {
     AlertCircle,
     BookOpen,
@@ -925,6 +926,10 @@ export default function Courses() {
 
     if (hasRole("ROLE_FACULTY")) {
         return <FacultyMySubjectsPage />;
+    }
+
+    if (hasRole("ROLE_ADMIN")) {
+        return <Navigate to="/academic-management" replace />;
     }
 
     return <CoursesContent />;
