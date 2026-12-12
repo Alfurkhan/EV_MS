@@ -117,6 +117,9 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
                     active: form.active,
                 });
                 subjectId = created.id;
+                // Keep the newly created record attached to the form if a later
+                // Grade-link request fails, so retrying cannot create a duplicate.
+                setForm((current) => ({ ...current, id: created.id }));
             } else {
                 await updateSubject(subjectId, {
                     name: form.name.trim(),
