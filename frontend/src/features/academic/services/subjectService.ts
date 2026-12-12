@@ -55,7 +55,7 @@ export async function getAllSubjects(): Promise<Subject[]> {
     return response.data;
 }
 
-export async function createSubject(data: { name: string; code: string; description?: string }): Promise<Subject> {
+export async function createSubject(data: { name: string; code: string; description?: string; active?: boolean }): Promise<Subject> {
     const response = await api.post<Subject>("/subject", data);
     return response.data;
 }
