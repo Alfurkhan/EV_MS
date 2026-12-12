@@ -39,14 +39,14 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
     const [years, setYears] = useState<AcademicYear[]>([]);
     const [faculties, setFaculties] = useState<Faculty[]>([]);
     const [grades, setGrades] = useState<Grade[]>([]);
-    const [sections, setSections] = useState<Section[]>([]);
-    const [gradeSubjects, setGradeSubjects] = useState<GradeSubject[]>([]);
+    const [sectionsByGrade, setSectionsByGrade] = useState<Record<number, Section[]>>({});
+    const [subjectsByGrade, setSubjectsByGrade] = useState<Record<number, GradeSubject[]>>({});
     const [assignments, setAssignments] = useState<Assignment[]>([]);
     const [yearId, setYearId] = useState("");
     const [facultyId, setFacultyId] = useState("");
-    const [gradeId, setGradeId] = useState("");
+    const [selectedGradeIds, setSelectedGradeIds] = useState<number[]>([]);
     const [subjectId, setSubjectId] = useState("");
-    const [sectionIds, setSectionIds] = useState<number[]>([]);
+    const [sectionIdsByGrade, setSectionIdsByGrade] = useState<Record<number, number[]>>({});
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [removingId, setRemovingId] = useState<number | null>(null);
@@ -83,29 +83,58 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
     }, [refreshKey]);
 
     useEffect(() => {
-        if (!yearId) { setGrades([]); setGradeId(""); return; }
-        getGradesByAcademicYear(Number(yearId))
-            .then((rows) => setGrades(rows.filter((row) => row.active)))
-            .catch(() => toast.error("Unable to load grades for this academic year."));
-        setGradeId("");
-        setSections([]);
-        setSectionIds([]);
-        setSubjectId("");
+        if (!yearId) {
+            setGrades([]);
+            setSectionsByGrade({});
+            setSubjectsByGrade({});
+            setSelectedGradeIds([]);
+            setSectionIdsByGrade({});
+            setSubjectId("");
+            return;
+        }
+        let cancelled = false;
+        const loadGradeOptions = async () => {
+            try {
+                const gradeRows = (await getGradesByAcademicYear(Number(yearId))).filter((row) => row.active);
+                const details = await Promise.all(gradeRows.map(async (grade) => {
+                    const [subjectRows, sectionRows] = await Promise.all([
+                        getSubjectsForGrade(grade.id),
+                        getSectionsByGrade(grade.id),
+                    ]);
+                    return {
+                        gradeId: grade.id,
+                        subjects: subjectRows.filter((row) => row.active),
+                        sections: sectionRows.filter((row) => row.active),
+                    };
+                }));
+                if (cancelled) return;
+                setGrades(gradeRows);
+                setSubjectsByGrade(Object.fromEntries(details.map((item) => [item.gradeId, item.subjects])));
+                setSectionsByGrade(Object.fromEntries(details.map((item) => [item.gradeId, item.sections])));
+                setSelectedGradeIds([]);
+                setSectionIdsByGrade({});
+                setSubjectId("");
+            } catch {
+                if (!cancelled) toast.error("Unable to load Grades, subjects or sections for this academic year.");
+            }
+        };
+        void loadGradeOptions();
+        return () => { cancelled = true; };
     }, [yearId]);
 
-    useEffect(() => {
-        if (!gradeId) { setGradeSubjects([]); setSections([]); setSubjectId(""); return; }
-        Promise.all([getSubjectsForGrade(Number(gradeId)), getSectionsByGrade(Number(gradeId))])
-            .then(([subjects, sectionRows]) => {
-                setGradeSubjects(subjects.filter((row) => row.active));
-                setSections(sectionRows.filter((row) => row.active));
-            })
-            .catch(() => toast.error("Unable to load Grade subjects or sections."));
-        setSectionIds([]);
-        setSubjectId("");
-    }, [gradeId]);
+    const availableSubjects = useMemo(() => {
+        if (selectedGradeIds.length === 0) return [];
+        const first = subjectsByGrade[selectedGradeIds[0]] ?? [];
+        return first.filter((subject) => selectedGradeIds.every((gradeId) =>
+            (subjectsByGrade[gradeId] ?? []).some((candidate) => candidate.id === subject.id)
+        ));
+    }, [selectedGradeIds, subjectsByGrade]);
 
-    const availableSubjects = useMemo(() => gradeSubjects, [gradeSubjects]);
+    useEffect(() => {
+        if (subjectId && !availableSubjects.some((subject) => String(subject.id) === subjectId)) {
+            setSubjectId("");
+        }
+    }, [availableSubjects, subjectId]);
 
     const groups = useMemo<AssignmentGroup[]>(() => {
         const map = new Map<string, AssignmentGroup>();
@@ -123,26 +152,59 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
             a.subjectName.localeCompare(b.subjectName));
     }, [assignments]);
 
-    const toggleSection = (id: number) => setSectionIds((current) =>
-        current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
+    const toggleGrade = (id: number) => {
+        setSelectedGradeIds((current) => current.includes(id)
+            ? current.filter((value) => value !== id)
+            : [...current, id]);
+        setSectionIdsByGrade((current) => {
+            const next = { ...current };
+            if (selectedGradeIds.includes(id)) delete next[id];
+            else next[id] = current[id] ?? [];
+            return next;
+        });
+    };
+
+    const toggleSection = (gradeId: number, sectionId: number) => {
+        setSectionIdsByGrade((current) => {
+            const selected = current[gradeId] ?? [];
+            return {
+                ...current,
+                [gradeId]: selected.includes(sectionId)
+                    ? selected.filter((id) => id !== sectionId)
+                    : [...selected, sectionId],
+            };
+        });
+    };
+
+    const selectedSectionCount = Object.values(sectionIdsByGrade).reduce((total, ids) => total + ids.length, 0);
 
     const saveAssignment = async () => {
-        if (!yearId || !facultyId || !gradeId || !subjectId || sectionIds.length === 0) {
-            toast.error("Select the academic year, Faculty, Grade, Subject and at least one section.");
+        const gradesWithSections = selectedGradeIds
+            .map((id) => ({ gradeId: id, sectionIds: sectionIdsByGrade[id] ?? [] }))
+            .filter((item) => item.sectionIds.length > 0);
+        if (!yearId || !facultyId || !subjectId || gradesWithSections.length === 0 ||
+            gradesWithSections.length !== selectedGradeIds.length) {
+            toast.error("Select the academic year, Faculty, a subject, and at least one section for every selected Grade.");
             return;
         }
         setSaving(true);
         try {
-            const response = await api.post<Assignment[]>("/faculty-grade-assignments", {
-                academicYearId: Number(yearId), facultyId: Number(facultyId), gradeId: Number(gradeId),
-                subjectId: Number(subjectId), sectionIds
-            });
-            setAssignments((current) => [...current, ...response.data]);
-            setSectionIds([]);
+            const createdRows: Assignment[] = [];
+            for (const item of gradesWithSections) {
+                const response = await api.post<Assignment[]>("/faculty-grade-assignments", {
+                    academicYearId: Number(yearId), facultyId: Number(facultyId), gradeId: item.gradeId,
+                    subjectId: Number(subjectId), sectionIds: item.sectionIds
+                });
+                createdRows.push(...response.data);
+            }
+            setAssignments((current) => [...current, ...createdRows]);
+            setSelectedGradeIds([]);
+            setSectionIdsByGrade({});
             setCreateOpen(false);
-            toast.success("Grade assignments saved successfully.");
+            toast.success("Grade and section assignments saved successfully.");
         } catch (error: any) {
-            toast.error(error?.response?.data?.detail || error?.response?.data?.message || "Unable to save these assignments.");
+            toast.error(error?.response?.data?.detail || error?.response?.data?.message || "Unable to save all selected Grade assignments. Please review the assignments and retry.");
+            await loadAssignments();
         } finally {
             setSaving(false);
         }
@@ -198,11 +260,11 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
                 <div className="mb-5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand"><Plus size={19} /></div>
-                        <div><h3 id="create-grade-assignment-title" className="font-semibold text-slate-900">Create Grade Assignment</h3><p className="text-xs text-slate-500">Select multiple sections to allocate them in one operation.</p></div>
+                        <div><h3 id="create-grade-assignment-title" className="font-semibold text-slate-900">Create Grade Assignment</h3><p className="text-xs text-slate-500">Choose sections separately for each selected Grade.</p></div>
                     </div>
                     <button type="button" onClick={() => setCreateOpen(false)} aria-label="Close form" className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"><X size={18} /></button>
                 </div>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <div className="grid gap-4 md:grid-cols-2">
                     <label className="space-y-1.5 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><CalendarDays size={15} className="text-brand" />Academic Year</span>
                         <select value={yearId} onChange={(e) => setYearId(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15">
                             <option value="">Select academic year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}{year.active ? " (Active)" : ""}</option>)}
@@ -213,29 +275,40 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
                             <option value="">Select Faculty</option>{faculties.map((f) => <option key={f.id} value={f.id}>{f.fullName}</option>)}
                         </select>
                     </label>
-                    <label className="space-y-1.5 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><GraduationCap size={15} className="text-brand" />Grade</span>
-                        <select value={gradeId} onChange={(e) => setGradeId(e.target.value)} disabled={!yearId} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:bg-slate-50">
-                            <option value="">Select Grade</option>{grades.map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}
-                        </select>
-                    </label>
-                    <label className="space-y-1.5 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><BookOpen size={15} className="text-brand" />Subject</span>
-                        <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} disabled={!facultyId || !gradeId} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:bg-slate-50">
+                </div>
+                <div className="mt-5">
+                    <div className="mb-2 flex items-center justify-between gap-3"><div><p className="text-sm font-semibold text-slate-800">Grades & Sections</p><p className="text-xs text-slate-500">Select one or more Grades, then choose the sections each Faculty member teaches.</p></div><span className="shrink-0 text-xs font-medium text-brand">{selectedSectionCount} sections selected</span></div>
+                    {!yearId ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">Select an academic year to view its Grades and their sections.</p>
+                    : grades.length === 0 ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">No active Grades are configured for this academic year.</p>
+                    : <div className="space-y-2">{grades.map((grade) => {
+                        const selected = selectedGradeIds.includes(grade.id);
+                        const gradeSections = sectionsByGrade[grade.id] ?? [];
+                        const selectedIds = sectionIdsByGrade[grade.id] ?? [];
+                        return <div key={grade.id} className={selected ? "rounded-xl border border-brand/50 bg-brand-soft/30 p-3" : "rounded-xl border border-slate-200 bg-white p-3"}>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <label className="inline-flex min-w-[125px] cursor-pointer items-center gap-2 text-sm font-semibold text-slate-800">
+                                    <input type="checkbox" checked={selected} onChange={() => toggleGrade(grade.id)} className="accent-[var(--ev-primary)]" />
+                                    <GraduationCap size={16} className="text-brand" />{grade.name}
+                                </label>
+                                <div className="flex flex-1 flex-wrap items-center gap-2">
+                                    {gradeSections.length === 0 ? <span className="text-xs text-slate-400">No active sections</span>
+                                    : gradeSections.map((section) => <label key={section.id} className={selectedIds.includes(section.id) ? "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-brand bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand" : "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-brand/40"}>
+                                        <input type="checkbox" disabled={!selected} checked={selectedIds.includes(section.id)} onChange={() => toggleSection(grade.id, section.id)} className="accent-[var(--ev-primary)]" />Section {section.name}
+                                    </label>)}
+                                </div>
+                            </div>
+                        </div>;
+                    })}</div>}
+                </div>
+                <div className="mt-5">
+                    <label className="space-y-1.5 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><BookOpen size={15} className="text-brand" />Subject (available across selected Grades)</span>
+                        <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} disabled={!facultyId || selectedGradeIds.length === 0} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:bg-slate-50">
                             <option value="">Select Subject</option>{availableSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name} ({subject.code})</option>)}
                         </select>
                     </label>
+                    {facultyId && selectedGradeIds.length > 0 && availableSubjects.length === 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">No common active subject is assigned to every selected Grade. Select Grades that share a subject, or create the required Grade–Subject assignments in Academic Management → Subject Creation.</p>}
                 </div>
-                {facultyId && gradeId && availableSubjects.length === 0 && (
-                    <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">No subjects are assigned to this Grade yet. Assign subjects to the Grade in Academic Management → Subject Creation first.</p>
-                )}
-                <div className="mt-5">
-                    <div className="mb-2 flex items-center justify-between"><p className="text-sm font-semibold text-slate-800">Sections</p><span className="text-xs text-slate-500">{sectionIds.length} selected</span></div>
-                    {!gradeId ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">Select an academic year and grade to view its sections.</p>
-                    : sections.length === 0 ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">No active sections are configured for this grade.</p>
-                    : <div className="flex flex-wrap gap-2">{sections.map((section) => <label key={section.id} className={sectionIds.includes(section.id) ? "inline-flex cursor-pointer items-center gap-2 rounded-xl border border-brand bg-brand-soft px-4 py-2.5 text-sm font-semibold text-brand" : "inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:border-brand/40"}>
-                        <input type="checkbox" checked={sectionIds.includes(section.id)} onChange={() => toggleSection(section.id)} className="accent-[var(--ev-primary)]" />{section.name}
-                    </label>)}</div>}
-                </div>
-                <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setCreateOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</button><button type="button" onClick={() => void saveAssignment()} disabled={saving || !subjectId || sectionIds.length === 0}
+                <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setCreateOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</button><button type="button" onClick={() => void saveAssignment()} disabled={saving || !subjectId || selectedGradeIds.length === 0 || selectedSectionCount === 0}
                     className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
                     <Plus size={16} />{saving ? "Saving…" : "Save Assignments"}
                 </button></div>
