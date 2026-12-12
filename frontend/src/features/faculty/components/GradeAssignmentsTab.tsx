@@ -6,7 +6,7 @@ import { getAcademicYears, type AcademicYear } from "../../academic/services/aca
 import { getGradesByAcademicYear, type Grade } from "../../academic/services/gradeService";
 import { getSectionsByGrade, type Section } from "../../academic/services/sectionService";
 import { getSubjectsForGrade, type Subject as GradeSubject } from "../../academic/services/subjectService";
-import { getFaculties, getSubjectsForFaculty, type Faculty, type Subject } from "../../courses/services/subjectService";
+import { getFaculties, type Faculty } from "../../courses/services/subjectService";
 import api from "../../../api/axios";
 
 interface Assignment {
@@ -40,7 +40,6 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
     const [faculties, setFaculties] = useState<Faculty[]>([]);
     const [grades, setGrades] = useState<Grade[]>([]);
     const [sections, setSections] = useState<Section[]>([]);
-    const [eligibleSubjects, setEligibleSubjects] = useState<Subject[]>([]);
     const [gradeSubjects, setGradeSubjects] = useState<GradeSubject[]>([]);
     const [assignments, setAssignments] = useState<Assignment[]>([]);
     const [yearId, setYearId] = useState("");
@@ -95,14 +94,6 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
     }, [yearId]);
 
     useEffect(() => {
-        if (!facultyId) { setEligibleSubjects([]); setSubjectId(""); return; }
-        getSubjectsForFaculty(Number(facultyId))
-            .then((rows) => setEligibleSubjects(rows.filter((row) => row.active)))
-            .catch(() => toast.error("Unable to load the Faculty's assigned subjects."));
-        setSubjectId("");
-    }, [facultyId]);
-
-    useEffect(() => {
         if (!gradeId) { setGradeSubjects([]); setSections([]); setSubjectId(""); return; }
         Promise.all([getSubjectsForGrade(Number(gradeId)), getSectionsByGrade(Number(gradeId))])
             .then(([subjects, sectionRows]) => {
@@ -114,10 +105,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
         setSubjectId("");
     }, [gradeId]);
 
-    const availableSubjects = useMemo(() => {
-        const facultySubjectIds = new Set(eligibleSubjects.map((subject) => subject.id));
-        return gradeSubjects.filter((subject) => facultySubjectIds.has(subject.id));
-    }, [eligibleSubjects, gradeSubjects]);
+    const availableSubjects = useMemo(() => gradeSubjects, [gradeSubjects]);
 
     const groups = useMemo<AssignmentGroup[]>(() => {
         const map = new Map<string, AssignmentGroup>();
@@ -186,7 +174,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-xl font-bold text-slate-900">Faculty Grade Assignments</h2>
-                    <p className="mt-1 text-sm text-slate-500">Connect existing Faculty–Subject and Grade–Subject assignments to the sections each Faculty member teaches.</p>
+                    <p className="mt-1 text-sm text-slate-500">Allocate a Faculty member to a Grade's subject and the sections they teach.</p>
                 </div>
  
             </div>
@@ -195,7 +183,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
 
             <section className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-lg font-bold text-slate-900">Existing Assignments</h3><p className="mt-1 text-sm text-slate-500">Assignments are grouped by Faculty, academic year, grade and subject.</p></div><button type="button" onClick={() => setCreateOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover"><Plus size={16} /> Grade Assignment</button></div>
-                {groups.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"><Users size={28} className="mx-auto text-slate-300" /><p className="mt-3 font-semibold text-slate-800">No grade assignments yet</p><p className="mt-1 text-sm text-slate-500">Create an assignment above to allocate Faculty to sections.</p></div>
+                {groups.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"><Users size={28} className="mx-auto text-slate-300" /><p className="mt-3 font-semibold text-slate-800">No grade assignments yet</p><p className="mt-1 text-sm text-slate-500">Create an assignment to allocate a Faculty member to a subject and its sections.</p></div>
                 : <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
                     <thead className="bg-brand-soft/60 text-xs uppercase tracking-wide text-brand"><tr><th className="px-4 py-3">Faculty</th><th className="px-4 py-3">Academic Year</th><th className="px-4 py-3">Grade</th><th className="px-4 py-3">Subject</th><th className="px-4 py-3">Sections</th></tr></thead>
                     <tbody className="divide-y divide-slate-100">{groups.map((group) => <tr key={group.key} className="align-top hover:bg-slate-50/70">
@@ -230,14 +218,14 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
                             <option value="">Select Grade</option>{grades.map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}
                         </select>
                     </label>
-                    <label className="space-y-1.5 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><BookOpen size={15} className="text-brand" />Eligible Subject</span>
+                    <label className="space-y-1.5 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><BookOpen size={15} className="text-brand" />Subject</span>
                         <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} disabled={!facultyId || !gradeId} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:bg-slate-50">
                             <option value="">Select Subject</option>{availableSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name} ({subject.code})</option>)}
                         </select>
                     </label>
                 </div>
                 {facultyId && gradeId && availableSubjects.length === 0 && (
-                    <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">No eligible subjects found. Assign this Faculty to a subject in Subjects and assign that subject to this Grade in Academic Management first.</p>
+                    <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">No subjects are assigned to this Grade yet. Assign subjects to the Grade in Academic Management → Subject Creation first.</p>
                 )}
                 <div className="mt-5">
                     <div className="mb-2 flex items-center justify-between"><p className="text-sm font-semibold text-slate-800">Sections</p><span className="text-xs text-slate-500">{sectionIds.length} selected</span></div>
