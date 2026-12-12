@@ -48,7 +48,7 @@ import {
 } from "../services/studentEnrollmentService";
 
 import AddStudentEnrollmentModal from "../components/AddStudentEnrollmentModal";
-import SubjectsSection from "../components/SubjectsSection";
+import AcademicSubjectManagementTab from "../components/AcademicSubjectManagementTab";
 
 export default function AcademicManagementPage() {
 
@@ -60,6 +60,9 @@ export default function AcademicManagementPage() {
 
     const [refreshing, setRefreshing] =
         useState(false);
+
+    const [activeTab, setActiveTab] =
+        useState<"academic" | "subjects">("academic");
 
     const [showAddModal, setShowAddModal] =
         useState(false);
@@ -380,7 +383,6 @@ export default function AcademicManagementPage() {
         | "academicYears"
         | "grades"
         | "sections"
-        | "subjects"
         | "enrollments";
 
     const [openSection, setOpenSection] =
@@ -663,8 +665,7 @@ export default function AcademicManagementPage() {
                             text-slate-500
                         "
                     >
-                        Manage academic years, grades,
-                        sections and student enrollments.
+                        Manage academic structure, subjects and student enrollments.
                     </p>
 
                 </div>
@@ -711,6 +712,17 @@ export default function AcademicManagementPage() {
 
             {/* ===================================================== */}
 
+            <div className="inline-flex w-fit max-w-full flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                <button type="button" onClick={() => setActiveTab("academic")} className={activeTab === "academic" ? "inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm ring-1 ring-slate-200" : "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"}>
+                    <PanelsTopLeft size={16} /> Academic Management
+                </button>
+                <button type="button" onClick={() => setActiveTab("subjects")} className={activeTab === "subjects" ? "inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm ring-1 ring-slate-200" : "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"}>
+                    <BookOpen size={16} /> Subject Creation
+                </button>
+            </div>
+
+            {activeTab === "academic" ? (
+                <>
             {/* ===================================================== */}
             {/* ACADEMIC YEARS */}
             {/* ===================================================== */}
@@ -1330,34 +1342,6 @@ export default function AcademicManagementPage() {
             </section>
 
             {/* ===================================================== */}
-            {/* SUBJECTS */}
-            {/* ===================================================== */}
-
-            <section
-                className="
-                    overflow-hidden
-                    rounded-2xl
-                    border
-                    border-slate-200
-                    bg-white
-                    shadow-sm
-                "
-            >
-                {renderAccordionHeader({
-                    section: "subjects",
-                    icon: <BookOpen size={20} />,
-                    title: "Subjects",
-                    description: "Manage subjects assigned to each grade.",
-                })}
-
-                {openSection === "subjects" && (
-                    <div className="border-t border-slate-200 p-4 sm:p-5">
-                        <SubjectsSection grades={grades} />
-                    </div>
-                )}
-            </section>
-
-            {/* ===================================================== */}
             {/* STUDENT ENROLLMENTS */}
             {/* ===================================================== */}
 
@@ -1467,6 +1451,11 @@ export default function AcademicManagementPage() {
                     </div>
                 )}
             </section>
+
+                </>
+            ) : (
+                <AcademicSubjectManagementTab />
+            )}
 
             {/* ADD ACADEMIC YEAR MODAL */}
             {/* ===================================================== */}
