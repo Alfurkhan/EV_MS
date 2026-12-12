@@ -10,7 +10,8 @@ public interface SubjectService {
     Subject createSubject(
             String name,
             String code,
-            String description
+            String description,
+            boolean active
     );
 
     List<Subject> getAllSubjects();
