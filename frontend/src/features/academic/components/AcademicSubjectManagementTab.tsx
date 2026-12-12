@@ -23,6 +23,7 @@ const emptyForm: SubjectForm = { id: null, name: "", code: "", description: "", 
 export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refreshKey?: number }) {
     const [subjects, setSubjects] = useState<Subject[]>([]);
     const [grades, setGrades] = useState<GradeOption[]>([]);
+    const [selectableGrades, setSelectableGrades] = useState<GradeOption[]>([]);
     const [assignedGrades, setAssignedGrades] = useState<Record<number, number[]>>({});
     const [loading, setLoading] = useState(true);
     const [formOpen, setFormOpen] = useState(false);
@@ -36,14 +37,16 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
         if (!refresh) setLoading(true);
         try {
             const [years, subjectRows] = await Promise.all([getAcademicYears(), getAllSubjects()]);
-            const activeYears = years.filter((year) => year.active);
-            const gradeRowsByYear = await Promise.all(activeYears.map(async (year: AcademicYear) => ({
+            const gradeRowsByYear = await Promise.all(years.map(async (year: AcademicYear) => ({
+                yearId: year.id,
                 yearName: year.name,
-                rows: (await getGradesByAcademicYear(year.id)).filter((grade) => grade.active),
+                rows: await getGradesByAcademicYear(year.id),
             })));
             const gradeOptions: GradeOption[] = gradeRowsByYear.flatMap(({ yearName, rows }) =>
                 rows.map((grade) => ({ ...grade, academicYearName: yearName }))
             );
+            const activeYearIds = new Set(years.filter((year) => year.active).map((year) => year.id));
+            const activeYearGradeOptions = gradeOptions.filter((grade) => activeYearIds.has(grade.academicYearId) && grade.active);
             const gradeSubjectRows = await Promise.all(gradeOptions.map(async (grade) => ({
                 gradeId: grade.id,
                 subjects: await getSubjectsForGrade(grade.id),
@@ -56,6 +59,7 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
             }
             setSubjects(subjectRows);
             setGrades(gradeOptions);
+            setSelectableGrades(activeYearGradeOptions);
             setAssignedGrades(map);
         } catch (error: any) {
             console.error(error);
@@ -245,7 +249,7 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
                             </div>
                             <div>
                                 <div className="mb-3 flex items-center justify-between"><div><p className="text-sm font-semibold text-slate-800">Assign to Grades</p><p className="text-xs text-slate-500">You can select multiple Grades in one operation.</p></div><span className="text-xs font-medium text-brand">{form.gradeIds.length} selected</span></div>
-                                {grades.length === 0 ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">Create an academic year and at least one Grade before assigning subjects.</p> : <div className="grid gap-2 sm:grid-cols-2">{grades.map((grade) => <label key={grade.id} className={form.gradeIds.includes(grade.id) ? "flex cursor-pointer items-center gap-3 rounded-xl border border-brand bg-brand-soft/60 px-3 py-3" : "flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-3 py-3 transition hover:border-brand/40"}><input type="checkbox" checked={form.gradeIds.includes(grade.id)} onChange={() => toggleGrade(grade.id)} className="accent-[var(--ev-primary)]" /><span className="min-w-0"><span className="block text-sm font-semibold text-slate-800">{grade.name}</span><span className="block text-xs text-slate-500">{grade.academicYearName}</span></span>{form.gradeIds.includes(grade.id) ? <Check size={16} className="ml-auto text-brand" /> : null}</label>)}</div>}
+                                {selectableGrades.length === 0 ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">Create or activate an academic year and add at least one active Grade before assigning subjects.</p> : <div className="grid gap-2 sm:grid-cols-2">{selectableGrades.map((grade) => <label key={grade.id} className={form.gradeIds.includes(grade.id) ? "flex cursor-pointer items-center gap-3 rounded-xl border border-brand bg-brand-soft/60 px-3 py-3" : "flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-3 py-3 transition hover:border-brand/40"}><input type="checkbox" checked={form.gradeIds.includes(grade.id)} onChange={() => toggleGrade(grade.id)} className="accent-[var(--ev-primary)]" /><span className="min-w-0"><span className="block text-sm font-semibold text-slate-800">{grade.name}</span><span className="block text-xs text-slate-500">{grade.academicYearName}</span></span>{form.gradeIds.includes(grade.id) ? <Check size={16} className="ml-auto text-brand" /> : null}</label>)}</div>}
                             </div>
                         </div>
                         <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4">
