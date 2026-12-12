@@ -193,22 +193,22 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[900px] text-left">
-                            <thead className="bg-slate-50">
+                            <thead className="bg-brand-soft/60">
                                 <tr>
-                                    {["Subject", "Code", "Description", "Assigned Grades", "Status", "Actions"].map((heading) => <th key={heading} className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-slate-500">{heading}</th>)}
+                                    {["Subject", "Code", "Description", "Assigned Grades", "Status", "Actions"].map((heading) => <th key={heading} className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-brand">{heading}</th>)}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                                 {subjects.map((subject) => {
-                                    const subjectGradeIds = assignedGrades[subject.id] ?? [];
+                                    const subjectGradeIds = (assignedGrades[subject.id] ?? []).filter((id) => { const grade = gradeLookup.get(id); return !!grade && selectableGrades.some((activeGrade) => activeGrade.id === grade.id); });
                                     return (
                                         <tr key={subject.id} className="transition hover:bg-slate-50">
                                             <td className="px-6 py-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><BookOpen size={18} /></div><p className="font-semibold text-slate-800">{subject.name}</p></div></td>
                                             <td className="px-6 py-4"><span className="rounded-lg bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand">{subject.code}</span></td>
-                                            <td className="max-w-xs px-6 py-4"><p className="line-clamp-2 text-sm leading-5 text-slate-500">{subject.description || "No description available."}</p></td>
-                                            <td className="whitespace-nowrap px-6 py-4"><div className="flex w-max flex-nowrap gap-1.5">{subjectGradeIds.length ? subjectGradeIds.map((id) => {
+                                            <td className="px-6 py-4 align-top"><p className="min-w-[220px] max-w-sm whitespace-normal break-words text-sm leading-5 text-slate-500">{subject.description || "No description available."}</p></td>
+                                            <td className="px-6 py-4 align-top"><div className="flex min-w-[190px] flex-col items-start gap-1.5">{subjectGradeIds.length ? subjectGradeIds.map((id) => {
                                                 const grade = gradeLookup.get(id);
-                                                return <span key={id} className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">{grade ? grade.name : "Grade"}{grade?.academicYearName ? <span className="ml-1 font-normal text-brand/70">· {grade.academicYearName}</span> : null}</span>;
+                                                return <span key={id} className="whitespace-nowrap rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">{grade ? grade.name : "Grade"}{grade?.academicYearName ? <span className="ml-1 font-normal text-brand/70">· {grade.academicYearName}</span> : null}</span>;
                                             }) : <span className="text-sm text-slate-400">No Grades assigned</span>}</div></td>
                                             <td className="px-6 py-4"><span className={subject.active ? "inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700" : "inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500"}>{subject.active ? "Active" : "Inactive"}</span></td>
                                             <td className="px-6 py-4 text-right"><button type="button" onClick={() => openEdit(subject)} className="rounded-lg px-3 py-2 text-sm font-medium text-brand transition hover:bg-brand-soft">Manage</button></td>
