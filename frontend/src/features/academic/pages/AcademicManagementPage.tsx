@@ -64,6 +64,9 @@ export default function AcademicManagementPage() {
     const [activeTab, setActiveTab] =
         useState<"academic" | "subjects">("academic");
 
+    const [subjectRefreshKey, setSubjectRefreshKey] =
+        useState(0);
+
     const [showAddModal, setShowAddModal] =
         useState(false);
 
@@ -430,6 +433,7 @@ export default function AcademicManagementPage() {
         try {
 
             setRefreshing(true);
+            setSubjectRefreshKey((current) => current + 1);
 
             setSelectedSectionGrade(null);
             setSelectedSection(null);
@@ -1454,7 +1458,7 @@ export default function AcademicManagementPage() {
 
                 </>
             ) : (
-                <AcademicSubjectManagementTab />
+                <AcademicSubjectManagementTab refreshKey={subjectRefreshKey} />
             )}
 
             {/* ADD ACADEMIC YEAR MODAL */}
