@@ -150,12 +150,6 @@ const menu: MenuSection[] = [
                 allowedRoles: ["ROLE_FACULTY"],
             },
             {
-                icon: BookOpen,
-                label: "Subjects",
-                path: "/courses",
-                allowedRoles: ["ROLE_ADMIN"],
-            },
-            {
                 icon: School,
                 label: "Academic Management",
                 path: "/academic-management",
