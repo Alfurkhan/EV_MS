@@ -86,7 +86,8 @@ public class SubjectServiceImpl implements SubjectService {
     public Subject createSubject(
             String name,
             String code,
-            String description
+            String description,
+            boolean active
     ) {
 
         String normalizedName = normalize(name);
@@ -120,7 +121,7 @@ public class SubjectServiceImpl implements SubjectService {
                                 ? null
                                 : description.trim()
                 )
-                .active(true)
+                .active(active)
                 .createdAt(now)
                 .updatedAt(now)
                 .build();
