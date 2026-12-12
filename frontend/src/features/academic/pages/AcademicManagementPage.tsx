@@ -716,11 +716,11 @@ export default function AcademicManagementPage() {
 
             {/* ===================================================== */}
 
-            <div className="inline-flex w-fit max-w-full flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-                <button type="button" onClick={() => setActiveTab("academic")} className={activeTab === "academic" ? "inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm ring-1 ring-slate-200" : "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"}>
+            <div className="inline-flex w-fit max-w-full flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                <button type="button" onClick={() => setActiveTab("academic")} className={activeTab === "academic" ? "inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm" : "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-white/70"}>
                     <PanelsTopLeft size={16} /> Academic Management
                 </button>
-                <button type="button" onClick={() => setActiveTab("subjects")} className={activeTab === "subjects" ? "inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm ring-1 ring-slate-200" : "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"}>
+                <button type="button" onClick={() => setActiveTab("subjects")} className={activeTab === "subjects" ? "inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm" : "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-white/70"}>
                     <BookOpen size={16} /> Subject Creation
                 </button>
             </div>
