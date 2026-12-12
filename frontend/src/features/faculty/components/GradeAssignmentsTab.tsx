@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-    BookOpen, CalendarDays, ChevronDown, ChevronRight, Eye, GraduationCap,
+    BookOpen, CalendarDays, ChevronDown, Eye, GraduationCap,
     MoreVertical, Pencil, Plus, RefreshCw, Search, Trash2, Users, X
 } from "lucide-react";
 import toast from "react-hot-toast";
