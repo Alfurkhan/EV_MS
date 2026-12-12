@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Check, Loader2, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, Check, Loader2, Plus, Power, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 
 import {
@@ -36,9 +36,10 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
         if (!refresh) setLoading(true);
         try {
             const [years, subjectRows] = await Promise.all([getAcademicYears(), getAllSubjects()]);
-            const gradeRowsByYear = await Promise.all(years.map(async (year: AcademicYear) => ({
+            const activeYears = years.filter((year) => year.active);
+            const gradeRowsByYear = await Promise.all(activeYears.map(async (year: AcademicYear) => ({
                 yearName: year.name,
-                rows: await getGradesByAcademicYear(year.id),
+                rows: (await getGradesByAcademicYear(year.id)).filter((grade) => grade.active),
             })));
             const gradeOptions: GradeOption[] = gradeRowsByYear.flatMap(({ yearName, rows }) =>
                 rows.map((grade) => ({ ...grade, academicYearName: yearName }))
@@ -201,7 +202,7 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
                                             <td className="px-6 py-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><BookOpen size={18} /></div><p className="font-semibold text-slate-800">{subject.name}</p></div></td>
                                             <td className="px-6 py-4"><span className="rounded-lg bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand">{subject.code}</span></td>
                                             <td className="max-w-xs px-6 py-4"><p className="line-clamp-2 text-sm leading-5 text-slate-500">{subject.description || "No description available."}</p></td>
-                                            <td className="px-6 py-4"><div className="flex max-w-[280px] flex-wrap gap-1.5">{subjectGradeIds.length ? subjectGradeIds.map((id) => {
+                                            <td className="whitespace-nowrap px-6 py-4"><div className="flex w-max flex-nowrap gap-1.5">{subjectGradeIds.length ? subjectGradeIds.map((id) => {
                                                 const grade = gradeLookup.get(id);
                                                 return <span key={id} className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">{grade ? grade.name : "Grade"}{grade?.academicYearName ? <span className="ml-1 font-normal text-brand/70">· {grade.academicYearName}</span> : null}</span>;
                                             }) : <span className="text-sm text-slate-400">No Grades assigned</span>}</div></td>
@@ -229,7 +230,19 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
                                 <label className="space-y-1.5 text-sm font-medium text-slate-700">Subject Code<input value={form.code} onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))} placeholder="e.g. MAT101" className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" /></label>
                             </div>
                             <label className="block space-y-1.5 text-sm font-medium text-slate-700">Subject Description<textarea value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows={3} placeholder="Briefly describe this subject…" className="w-full resize-y rounded-xl border border-slate-200 px-3.5 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" /></label>
-                            <div className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3"><div><p className="text-sm font-semibold text-slate-800">Subject Status</p><p className="text-xs text-slate-500">Inactive subjects cannot be allocated for teaching.</p></div><label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700"><input type="checkbox" checked={form.active} onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))} className="accent-[var(--ev-primary)]" /> Active</label></div>
+                            <div>
+                                <h3 className="mb-4 text-sm font-semibold text-slate-800">Status</h3>
+                                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                                    <div>
+                                        <p className="text-sm font-medium text-slate-800">Subject Status</p>
+                                        <p className="mt-1 text-xs text-slate-500">{form.active ? "This subject is currently active." : "This subject is currently inactive."}</p>
+                                    </div>
+                                    <button type="button" onClick={() => setForm((current) => ({ ...current, active: !current.active }))} disabled={saving || deleting}
+                                        className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${form.active ? "bg-red-50 text-red-600 hover:bg-red-100" : "bg-green-50 text-green-600 hover:bg-green-100"}`}>
+                                        <Power size={16} />{form.active ? "Deactivate" : "Activate"}
+                                    </button>
+                                </div>
+                            </div>
                             <div>
                                 <div className="mb-3 flex items-center justify-between"><div><p className="text-sm font-semibold text-slate-800">Assign to Grades</p><p className="text-xs text-slate-500">You can select multiple Grades in one operation.</p></div><span className="text-xs font-medium text-brand">{form.gradeIds.length} selected</span></div>
                                 {grades.length === 0 ? <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">Create an academic year and at least one Grade before assigning subjects.</p> : <div className="grid gap-2 sm:grid-cols-2">{grades.map((grade) => <label key={grade.id} className={form.gradeIds.includes(grade.id) ? "flex cursor-pointer items-center gap-3 rounded-xl border border-brand bg-brand-soft/60 px-3 py-3" : "flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-3 py-3 transition hover:border-brand/40"}><input type="checkbox" checked={form.gradeIds.includes(grade.id)} onChange={() => toggleGrade(grade.id)} className="accent-[var(--ev-primary)]" /><span className="min-w-0"><span className="block text-sm font-semibold text-slate-800">{grade.name}</span><span className="block text-xs text-slate-500">{grade.academicYearName}</span></span>{form.gradeIds.includes(grade.id) ? <Check size={16} className="ml-auto text-brand" /> : null}</label>)}</div>}
