@@ -38,7 +38,8 @@ public class SubjectController {
                 subjectService.createSubject(
                         request.getName(),
                         request.getCode(),
-                        request.getDescription()
+                        request.getDescription(),
+                        request.getActive() == null || request.getActive()
                 );
 
         return ResponseEntity
