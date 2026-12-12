@@ -180,6 +180,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
     };
 
     const selectedSectionCount = Object.values(sectionIdsByGrade).reduce((total, ids) => total + ids.length, 0);
+    const allSelectedGradesHaveSections = selectedGradeIds.length > 0 && selectedGradeIds.every((id) => (sectionIdsByGrade[id] ?? []).length > 0);
 
     const saveAssignment = async () => {
         const gradesWithSections = selectedGradeIds
@@ -322,7 +323,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
                     </label>
                     {facultyId && selectedGradeIds.length > 0 && availableSubjects.length === 0 && <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">No common active subject is assigned to every selected Grade. Select Grades that share a subject, or create the required Grade–Subject assignments in Academic Management → Subject Creation.</p>}
                 </div>
-                <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setCreateOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</button><button type="button" onClick={() => void saveAssignment()} disabled={saving || !subjectId || selectedGradeIds.length === 0 || selectedSectionCount === 0}
+                <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setCreateOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</button><button type="button" onClick={() => void saveAssignment()} disabled={saving || !subjectId || !allSelectedGradesHaveSections}
                     className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
                     <Plus size={16} />{saving ? "Saving…" : "Save Assignments"}
                 </button></div>
