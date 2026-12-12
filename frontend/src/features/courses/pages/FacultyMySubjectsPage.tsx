@@ -670,22 +670,27 @@ export default function FacultyMySubjectsPage() {
             ) : (
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     {groupedAssignments.map((group) => (
-                        <button key={group.key} type="button" onClick={() => void openAssignment(group.sections[0])}
-                            className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-shadow duration-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300">
+                        <article key={group.key} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-md">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand"><BookOpen size={21} /></div>
                                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Active</span>
                             </div>
                             <h3 className="mt-4 text-lg font-bold text-slate-900">{group.subjectName}</h3>
                             <p className="mt-1 text-sm font-medium text-brand">{group.subjectCode}</p>
-                            <div className="mt-4 flex flex-wrap items-center gap-2">
-                                <span className="inline-flex items-center rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{group.gradeName}</span>
-                                <span className="text-xs font-medium text-slate-500">Sections {formatSectionNames(group.sections)}</span>
+                            <div className="mt-4">
+                                <div className="inline-flex rounded-t-xl rounded-b-none bg-brand px-4 py-2 text-sm font-semibold text-white">{group.gradeName}</div>
+                                <div className="overflow-hidden rounded-b-xl rounded-tr-xl border border-slate-200">
+                                    {group.sections.map((section, index) => (
+                                        <button key={section.key} type="button" onClick={() => void openAssignment(section)}
+                                            className="group/section flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-brand-soft/50 focus:outline-none focus-visible:bg-brand-soft/60">
+                                            <span>Section {section.sectionName}</span>
+                                            <ChevronRight size={17} className="shrink-0 text-brand transition group-hover/section:translate-x-1" />
+                                            {index < group.sections.length - 1 ? <span className="sr-only">Next section</span> : null}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
-                            <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-sm text-slate-700">
-                                <span>Open syllabus tracker</span><ChevronRight size={17} className="text-brand transition group-hover:translate-x-1" />
-                            </div>
-                        </button>
+                        </article>
                     ))}
                 </div>
             )}
