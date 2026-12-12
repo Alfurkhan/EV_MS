@@ -103,10 +103,34 @@ public class FacultyGradeAssignmentService {
             }
         }
         ensureFacultySubject(target.subject(), target.faculty());
-        assignmentRepository.deleteAll(previous);
-        return pending.stream().map(item -> toResponse(assignmentRepository.save(FacultyGradeAssignment.builder()
-                .faculty(target.faculty()).academicYear(target.year()).grade(item.grade()).subject(target.subject())
-                .section(item.section()).createdAt(Instant.now()).build()))).toList();
+        boolean sameGroup = sourceFaculty.getId().equals(target.faculty().getId())
+                && sourceYear.getId().equals(target.year().getId())
+                && sourceGrade.getId().equals(request.gradeId())
+                && sourceSubject.getId().equals(target.subject().getId());
+        List<FacultyGradeAssignment> resultRows = new ArrayList<>();
+        if (sameGroup) {
+            Set<Long> desiredSectionIds = pending.stream().map(item -> item.section().getId()).collect(Collectors.toSet());
+            List<FacultyGradeAssignment> removed = previous.stream()
+                    .filter(row -> !desiredSectionIds.contains(row.getSection().getId())).toList();
+            assignmentRepository.deleteAll(removed);
+            Set<Long> existingSectionIds = previous.stream().map(row -> row.getSection().getId()).collect(Collectors.toSet());
+            resultRows.addAll(previous.stream().filter(row -> desiredSectionIds.contains(row.getSection().getId())).toList());
+            for (PendingAssignment item : pending) {
+                if (!existingSectionIds.contains(item.section().getId())) {
+                    resultRows.add(assignmentRepository.save(FacultyGradeAssignment.builder()
+                            .faculty(target.faculty()).academicYear(target.year()).grade(item.grade()).subject(target.subject())
+                            .section(item.section()).createdAt(Instant.now()).build()));
+                }
+            }
+        } else {
+            assignmentRepository.deleteAll(previous);
+            for (PendingAssignment item : pending) {
+                resultRows.add(assignmentRepository.save(FacultyGradeAssignment.builder()
+                        .faculty(target.faculty()).academicYear(target.year()).grade(item.grade()).subject(target.subject())
+                        .section(item.section()).createdAt(Instant.now()).build()));
+            }
+        }
+        return resultRows.stream().map(this::toResponse).toList();
     }
 
     private AssignmentContext loadContext(Long yearId, Long facultyId, Long subjectId) {
