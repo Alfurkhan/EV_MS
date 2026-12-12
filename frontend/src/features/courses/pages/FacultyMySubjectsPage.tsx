@@ -19,11 +19,7 @@ type TeachingAssignmentGroup = {
 
 type StatusFilter = "ALL" | "PENDING" | "COMPLETED";
 
-function formatSectionNames(sections: TeachingAssignment[]) {
-    const names = sections.map((item) => item.sectionName);
-    if (names.length < 2) return names.join("");
-    return names.length === 2 ? names.join(" & ") : names.slice(0, -1).join(", ") + " & " + names[names.length - 1];
-}
+
 
 function formatFileSize(bytes: number) {
     return bytes < 1024 * 1024 ? (bytes / 1024).toFixed(0) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
@@ -679,13 +675,12 @@ export default function FacultyMySubjectsPage() {
                             <p className="mt-1 text-sm font-medium text-brand">{group.subjectCode}</p>
                             <div className="mt-4">
                                 <div className="inline-flex rounded-t-xl rounded-b-none bg-brand px-4 py-2 text-sm font-semibold text-white">{group.gradeName}</div>
-                                <div className="overflow-hidden rounded-b-xl rounded-tr-xl border border-slate-200">
-                                    {group.sections.map((section, index) => (
+                                <div className="divide-y divide-slate-200 overflow-hidden rounded-b-xl rounded-tr-xl border border-slate-200">
+                                    {group.sections.map((section) => (
                                         <button key={section.key} type="button" onClick={() => void openAssignment(section)}
                                             className="group/section flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-brand-soft/50 focus:outline-none focus-visible:bg-brand-soft/60">
                                             <span>Section {section.sectionName}</span>
                                             <ChevronRight size={17} className="shrink-0 text-brand transition group-hover/section:translate-x-1" />
-                                            {index < group.sections.length - 1 ? <span className="sr-only">Next section</span> : null}
                                         </button>
                                     ))}
                                 </div>
