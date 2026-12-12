@@ -1,5 +1,7 @@
 package com.zukunftai.evidyalaya.controller;
 
+import com.zukunftai.evidyalaya.model.FacultyGradeAssignmentBatchRequest;
+import com.zukunftai.evidyalaya.model.FacultyGradeAssignmentGroupUpdateRequest;
 import com.zukunftai.evidyalaya.model.FacultyGradeAssignmentRequest;
 import com.zukunftai.evidyalaya.model.FacultyGradeAssignmentResponse;
 import com.zukunftai.evidyalaya.service.FacultyGradeAssignmentService;
@@ -19,9 +21,7 @@ public class FacultyGradeAssignmentController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public List<FacultyGradeAssignmentResponse> getAll() {
-        return service.getAll();
-    }
+    public List<FacultyGradeAssignmentResponse> getAll() { return service.getAll(); }
 
     @PostMapping(consumes = "application/json")
     @PreAuthorize("hasRole('ADMIN')")
@@ -30,16 +30,33 @@ public class FacultyGradeAssignmentController {
         return service.create(request);
     }
 
+    @PostMapping(path = "/batch", consumes = "application/json")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<FacultyGradeAssignmentResponse> createBatch(@Valid @RequestBody FacultyGradeAssignmentBatchRequest request) {
+        return service.createBatch(request);
+    }
+
+    @PutMapping(path = "/group", consumes = "application/json")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<FacultyGradeAssignmentResponse> updateGroup(@Valid @RequestBody FacultyGradeAssignmentGroupUpdateRequest request) {
+        return service.updateGroup(request);
+    }
+
+    @DeleteMapping("/group")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteGroup(@RequestParam Long academicYearId, @RequestParam Long facultyId,
+            @RequestParam Long gradeId, @RequestParam Long subjectId) {
+        service.deleteGroup(academicYearId, facultyId, gradeId, subjectId);
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        service.delete(id);
-    }
+    public void delete(@PathVariable Long id) { service.delete(id); }
 
     @GetMapping("/my")
     @PreAuthorize("hasRole('FACULTY')")
-    public List<FacultyGradeAssignmentResponse> getMyAssignments() {
-        return service.getForCurrentFaculty();
-    }
+    public List<FacultyGradeAssignmentResponse> getMyAssignments() { return service.getForCurrentFaculty(); }
 }
