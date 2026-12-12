@@ -54,3 +54,17 @@ export async function getAllSubjects(): Promise<Subject[]> {
     const response = await api.get<Subject[]>("/subject");
     return response.data;
 }
+
+export async function createSubject(data: { name: string; code: string; description?: string }): Promise<Subject> {
+    const response = await api.post<Subject>("/subject", data);
+    return response.data;
+}
+
+export async function updateSubject(id: number, data: { name: string; code: string; description?: string; active: boolean }): Promise<Subject> {
+    const response = await api.put<Subject>(`/subject/${id}`, data);
+    return response.data;
+}
+
+export async function deleteSubject(id: number): Promise<void> {
+    await api.delete(`/subject/${id}`);
+}
