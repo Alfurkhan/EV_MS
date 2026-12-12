@@ -666,7 +666,7 @@ export default function FacultyMySubjectsPage() {
             ) : (
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                     {groupedAssignments.map((group) => (
-                        <article key={group.key} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-md">
+                        <article key={group.key} role="button" tabIndex={0} onClick={() => group.sections[0] && void openAssignment(group.sections[0])} onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && group.sections[0]) { event.preventDefault(); void openAssignment(group.sections[0]); } }} className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand"><BookOpen size={21} /></div>
                                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Active</span>
@@ -674,10 +674,10 @@ export default function FacultyMySubjectsPage() {
                             <h3 className="mt-4 text-lg font-bold text-slate-900">{group.subjectName}</h3>
                             <p className="mt-1 text-sm font-medium text-brand">{group.subjectCode}</p>
                             <div className="mt-4">
-                                <div className="inline-flex rounded-t-xl rounded-b-none bg-brand px-4 py-2 text-sm font-semibold text-white">{group.gradeName}</div>
+                                <div className="flex w-full items-center rounded-t-xl rounded-b-none bg-brand px-4 py-3 text-sm font-semibold text-white">{group.gradeName}</div>
                                 <div className="divide-y divide-slate-200 overflow-hidden rounded-b-xl rounded-tr-xl border border-slate-200">
                                     {group.sections.map((section) => (
-                                        <button key={section.key} type="button" onClick={() => void openAssignment(section)}
+                                        <button key={section.key} type="button" onClick={(event) => { event.stopPropagation(); void openAssignment(section); }} onKeyDown={(event) => event.stopPropagation()}
                                             className="group/section flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-medium text-slate-700 transition hover:bg-brand-soft/50 focus:outline-none focus-visible:bg-brand-soft/60">
                                             <span>Section {section.sectionName}</span>
                                             <ChevronRight size={17} className="shrink-0 text-brand transition group-hover/section:translate-x-1" />
