@@ -66,9 +66,17 @@ public class FacultyGradeAssignmentService {
         }
         Subject subject = subjectRepository.findById(request.subjectId()).orElseThrow(() ->
                 new APIException("Subject not found.", HttpStatus.NOT_FOUND, "SUBJECT_NOT_FOUND"));
-        if (!subject.isActive() || !subject.getFaculties().contains(faculty)) {
-            throw new APIException("The Faculty must already be assigned to this active subject in Subjects.",
-                    HttpStatus.BAD_REQUEST, "FACULTY_SUBJECT_ASSIGNMENT_REQUIRED");
+        if (!subject.isActive()) {
+            throw new APIException("Select an active subject.",
+                    HttpStatus.BAD_REQUEST, "SUBJECT_INACTIVE");
+        }
+        if (subject.getFaculties() == null) {
+            subject.setFaculties(new java.util.HashSet<>());
+        }
+        // Grade Assignments is the single workflow for teaching allocation.
+        // Reuse an existing Faculty–Subject association or create it here.
+        if (subject.getFaculties().add(faculty)) {
+            subjectRepository.save(subject);
         }
         if (grade.getSubjects() == null || !grade.getSubjects().contains(subject)) {
             throw new APIException("The selected subject is not assigned to this Grade.",
