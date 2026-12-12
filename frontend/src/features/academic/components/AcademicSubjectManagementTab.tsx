@@ -108,6 +108,7 @@ export default function AcademicSubjectManagementTab() {
                     name: form.name.trim(),
                     code: form.code.trim(),
                     description: form.description.trim() || undefined,
+                    active: form.active,
                 });
                 subjectId = created.id;
             } else {
