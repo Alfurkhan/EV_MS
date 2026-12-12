@@ -33,23 +33,23 @@ export default function FacultyTable({
                 <table className="w-full min-w-[900px] text-left">
                     <thead className="border-b border-slate-200 bg-slate-50">
                     <tr>
-                        <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-brand">
                             Faculty
                         </th>
 
-                        <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-brand">
                             Email
                         </th>
 
-                        <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-brand">
                             Phone
                         </th>
 
-                        <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <th className="px-6 py-3 text-xs font-semibold uppercase tracking-wide text-brand">
                             Status
                         </th>
 
-                        <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-brand">
                             Actions
                         </th>
                     </tr>
