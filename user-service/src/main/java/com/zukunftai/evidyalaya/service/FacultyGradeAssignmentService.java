@@ -61,6 +61,13 @@ public class FacultyGradeAssignmentService {
     public List<FacultyGradeAssignmentResponse> createBatch(FacultyGradeAssignmentBatchRequest request) {
         AssignmentContext context = loadContext(request.academicYearId(), request.facultyId(), request.subjectId());
         List<PendingAssignment> pending = validateSelections(context, request.gradeAssignments());
+        for (PendingAssignment item : pending) {
+            if (assignmentRepository.existsByFacultyAndAcademicYearAndGradeAndSubjectAndSection(
+                    context.faculty(), context.year(), item.grade(), context.subject(), item.section())) {
+                throw new APIException("An assignment already exists for " + item.grade().getName() + ", Section " + item.section().getName() + ".",
+                        HttpStatus.CONFLICT, "FACULTY_GRADE_ASSIGNMENT_EXISTS");
+            }
+        }
         ensureFacultySubject(context.subject(), context.faculty());
         return pending.stream().map(item -> toResponse(assignmentRepository.save(FacultyGradeAssignment.builder()
                 .faculty(context.faculty()).academicYear(context.year()).grade(item.grade())
