@@ -2,6 +2,8 @@ package com.zukunftai.evidyalaya.service;
 
 import com.zukunftai.evidyalaya.database.*;
 import com.zukunftai.evidyalaya.exception.APIException;
+import com.zukunftai.evidyalaya.model.FacultyGradeAssignmentBatchRequest;
+import com.zukunftai.evidyalaya.model.FacultyGradeAssignmentGroupUpdateRequest;
 import com.zukunftai.evidyalaya.model.FacultyGradeAssignmentRequest;
 import com.zukunftai.evidyalaya.model.FacultyGradeAssignmentResponse;
 import com.zukunftai.evidyalaya.repository.*;
@@ -10,7 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -50,62 +53,133 @@ public class FacultyGradeAssignmentService {
     }
 
     public List<FacultyGradeAssignmentResponse> create(FacultyGradeAssignmentRequest request) {
-        AcademicYear year = academicYearRepository.findById(request.academicYearId()).orElseThrow(() ->
+        return createBatch(new FacultyGradeAssignmentBatchRequest(request.academicYearId(), request.facultyId(),
+                request.subjectId(), List.of(new FacultyGradeAssignmentBatchRequest.GradeSections(request.gradeId(), request.sectionIds()))));
+    }
+
+    /** Validates the complete selection before writing any row, so multi-grade allocation is atomic. */
+    public List<FacultyGradeAssignmentResponse> createBatch(FacultyGradeAssignmentBatchRequest request) {
+        AssignmentContext context = loadContext(request.academicYearId(), request.facultyId(), request.subjectId());
+        List<PendingAssignment> pending = validateSelections(context, request.gradeAssignments());
+        ensureFacultySubject(context.subject(), context.faculty());
+        return pending.stream().map(item -> toResponse(assignmentRepository.save(FacultyGradeAssignment.builder()
+                .faculty(context.faculty()).academicYear(context.year()).grade(item.grade())
+                .subject(context.subject()).section(item.section()).createdAt(Instant.now()).build()))).toList();
+    }
+
+    /** Replaces one grouped Faculty + year + grade + subject allocation. */
+    public List<FacultyGradeAssignmentResponse> updateGroup(FacultyGradeAssignmentGroupUpdateRequest request) {
+        AcademicYear sourceYear = academicYearRepository.findById(request.sourceAcademicYearId()).orElseThrow(() ->
+                new APIException("Original academic year not found.", HttpStatus.NOT_FOUND, "ACADEMIC_YEAR_NOT_FOUND"));
+        User sourceFaculty = userRepository.findById(request.sourceFacultyId()).orElseThrow(() ->
+                new APIException("Original Faculty not found.", HttpStatus.NOT_FOUND, "FACULTY_NOT_FOUND"));
+        Grade sourceGrade = gradeRepository.findById(request.sourceGradeId()).orElseThrow(() ->
+                new APIException("Original Grade not found.", HttpStatus.NOT_FOUND, "GRADE_NOT_FOUND"));
+        Subject sourceSubject = subjectRepository.findById(request.sourceSubjectId()).orElseThrow(() ->
+                new APIException("Original subject not found.", HttpStatus.NOT_FOUND, "SUBJECT_NOT_FOUND"));
+        List<FacultyGradeAssignment> previous = assignmentRepository.findByFacultyAndAcademicYearAndGradeAndSubject(
+                sourceFaculty, sourceYear, sourceGrade, sourceSubject);
+        if (previous.isEmpty()) throw new APIException("Assignment group not found.", HttpStatus.NOT_FOUND, "FACULTY_GRADE_ASSIGNMENT_NOT_FOUND");
+
+        AssignmentContext target = loadContext(request.academicYearId(), request.facultyId(), request.subjectId());
+        List<PendingAssignment> pending = validateSelections(target, List.of(
+                new FacultyGradeAssignmentBatchRequest.GradeSections(request.gradeId(), request.sectionIds())));
+        Set<String> sourceKeys = previous.stream().map(a -> key(a.getFaculty().getId(), a.getAcademicYear().getId(),
+                a.getGrade().getId(), a.getSubject().getId(), a.getSection().getId())).collect(Collectors.toSet());
+        for (PendingAssignment item : pending) {
+            String targetKey = key(target.faculty().getId(), target.year().getId(), item.grade().getId(),
+                    target.subject().getId(), item.section().getId());
+            if (!sourceKeys.contains(targetKey) && assignmentRepository.existsByFacultyAndAcademicYearAndGradeAndSubjectAndSection(
+                    target.faculty(), target.year(), item.grade(), target.subject(), item.section())) {
+                throw new APIException("An assignment already exists for " + item.grade().getName() + ", Section " + item.section().getName() + ".",
+                        HttpStatus.CONFLICT, "FACULTY_GRADE_ASSIGNMENT_EXISTS");
+            }
+        }
+        ensureFacultySubject(target.subject(), target.faculty());
+        assignmentRepository.deleteAll(previous);
+        return pending.stream().map(item -> toResponse(assignmentRepository.save(FacultyGradeAssignment.builder()
+                .faculty(target.faculty()).academicYear(target.year()).grade(item.grade()).subject(target.subject())
+                .section(item.section()).createdAt(Instant.now()).build()))).toList();
+    }
+
+    private AssignmentContext loadContext(Long yearId, Long facultyId, Long subjectId) {
+        AcademicYear year = academicYearRepository.findById(yearId).orElseThrow(() ->
                 new APIException("Academic year not found.", HttpStatus.NOT_FOUND, "ACADEMIC_YEAR_NOT_FOUND"));
-        User faculty = userRepository.findById(request.facultyId()).orElseThrow(() ->
+        User faculty = userRepository.findById(facultyId).orElseThrow(() ->
                 new APIException("Faculty not found.", HttpStatus.NOT_FOUND, "FACULTY_NOT_FOUND"));
         if (faculty.getRoles() == null || faculty.getRoles().stream().noneMatch(r -> r.getName() == RoleName.ROLE_FACULTY)
                 || !faculty.isAccountEnabled() || faculty.isAccountLocked() || faculty.isAccountDeleted()) {
             throw new APIException("Select an active Faculty account.", HttpStatus.BAD_REQUEST, "INVALID_FACULTY");
         }
-        Grade grade = gradeRepository.findById(request.gradeId()).orElseThrow(() ->
-                new APIException("Grade not found.", HttpStatus.NOT_FOUND, "GRADE_NOT_FOUND"));
-        if (!grade.isActive() || !grade.getAcademicYear().getId().equals(year.getId())) {
-            throw new APIException("The selected Grade does not belong to this academic year or is inactive.",
-                    HttpStatus.BAD_REQUEST, "GRADE_YEAR_MISMATCH");
-        }
-        Subject subject = subjectRepository.findById(request.subjectId()).orElseThrow(() ->
+        Subject subject = subjectRepository.findById(subjectId).orElseThrow(() ->
                 new APIException("Subject not found.", HttpStatus.NOT_FOUND, "SUBJECT_NOT_FOUND"));
-        if (!subject.isActive()) {
-            throw new APIException("Select an active subject.",
-                    HttpStatus.BAD_REQUEST, "SUBJECT_INACTIVE");
-        }
-        if (subject.getFaculties() == null) {
-            subject.setFaculties(new java.util.HashSet<>());
-        }
-        // Grade Assignments is the single workflow for teaching allocation.
-        // Reuse an existing Faculty–Subject association or create it here.
-        if (subject.getFaculties().add(faculty)) {
-            subjectRepository.save(subject);
-        }
-        if (grade.getSubjects() == null || !grade.getSubjects().contains(subject)) {
-            throw new APIException("The selected subject is not assigned to this Grade.",
-                    HttpStatus.BAD_REQUEST, "GRADE_SUBJECT_ASSIGNMENT_REQUIRED");
-        }
-
-        List<FacultyGradeAssignmentResponse> created = request.sectionIds().stream().distinct().map(sectionId -> {
-            Section section = sectionRepository.findById(sectionId).orElseThrow(() ->
-                    new APIException("Section not found: " + sectionId, HttpStatus.NOT_FOUND, "SECTION_NOT_FOUND"));
-            if (!section.isActive() || !section.getGrade().getId().equals(grade.getId())) {
-                throw new APIException("Every selected section must be active and belong to the selected Grade.",
-                        HttpStatus.BAD_REQUEST, "SECTION_GRADE_MISMATCH");
-            }
-            if (assignmentRepository.existsByFacultyAndAcademicYearAndGradeAndSubjectAndSection(faculty, year, grade, subject, section)) {
-                throw new APIException("An assignment already exists for " + section.getName() + ".",
-                        HttpStatus.CONFLICT, "FACULTY_GRADE_ASSIGNMENT_EXISTS");
-            }
-            FacultyGradeAssignment saved = assignmentRepository.save(FacultyGradeAssignment.builder()
-                    .faculty(faculty).academicYear(year).grade(grade).subject(subject).section(section)
-                    .createdAt(Instant.now()).build());
-            return toResponse(saved);
-        }).toList();
-        return created;
+        if (!subject.isActive()) throw new APIException("Select an active subject.", HttpStatus.BAD_REQUEST, "SUBJECT_INACTIVE");
+        return new AssignmentContext(year, faculty, subject);
     }
+
+    private List<PendingAssignment> validateSelections(AssignmentContext context,
+            List<FacultyGradeAssignmentBatchRequest.GradeSections> selections) {
+        List<PendingAssignment> pending = new ArrayList<>();
+        Set<String> unique = new HashSet<>();
+        for (var selection : selections) {
+            Grade grade = gradeRepository.findById(selection.gradeId()).orElseThrow(() ->
+                    new APIException("Grade not found.", HttpStatus.NOT_FOUND, "GRADE_NOT_FOUND"));
+            if (!grade.isActive() || !grade.getAcademicYear().getId().equals(context.year().getId())) {
+                throw new APIException("The selected Grade does not belong to this academic year or is inactive.",
+                        HttpStatus.BAD_REQUEST, "GRADE_YEAR_MISMATCH");
+            }
+            if (grade.getSubjects() == null || !grade.getSubjects().contains(context.subject())) {
+                throw new APIException("The selected subject is not assigned to Grade " + grade.getName() + ".",
+                        HttpStatus.BAD_REQUEST, "GRADE_SUBJECT_ASSIGNMENT_REQUIRED");
+            }
+            for (Long sectionId : selection.sectionIds().stream().distinct().toList()) {
+                Section section = sectionRepository.findById(sectionId).orElseThrow(() ->
+                        new APIException("Section not found: " + sectionId, HttpStatus.NOT_FOUND, "SECTION_NOT_FOUND"));
+                if (!section.isActive() || !section.getGrade().getId().equals(grade.getId())) {
+                    throw new APIException("Every selected section must be active and belong to its selected Grade.",
+                            HttpStatus.BAD_REQUEST, "SECTION_GRADE_MISMATCH");
+                }
+                String uniqueKey = key(context.faculty().getId(), context.year().getId(), grade.getId(),
+                        context.subject().getId(), section.getId());
+                if (!unique.add(uniqueKey)) throw new APIException("A section was selected more than once.",
+                        HttpStatus.BAD_REQUEST, "DUPLICATE_SECTION_SELECTION");
+                pending.add(new PendingAssignment(grade, section));
+            }
+        }
+        if (pending.isEmpty()) throw new APIException("Select at least one section.", HttpStatus.BAD_REQUEST, "SECTIONS_REQUIRED");
+        return pending;
+    }
+
+    private void ensureFacultySubject(Subject subject, User faculty) {
+        if (subject.getFaculties() == null) subject.setFaculties(new HashSet<>());
+        if (subject.getFaculties().add(faculty)) subjectRepository.save(subject);
+    }
+
+    private String key(Long facultyId, Long yearId, Long gradeId, Long subjectId, Long sectionId) {
+        return String.join(":", facultyId.toString(), yearId.toString(), gradeId.toString(), subjectId.toString(), sectionId.toString());
+    }
+
+    private record AssignmentContext(AcademicYear year, User faculty, Subject subject) {}
+    private record PendingAssignment(Grade grade, Section section) {}
 
     public void delete(Long id) {
         FacultyGradeAssignment assignment = assignmentRepository.findById(id).orElseThrow(() ->
                 new APIException("Grade assignment not found.", HttpStatus.NOT_FOUND, "FACULTY_GRADE_ASSIGNMENT_NOT_FOUND"));
         assignmentRepository.delete(assignment);
+    }
+
+    public void deleteGroup(Long academicYearId, Long facultyId, Long gradeId, Long subjectId) {
+        AcademicYear year = academicYearRepository.findById(academicYearId).orElseThrow(() ->
+                new APIException("Academic year not found.", HttpStatus.NOT_FOUND, "ACADEMIC_YEAR_NOT_FOUND"));
+        User faculty = userRepository.findById(facultyId).orElseThrow(() ->
+                new APIException("Faculty not found.", HttpStatus.NOT_FOUND, "FACULTY_NOT_FOUND"));
+        Grade grade = gradeRepository.findById(gradeId).orElseThrow(() ->
+                new APIException("Grade not found.", HttpStatus.NOT_FOUND, "GRADE_NOT_FOUND"));
+        Subject subject = subjectRepository.findById(subjectId).orElseThrow(() ->
+                new APIException("Subject not found.", HttpStatus.NOT_FOUND, "SUBJECT_NOT_FOUND"));
+        List<FacultyGradeAssignment> rows = assignmentRepository.findByFacultyAndAcademicYearAndGradeAndSubject(faculty, year, grade, subject);
+        if (rows.isEmpty()) throw new APIException("Assignment group not found.", HttpStatus.NOT_FOUND, "FACULTY_GRADE_ASSIGNMENT_NOT_FOUND");
+        assignmentRepository.deleteAll(rows);
     }
 
     private User currentFaculty() {
