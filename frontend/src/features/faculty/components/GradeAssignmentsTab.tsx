@@ -94,6 +94,13 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
             setGradePickerOpen(false);
             return;
         }
+        setGrades([]);
+        setSectionsByGrade({});
+        setSubjectsByGrade({});
+        setSelectedGradeIds([]);
+        setSectionIdsByGrade({});
+        setSubjectId("");
+        setGradePickerOpen(false);
         let cancelled = false;
         const loadGradeOptions = async () => {
             try {
