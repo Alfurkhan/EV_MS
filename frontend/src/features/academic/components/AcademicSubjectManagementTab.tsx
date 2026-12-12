@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Check, Loader2, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { BookOpen, Check, Loader2, Plus, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 
 import {
@@ -20,7 +20,7 @@ type SubjectForm = { id: number | null; name: string; code: string; description:
 
 const emptyForm: SubjectForm = { id: null, name: "", code: "", description: "", active: true, gradeIds: [] };
 
-export default function AcademicSubjectManagementTab() {
+export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refreshKey?: number }) {
     const [subjects, setSubjects] = useState<Subject[]>([]);
     const [grades, setGrades] = useState<GradeOption[]>([]);
     const [assignedGrades, setAssignedGrades] = useState<Record<number, number[]>>({});
@@ -66,6 +66,10 @@ export default function AcademicSubjectManagementTab() {
     };
 
     useEffect(() => { void loadData(); }, []);
+
+    useEffect(() => {
+        if (refreshKey > 0) void loadData(true);
+    }, [refreshKey]);
 
     const gradeLookup = useMemo(() => new Map(grades.map((grade) => [grade.id, grade])), [grades]);
 
@@ -165,10 +169,7 @@ export default function AcademicSubjectManagementTab() {
                     <h2 className="text-xl font-bold text-slate-900">Subjects</h2>
                     <p className="mt-1 text-sm text-slate-500">Create subjects, manage their details and assign them to one or more Grades.</p>
                 </div>
-                <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => void loadData(true)} disabled={refreshing} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"><RefreshCw size={15} className={refreshing ? "animate-spin" : ""} /> Refresh</button>
-                    <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover"><Plus size={16} /> Create Subject</button>
-                </div>
+                <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover"><Plus size={16} /> Create Subject</button>
             </div>
 
             {subjects.length === 0 ? (
