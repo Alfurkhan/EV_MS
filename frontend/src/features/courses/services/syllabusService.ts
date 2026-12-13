@@ -40,6 +40,8 @@ export interface Syllabus {
     subjectCode: string;
     sourceName: string;
     sourceSize: number;
+    startDate: string | null;
+    endDate: string | null;
     totalTopics: number;
     completedTopics: number;
     topics: SyllabusTopic[];
@@ -78,6 +80,14 @@ export async function saveSyllabus(
         params: assignment,
         headers: { "Content-Type": "multipart/form-data" },
     })).data;
+}
+
+export async function updateSyllabusSchedule(
+    assignment: { academicYearId: number; gradeId: number; sectionId: number; subjectId: number },
+    startDate: string | null,
+    endDate: string | null,
+): Promise<Syllabus> {
+    return (await api.put<Syllabus>("/syllabus/faculty/schedule", { startDate, endDate }, { params: assignment })).data;
 }
 
 export async function setSyllabusTopicCompletion(topicId: number, completed: boolean): Promise<SyllabusTopic> {
