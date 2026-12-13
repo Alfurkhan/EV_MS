@@ -68,4 +68,11 @@
                                  referencedColumnNames="id"
                                  onDelete="CASCADE"/>
     </changeSet>
+    <changeSet id="13122026-001" author="Furkhan">
+        <comment>Add planned syllabus coverage dates</comment>
+        <sql>
+            ALTER TABLE syllabus ADD COLUMN IF NOT EXISTS start_date DATE;
+            ALTER TABLE syllabus ADD COLUMN IF NOT EXISTS end_date DATE;
+        </sql>
+    </changeSet>
 </databaseChangeLog>
