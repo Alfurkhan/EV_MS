@@ -8,7 +8,7 @@ import { getActiveAcademicYear, type AcademicYear } from "../../academic/service
 import { getMyTeachingAssignments, type FacultyTeachingAssignment } from "../services/subjectService";
 import {
     getSyllabusForAssignment, previewSyllabus, saveSyllabus, setSyllabusTopicCompletion, removeSyllabusForAssignment,
-    type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft,
+    updateSyllabusSchedule, type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft,
 } from "../services/syllabusService";
 
 type TeachingAssignment = FacultyTeachingAssignment & { key: string };
@@ -23,6 +23,16 @@ type StatusFilter = "ALL" | "PENDING" | "COMPLETED";
 
 function formatFileSize(bytes: number) {
     return bytes < 1024 * 1024 ? (bytes / 1024).toFixed(0) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+function formatScheduleDate(value: string) {
+    return new Date(value + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+function getPlannedDuration(startDate: string, endDate: string) {
+    const start = Date.parse(startDate + "T00:00:00Z");
+    const end = Date.parse(endDate + "T00:00:00Z");
+    return Math.floor((end - start) / 86400000) + 1;
 }
 
 export default function FacultyMySubjectsPage() {
@@ -43,6 +53,10 @@ export default function FacultyMySubjectsPage() {
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
     const [updatingTopicId, setUpdatingTopicId] = useState<number | null>(null);
+    const [scheduleOpen, setScheduleOpen] = useState(false);
+    const [scheduleStartDate, setScheduleStartDate] = useState("");
+    const [scheduleEndDate, setScheduleEndDate] = useState("");
+    const [savingSchedule, setSavingSchedule] = useState(false);
 
     const load = useCallback(async (showSuccess = false) => {
         setLoading(true);
@@ -103,6 +117,40 @@ export default function FacultyMySubjectsPage() {
             }
         } finally {
             setSyllabusLoading(false);
+        }
+    };
+
+    const openScheduleEditor = () => {
+        setScheduleStartDate(syllabus?.startDate ?? "");
+        setScheduleEndDate(syllabus?.endDate ?? "");
+        setScheduleOpen(true);
+    };
+
+    const saveSchedule = async () => {
+        if (!selected || !syllabus) return;
+        if ((scheduleStartDate && !scheduleEndDate) || (!scheduleStartDate && scheduleEndDate)) {
+            toast.error("Choose both dates, or clear both dates to remove the schedule.");
+            return;
+        }
+        if (scheduleStartDate && scheduleEndDate < scheduleStartDate) {
+            toast.error("End date cannot be before the start date.");
+            return;
+        }
+        setSavingSchedule(true);
+        try {
+            const updated = await updateSyllabusSchedule({
+                academicYearId: selected.academicYearId,
+                gradeId: selected.gradeId,
+                sectionId: selected.sectionId,
+                subjectId: selected.subjectId,
+            }, scheduleStartDate || null, scheduleEndDate || null);
+            setSyllabus(updated);
+            setScheduleOpen(false);
+            toast.success("Shared syllabus schedule updated across assigned sections.");
+        } catch (error: any) {
+            toast.error(error?.response?.data?.message ?? "Could not update the syllabus schedule.");
+        } finally {
+            setSavingSchedule(false);
         }
     };
 
@@ -399,6 +447,74 @@ export default function FacultyMySubjectsPage() {
                             )}
                         </div>
 
+                        {syllabus && (
+                            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="flex items-start gap-3">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><CalendarDays size={19} /></div>
+                                        <div>
+                                            <h3 className="font-semibold text-slate-900">Shared Syllabus Schedule</h3>
+                                            <p className="mt-0.5 text-xs text-slate-500">Planned coverage period for this subject and grade, shared across assigned sections.</p>
+                                        </div>
+                                    </div>
+                                    <button type="button" onClick={openScheduleEditor}
+                                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-brand shadow-sm transition hover:bg-brand-soft">
+                                        <CalendarDays size={15} /> {syllabus.startDate && syllabus.endDate ? "Edit Schedule" : "Set Schedule"}
+                                    </button>
+                                </div>
+                                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                                    <div className="rounded-xl bg-slate-50 px-4 py-3">
+                                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Start Date</p>
+                                        <p className="mt-1 text-sm font-semibold text-slate-900">{syllabus.startDate ? formatScheduleDate(syllabus.startDate) : "Not set"}</p>
+                                    </div>
+                                    <div className="rounded-xl bg-slate-50 px-4 py-3">
+                                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">End Date</p>
+                                        <p className="mt-1 text-sm font-semibold text-slate-900">{syllabus.endDate ? formatScheduleDate(syllabus.endDate) : "Not set"}</p>
+                                    </div>
+                                </div>
+                                {syllabus.startDate && syllabus.endDate && (
+                                    <p className="mt-3 text-xs text-slate-500">Planned duration: <span className="font-semibold text-slate-700">{getPlannedDuration(syllabus.startDate, syllabus.endDate)} days</span></p>
+                                )}
+                            </section>
+                        )}
+
+                        {scheduleOpen && syllabus && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="presentation">
+                                <section role="dialog" aria-modal="true" aria-labelledby="syllabus-schedule-title"
+                                    className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <h3 id="syllabus-schedule-title" className="text-lg font-bold text-slate-900">Edit Syllabus Schedule</h3>
+                                            <p className="mt-1 text-sm text-slate-500">Set the planned start and end dates for syllabus coverage.</p>
+                                        </div>
+                                        <button type="button" onClick={() => setScheduleOpen(false)} aria-label="Close schedule editor"
+                                            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18} /></button>
+                                    </div>
+                                    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                                        <label className="block text-sm font-medium text-slate-700">Start Date
+                                            <input type="date" value={scheduleStartDate} max={scheduleEndDate || undefined}
+                                                onChange={(event) => setScheduleStartDate(event.target.value)}
+                                                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+                                        </label>
+                                        <label className="block text-sm font-medium text-slate-700">End Date
+                                            <input type="date" value={scheduleEndDate} min={scheduleStartDate || undefined}
+                                                onChange={(event) => setScheduleEndDate(event.target.value)}
+                                                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+                                        </label>
+                                    </div>
+                                    <p className="mt-3 text-xs text-slate-500">Leave both dates empty to clear the schedule. The schedule is shared; section completion progress is not affected.</p>
+                                    <div className="mt-6 flex flex-wrap justify-end gap-2">
+                                        <button type="button" onClick={() => setScheduleOpen(false)} disabled={savingSchedule}
+                                            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50">Cancel</button>
+                                        <button type="button" onClick={() => void saveSchedule()} disabled={savingSchedule || (!!scheduleStartDate !== !!scheduleEndDate)}
+                                            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50">
+                                            {savingSchedule ? "Saving…" : "Save Schedule"}
+                                        </button>
+                                    </div>
+                                </section>
+                            </div>
+                        )}
+
                         {preview && (
                             <section className="rounded-2xl border border-brand/20 bg-white p-5 shadow-sm">
                                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -407,9 +523,9 @@ export default function FacultyMySubjectsPage() {
                                         <p className="mt-1 text-xs text-slate-500">{preview.detectedTopicCount} topics and subtopics detected · {preview.sourceFilename}</p>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
-                                        <button type="button" onClick={() => addNode("SECTION")} className="rounded-lg border border-brand/20 px-3 py-2 text-xs font-semibold text-brand hover:bg-brand-soft">+ Heading</button>
-                                        <button type="button" onClick={() => addNode("TOPIC")} className="rounded-lg border border-brand/20 px-3 py-2 text-xs font-semibold text-brand hover:bg-brand-soft">+ Topic</button>
-                                        <button type="button" onClick={() => addNode("SUBTOPIC")} className="rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-hover">+ Subtopic</button>
+                                        <button type="button" onClick={() => addNode("SECTION")} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50 hover:shadow">+ Heading</button>
+                                        <button type="button" onClick={() => addNode("TOPIC")} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50 hover:shadow">+ Topic</button>
+                                        <button type="button" onClick={() => addNode("SUBTOPIC")} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50 hover:shadow">+ Subtopic</button>
                                     </div>
                                 </div>
                                 {preview.warnings.map((warning, index) => (
