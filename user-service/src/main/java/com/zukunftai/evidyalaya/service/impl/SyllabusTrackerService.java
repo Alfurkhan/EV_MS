@@ -21,6 +21,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import java.io.IOException;
 import java.nio.file.*;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -159,10 +160,13 @@ public class SyllabusTrackerService {
             }
 
             Set<String> oldPaths = new LinkedHashSet<>();
+            Syllabus scheduleSource = syllabusRepository
+                    .findByAcademicYearIdAndGradeIdAndSubjectIdOrderByUpdatedAtDesc(yearId, gradeId, subjectId)
+                    .stream().findFirst().orElse(null);
             Syllabus responseSyllabus = null;
             for (FacultyGradeAssignment assignment : assignments) {
                 Syllabus saved = saveSyllabusForAssignment(
-                        assignment, nodes, resetProgress, storedName, originalName, file.getSize(), oldPaths);
+                        assignment, nodes, resetProgress, storedName, originalName, file.getSize(), oldPaths, scheduleSource);
                 if (assignment.getFaculty().getId().equals(faculty.getId())
                         && assignment.getSection().getId().equals(sectionId)) {
                     responseSyllabus = saved;
@@ -187,6 +191,36 @@ public class SyllabusTrackerService {
             deleteQuietly(destination);
             throw ex;
         }
+    }
+
+    @Transactional
+    public SyllabusResponse updateSchedule(Long academicYearId, Long gradeId, Long sectionId, Long subjectId,
+                                            LocalDate startDate, LocalDate endDate) {
+        User faculty = currentFaculty();
+        validateTeachingAssignment(faculty, academicYearId, gradeId, sectionId, subjectId);
+        if ((startDate == null) != (endDate == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide both schedule dates or leave both empty.");
+        }
+        if (startDate != null && endDate.isBefore(startDate)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Syllabus end date cannot be before its start date.");
+        }
+        List<Syllabus> syllabuses = syllabusRepository
+                .findByAcademicYearIdAndGradeIdAndSubjectIdOrderByUpdatedAtDesc(academicYearId, gradeId, subjectId);
+        if (syllabuses.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Upload a syllabus before setting its schedule.");
+        }
+        Instant now = Instant.now();
+        syllabuses.forEach(item -> {
+            item.setStartDate(startDate);
+            item.setEndDate(endDate);
+            item.setUpdatedAt(now);
+        });
+        syllabusRepository.saveAll(syllabuses);
+        Syllabus response = syllabuses.stream()
+                .filter(item -> item.getFaculty().getId().equals(faculty.getId())
+                        && item.getSection().getId().equals(sectionId))
+                .findFirst().orElse(syllabuses.get(0));
+        return toResponse(response);
     }
 
     @Transactional
@@ -222,7 +256,7 @@ public class SyllabusTrackerService {
 
     private Syllabus saveSyllabusForAssignment(
             FacultyGradeAssignment assignment, List<ImportNode> nodes, boolean resetProgress,
-            String storedName, String originalName, long fileSize, Set<String> oldPaths) {
+            String storedName, String originalName, long fileSize, Set<String> oldPaths, Syllabus scheduleSource) {
         Long yearId = assignment.getAcademicYear().getId();
         Long gradeId = assignment.getGrade().getId();
         Long sectionId = assignment.getSection().getId();
@@ -249,7 +283,10 @@ public class SyllabusTrackerService {
             syllabus = Syllabus.builder()
                     .academicYear(assignment.getAcademicYear()).grade(assignment.getGrade())
                     .section(assignment.getSection()).subject(assignment.getSubject())
-                    .faculty(assignment.getFaculty()).createdAt(now).build();
+                    .faculty(assignment.getFaculty())
+                    .startDate(scheduleSource == null ? null : scheduleSource.getStartDate())
+                    .endDate(scheduleSource == null ? null : scheduleSource.getEndDate())
+                    .createdAt(now).build();
         }
 
         syllabus.setSourcePath(storedName);
@@ -305,6 +342,8 @@ public class SyllabusTrackerService {
         target.setSourceName(source.getSourceName());
         target.setSourceContentType(source.getSourceContentType());
         target.setSourceSize(source.getSourceSize());
+        target.setStartDate(source.getStartDate());
+        target.setEndDate(source.getEndDate());
         target.setUpdatedAt(now);
         syllabusRepository.save(target);
 
@@ -339,6 +378,7 @@ public class SyllabusTrackerService {
                 .academicYear(year).grade(grade).section(section).subject(subject).faculty(faculty)
                 .sourcePath(source.getSourcePath()).sourceName(source.getSourceName())
                 .sourceContentType(source.getSourceContentType()).sourceSize(source.getSourceSize())
+                .startDate(source.getStartDate()).endDate(source.getEndDate())
                 .createdAt(now).updatedAt(now).build());
 
         Map<Long, SyllabusTopic> copiedTopics = new HashMap<>();
@@ -382,7 +422,8 @@ public class SyllabusTrackerService {
                 syllabus.getAcademicYear().getName(), syllabus.getGrade().getId(), syllabus.getGrade().getName(),
                 syllabus.getSection().getId(), syllabus.getSection().getName(), syllabus.getSubject().getId(),
                 syllabus.getSubject().getName(), syllabus.getSubject().getCode(), syllabus.getSourceName(),
-                syllabus.getSourceSize(), (int) total, (int) completed, nodes);
+                syllabus.getSourceSize(), syllabus.getStartDate(), syllabus.getEndDate(),
+                (int) total, (int) completed, nodes);
     }
 
     private TopicResponse toTopicResponse(SyllabusTopic topic) {
@@ -576,6 +617,6 @@ public class SyllabusTrackerService {
                                 String nodeType, String numbering, Long parentId) {}
     public record SyllabusResponse(Long id, Long academicYearId, String academicYearName, Long gradeId,
             String gradeName, Long sectionId, String sectionName, Long subjectId, String subjectName,
-            String subjectCode, String sourceName, long sourceSize, int totalTopics, int completedTopics,
-            List<TopicResponse> topics) {}
+            String subjectCode, String sourceName, long sourceSize, LocalDate startDate, LocalDate endDate,
+            int totalTopics, int completedTopics, List<TopicResponse> topics) {}
 }
