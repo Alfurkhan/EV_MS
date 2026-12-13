@@ -68,7 +68,6 @@ public class FacultyGradeAssignmentService {
                         HttpStatus.CONFLICT, "FACULTY_GRADE_ASSIGNMENT_EXISTS");
             }
         }
-        ensureFacultySubject(context.subject(), context.faculty());
         return pending.stream().map(item -> toResponse(assignmentRepository.save(FacultyGradeAssignment.builder()
                 .faculty(context.faculty()).academicYear(context.year()).grade(item.grade())
                 .subject(context.subject()).section(item.section()).createdAt(Instant.now()).build()))).toList();
@@ -102,7 +101,6 @@ public class FacultyGradeAssignmentService {
                         HttpStatus.CONFLICT, "FACULTY_GRADE_ASSIGNMENT_EXISTS");
             }
         }
-        ensureFacultySubject(target.subject(), target.faculty());
         boolean sameGroup = sourceFaculty.getId().equals(target.faculty().getId())
                 && sourceYear.getId().equals(target.year().getId())
                 && sourceGrade.getId().equals(request.gradeId())
@@ -179,11 +177,6 @@ public class FacultyGradeAssignmentService {
         }
         if (pending.isEmpty()) throw new APIException("Select at least one section.", HttpStatus.BAD_REQUEST, "SECTIONS_REQUIRED");
         return pending;
-    }
-
-    private void ensureFacultySubject(Subject subject, User faculty) {
-        if (subject.getFaculties() == null) subject.setFaculties(new HashSet<>());
-        if (subject.getFaculties().add(faculty)) subjectRepository.save(subject);
     }
 
     private String key(Long facultyId, Long yearId, Long gradeId, Long subjectId, Long sectionId) {
