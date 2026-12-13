@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-    BookOpen, CalendarDays, ChevronDown, Eye, GraduationCap,
+    BookOpen, CalendarDays, ChevronDown, Eye, Filter, GraduationCap,
     MoreVertical, Pencil, Plus, RefreshCw, Search, Trash2, Users, X
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -70,6 +70,9 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
     const [filterYearId, setFilterYearId] = useState("ALL");
     const [filterFacultyId, setFilterFacultyId] = useState("ALL");
     const [filterGradeId, setFilterGradeId] = useState("ALL");
+    const [filtersOpen, setFiltersOpen] = useState(false);
+    const hasActiveFilters = search.trim().length > 0 || filterYearId !== "ALL" || filterFacultyId !== "ALL" || filterGradeId !== "ALL";
+    const clearFilters = () => { setSearch(""); setFilterYearId("ALL"); setFilterFacultyId("ALL"); setFilterGradeId("ALL"); };
 
     const loadAssignments = async () => {
         const response = await api.get<Assignment[]>("/faculty-grade-assignments");
@@ -314,15 +317,22 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
                 <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover"><Plus size={16} /> Grade Assignment</button>
             </div>
 
-            <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-4">
-                <label className="relative block md:col-span-1">
+            <div className="flex justify-end">
+                <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+                    <Filter size={16} /> Filters <ChevronDown size={15} className={filtersOpen ? "rotate-180 transition-transform" : "transition-transform"} />
+                </button>
+            </div>
+            {filtersOpen && <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-4">
+                <label className="relative block md:col-span-2">
                     <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search assignments…" className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+                    <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search faculty, subject, grade or section…" className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-700 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15" />
                 </label>
                 <select value={filterYearId} onChange={(event) => setFilterYearId(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-brand"><option value="ALL">All academic years</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select>
                 <select value={filterFacultyId} onChange={(event) => setFilterFacultyId(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-brand"><option value="ALL">All Faculty</option>{faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.fullName}</option>)}</select>
                 <select value={filterGradeId} onChange={(event) => setFilterGradeId(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-brand"><option value="ALL">All Grades</option>{[...new Map(groups.map((group) => [group.gradeId, group.gradeName])).entries()].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
-            </div>
+                {hasActiveFilters && <div className="flex items-end md:col-span-4"><button type="button" onClick={clearFilters} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand transition hover:text-brand-hover"><X size={15} /> Clear Filters</button></div>}
+            </div>}
 
             {filteredGroups.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
@@ -349,7 +359,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
                                         <td className="whitespace-nowrap px-4 py-4 text-slate-600">{group.academicYearName}</td>
                                         <td className="whitespace-nowrap px-4 py-4 text-slate-700">{group.gradeName}</td>
                                         <td className="px-4 py-4"><p className="font-semibold text-slate-800">{group.subjectName}</p><p className="text-xs text-slate-500">{group.subjectCode}</p></td>
-                                        <td className="px-4 py-4"><div className="flex flex-wrap gap-x-3 gap-y-1.5">{group.rows.map((row) => <span key={row.id} className="text-sm text-slate-700">{row.sectionName}</span>)}</div></td>
+                                        <td className="px-4 py-4"><div className="flex flex-wrap gap-x-3 gap-y-1.5">{group.rows.map((row) => row.sectionName).sort((a, b) => a.localeCompare(b)).map((name, index, names) => <span key={`${group.key}-${name}`} className="text-sm text-slate-700">{index === names.length - 1 && names.length > 1 ? `& ${name}` : name}{index < names.length - 2 ? "," : index === names.length - 2 ? " " : ""}</span>)}</div></td>
                                         <td className="px-4 py-4 text-right">
                                             <div className="relative inline-block">
                                                 <button type="button" aria-label={`Actions for ${group.facultyName}, ${group.subjectName}, ${group.gradeName}`} aria-expanded={menuKey === group.key} onClick={() => setMenuKey((current) => current === group.key ? null : group.key)} className="rounded-lg px-3 py-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><MoreVertical size={19} /></button>
@@ -419,7 +429,11 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
             {viewGroup && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4">
                 <section role="dialog" aria-modal="true" className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
                     <div className="flex items-start justify-between"><div><h3 className="text-lg font-semibold text-slate-900">View Grade Assignment</h3><p className="mt-1 text-sm text-slate-500">Teaching allocation details</p></div><button type="button" onClick={() => setViewGroup(null)} aria-label="Close" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button></div>
-                    <dl className="mt-5 grid grid-cols-2 gap-4 text-sm"><div><dt className="text-slate-500">Faculty</dt><dd className="mt-1 font-semibold text-slate-800">{viewGroup.facultyName}</dd></div><div><dt className="text-slate-500">Academic Year</dt><dd className="mt-1 font-semibold text-slate-800">{viewGroup.academicYearName}</dd></div><div><dt className="text-slate-500">Grade</dt><dd className="mt-1 font-semibold text-slate-800">{viewGroup.gradeName}</dd></div><div><dt className="text-slate-500">Subject</dt><dd className="mt-1 font-semibold text-slate-800">{viewGroup.subjectName} ({viewGroup.subjectCode})</dd></div></dl>
+                    <div className="mt-5 flex items-center gap-4 rounded-2xl bg-slate-50 p-5">
+                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-soft text-lg font-semibold text-brand">{initials(viewGroup.facultyName)}</div>
+                        <div className="min-w-0"><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Faculty</p><h4 className="mt-1 text-xl font-semibold text-slate-900">{viewGroup.facultyName}</h4><p className="mt-0.5 text-sm text-slate-500">{viewGroup.facultyEmail}</p></div>
+                    </div>
+                    <dl className="mt-5 grid grid-cols-2 gap-4 text-sm"><div><dt className="text-slate-500">Academic Year</dt><dd className="mt-1 font-semibold text-slate-800">{viewGroup.academicYearName}</dd></div><div><dt className="text-slate-500">Grade</dt><dd className="mt-1 font-semibold text-slate-800">{viewGroup.gradeName}</dd></div><div className="col-span-2"><dt className="text-slate-500">Subject</dt><dd className="mt-1 font-semibold text-slate-800">{viewGroup.subjectName} ({viewGroup.subjectCode})</dd></div></dl>
                     <div className="mt-5"><p className="text-sm font-medium text-slate-600">Assigned Sections</p><div className="mt-2 flex flex-wrap gap-2">{viewGroup.rows.map((row) => <span key={row.id} className="rounded-lg bg-brand-soft px-3 py-1.5 text-sm font-semibold text-brand">Section {row.sectionName}</span>)}</div></div>
                     <div className="mt-6 flex justify-end"><button type="button" onClick={() => setViewGroup(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Close</button></div>
                 </section>
