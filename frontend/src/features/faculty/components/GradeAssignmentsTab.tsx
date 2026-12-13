@@ -44,6 +44,7 @@ type AssignmentGroup = {
 };
 
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
+const formatSections = (names: string[]) => names.length > 2 ? `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}` : names.join(", ");
 
 export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: number }) {
     const [years, setYears] = useState<AcademicYear[]>([]);
@@ -359,7 +360,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
                                         <td className="whitespace-nowrap px-4 py-4 text-slate-600">{group.academicYearName}</td>
                                         <td className="whitespace-nowrap px-4 py-4 text-slate-700">{group.gradeName}</td>
                                         <td className="px-4 py-4"><p className="font-semibold text-slate-800">{group.subjectName}</p><p className="text-xs text-slate-500">{group.subjectCode}</p></td>
-                                        <td className="px-4 py-4"><div className="flex flex-wrap gap-x-3 gap-y-1.5">{group.rows.map((row) => row.sectionName).sort((a, b) => a.localeCompare(b)).map((name, index, names) => <span key={`${group.key}-${name}`} className="text-sm text-slate-700">{index === names.length - 1 && names.length > 1 ? `& ${name}` : name}{index < names.length - 2 ? "," : index === names.length - 2 ? " " : ""}</span>)}</div></td>
+                                        <td className="px-4 py-4"><span className="text-sm text-slate-700">{formatSections(group.rows.map((row) => row.sectionName).sort((a, b) => a.localeCompare(b)))}</span></td>
                                         <td className="px-4 py-4 text-right">
                                             <div className="relative inline-block">
                                                 <button type="button" aria-label={`Actions for ${group.facultyName}, ${group.subjectName}, ${group.gradeName}`} aria-expanded={menuKey === group.key} onClick={() => setMenuKey((current) => current === group.key ? null : group.key)} className="rounded-lg px-3 py-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><MoreVertical size={19} /></button>
