@@ -7,6 +7,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
+
 @RestController
 @RequestMapping(path = "/syllabus/faculty", produces = MediaType.APPLICATION_JSON_VALUE)
 @RequiredArgsConstructor
@@ -41,6 +43,17 @@ public class SyllabusTrackerController {
                 academicYearId, gradeId, sectionId, subjectId, file, topics, resetProgress);
     }
 
+    @PutMapping("/schedule")
+    public SyllabusTrackerService.SyllabusResponse updateSchedule(
+            @RequestParam Long academicYearId,
+            @RequestParam Long gradeId,
+            @RequestParam Long sectionId,
+            @RequestParam Long subjectId,
+            @RequestBody ScheduleRequest request) {
+        return syllabusService.updateSchedule(academicYearId, gradeId, sectionId, subjectId,
+                request.startDate(), request.endDate());
+    }
+
     @DeleteMapping("/assignment")
     public void removeForAssignment(
             @RequestParam Long academicYearId,
@@ -58,4 +71,5 @@ public class SyllabusTrackerController {
     }
 
     public record CompletionRequest(boolean completed) {}
+    public record ScheduleRequest(LocalDate startDate, LocalDate endDate) {}
 }
