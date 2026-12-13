@@ -1,9 +1,7 @@
 import { useMemo, useState } from "react";
-import { AlertCircle, RefreshCw, SearchX, Users, GraduationCap } from "lucide-react";
+import { AlertCircle, RefreshCw, SearchX, Users, GraduationCap, Filter, ChevronDown, Search, X } from "lucide-react";
 
 import { useFaculty } from "../hooks/useFaculty";
-import FacultySearch from "../components/FacultySearch";
-import FacultyFilters from "../components/FacultyFilters";
 import FacultyTable from "../components/FacultyTable";
 import AddFacultyModal from "../components/AddFacultyModal";
 import EditFacultyModal from "../components/EditFacultyModal";
@@ -19,6 +17,7 @@ export default function FacultyPage() {
     const { faculties, loading, error, refresh } = useFaculty();
     const [search, setSearch] = useState("");
     const [accountStatus, setAccountStatus] = useState("ALL");
+    const [filtersOpen, setFiltersOpen] = useState(false);
     const [addFacultyOpen, setAddFacultyOpen] = useState(false);
     const [selectedFaculty, setSelectedFaculty] = useState<Faculty | null>(null);
     const [editFaculty, setEditFaculty] = useState<Faculty | null>(null);
@@ -99,10 +98,25 @@ export default function FacultyPage() {
                         </div>
                     ) : (
                         <>
-                            <FacultySearch value={search} onChange={setSearch} />
-                            <FacultyFilters accountStatus={accountStatus}
-                                onAccountStatusChange={setAccountStatus}
-                                onClear={() => setAccountStatus("ALL")} />
+                            <div className="flex justify-end">
+                                <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen}
+                                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+                                    <Filter size={16} /> Filters <ChevronDown size={15} className={filtersOpen ? "rotate-180 transition-transform" : "transition-transform"} />
+                                </button>
+                            </div>
+                            {filtersOpen && <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-3">
+                                <label className="relative block md:col-span-2">
+                                    <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                    <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search faculty by name, email or phone…" className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-700 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15" />
+                                </label>
+                                <label className="block">
+                                    <span className="mb-1.5 block text-xs font-medium text-slate-500">Account Status</span>
+                                    <select value={accountStatus} onChange={(event) => setAccountStatus(event.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15">
+                                        <option value="ALL">All Account Status</option><option value="ACTIVE">Active</option><option value="DISABLED">Disabled</option><option value="LOCKED">Locked</option>
+                                    </select>
+                                </label>
+                                {(search || accountStatus !== "ALL") && <div className="md:col-span-3"><button type="button" onClick={() => { setSearch(""); setAccountStatus("ALL"); }} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand transition hover:text-brand-hover"><X size={15} /> Clear Filters</button></div>}
+                            </div>}
                             {filteredFaculties.length === 0 && (search || accountStatus !== "ALL") ? (
                                 <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm">
                                     <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
