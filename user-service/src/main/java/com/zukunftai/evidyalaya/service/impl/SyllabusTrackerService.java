@@ -161,7 +161,7 @@ public class SyllabusTrackerService {
 
             Set<String> oldPaths = new LinkedHashSet<>();
             Syllabus scheduleSource = syllabusRepository
-                    .findByAcademicYearIdAndGradeIdAndSubjectIdOrderByUpdatedAtDesc(yearId, gradeId, subjectId)
+                    .findByAcademicYearIdAndGradeIdAndSubjectIdOrderByUpdatedAtDesc(year.getId(), grade.getId(), subject.getId())
                     .stream().findFirst().orElse(null);
             Syllabus responseSyllabus = null;
             for (FacultyGradeAssignment assignment : assignments) {
