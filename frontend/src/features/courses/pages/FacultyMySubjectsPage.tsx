@@ -35,6 +35,51 @@ function getPlannedDuration(startDate: string, endDate: string) {
     return Math.floor((end - start) / 86400000) + 1;
 }
 
+function getScheduleMetrics(
+    startDate: string | null,
+    endDate: string | null,
+    completedTopics: number,
+    totalTopics: number,
+) {
+    const actualProgress = totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
+    const completed = totalTopics > 0 && completedTopics >= totalTopics;
+
+    if (completed) {
+        return { status: "Completed", statusClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+            plannedProgress: null as number | null, actualProgress, pace: null as string | null };
+    }
+    if (!startDate || !endDate) {
+        return { status: "Not Scheduled", statusClass: "border-slate-200 bg-slate-100 text-slate-600",
+            plannedProgress: null as number | null, actualProgress, pace: null as string | null };
+    }
+
+    const toLocalDate = (value: string) => {
+        const [year, month, day] = value.split("-").map(Number);
+        return new Date(year, month - 1, day);
+    };
+    const start = toLocalDate(startDate);
+    const end = toLocalDate(endDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const duration = getPlannedDuration(startDate, endDate);
+    const elapsedDays = Math.floor((today.getTime() - start.getTime()) / 86400000) + 1;
+
+    if (today < start) {
+        return { status: "Upcoming", statusClass: "border-sky-200 bg-sky-50 text-sky-700",
+            plannedProgress: 0, actualProgress, pace: "Not started" };
+    }
+    if (today > end) {
+        return { status: "Overdue", statusClass: "border-rose-200 bg-rose-50 text-rose-700",
+            plannedProgress: 100, actualProgress, pace: actualProgress >= 95 ? "Nearly on track" : "Behind schedule" };
+    }
+
+    const plannedProgress = Math.min(100, Math.round((elapsedDays / duration) * 100));
+    const difference = actualProgress - plannedProgress;
+    const pace = difference > 5 ? "Ahead of schedule" : difference < -5 ? "Behind schedule" : "On track";
+    return { status: "In Progress", statusClass: "border-brand/20 bg-brand-soft text-brand",
+        plannedProgress, actualProgress, pace };
+}
+
 export default function FacultyMySubjectsPage() {
     const [academicYear, setAcademicYear] = useState<AcademicYear | null>(null);
     const [assignments, setAssignments] = useState<TeachingAssignment[]>([]);
@@ -378,6 +423,9 @@ export default function FacultyMySubjectsPage() {
     if (selected) {
         const progress = syllabus && syllabus.totalTopics > 0
             ? Math.round((syllabus.completedTopics / syllabus.totalTopics) * 100) : 0;
+        const scheduleMetrics = syllabus
+            ? getScheduleMetrics(syllabus.startDate, syllabus.endDate, syllabus.completedTopics, syllabus.totalTopics)
+            : null;
         return (
             <div className="space-y-6">
                 <button type="button" onClick={() => setSelected(null)}
@@ -474,6 +522,54 @@ export default function FacultyMySubjectsPage() {
                                 </div>
                                 {syllabus.startDate && syllabus.endDate && (
                                     <p className="mt-3 text-xs text-slate-500">Planned duration: <span className="font-semibold text-slate-700">{getPlannedDuration(syllabus.startDate, syllabus.endDate)} days</span></p>
+                                )}
+                                {scheduleMetrics && (
+                                    <div className="mt-4 border-t border-slate-100 pt-4">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${scheduleMetrics.statusClass}`}>
+                                                    {scheduleMetrics.status}
+                                                </span>
+                                                {scheduleMetrics.pace && (
+                                                    <span className="text-xs font-medium text-slate-600">{scheduleMetrics.pace}</span>
+                                                )}
+                                            </div>
+                                            {scheduleMetrics.plannedProgress !== null && (
+                                                <span className="text-xs text-slate-500">
+                                                    {scheduleMetrics.actualProgress - scheduleMetrics.plannedProgress > 0 ? "+" : ""}
+                                                    {scheduleMetrics.actualProgress - scheduleMetrics.plannedProgress} percentage points
+                                                </span>
+                                            )}
+                                        </div>
+                                        {scheduleMetrics.plannedProgress !== null ? (
+                                            <div className="mt-4 space-y-3">
+                                                <div>
+                                                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                                                        <span className="font-medium text-slate-600">Planned progress</span>
+                                                        <span className="font-semibold tabular-nums text-slate-700">{scheduleMetrics.plannedProgress}%</span>
+                                                    </div>
+                                                    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                                                        <div className="h-full rounded-full bg-slate-400 transition-all" style={{ width: `${scheduleMetrics.plannedProgress}%` }} />
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                                                        <span className="font-medium text-slate-600">Actual section progress</span>
+                                                        <span className="font-semibold tabular-nums text-slate-700">{scheduleMetrics.actualProgress}%</span>
+                                                    </div>
+                                                    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                                                        <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${scheduleMetrics.actualProgress}%` }} />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <p className="mt-3 text-xs text-slate-500">
+                                                {scheduleMetrics.status === "Completed"
+                                                    ? "All syllabus learning items in this section are complete."
+                                                    : "Set a start and end date to compare planned and actual progress."}
+                                            </p>
+                                        )}
+                                    </div>
                                 )}
                             </section>
                         )}
