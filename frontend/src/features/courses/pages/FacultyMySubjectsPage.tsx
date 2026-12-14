@@ -76,7 +76,8 @@ function getScheduleMetrics(
     let plannedProgress: number | null = null;
     if (allMilestonesSet) {
         const totalWeight = units.reduce((sum, unit) => sum + unit.items, 0);
-        const dueWeight = units.reduce((sum, unit) => sum + (unit.targetDate <= today.toISOString().slice(0, 10) ? unit.items : 0), 0);
+        const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
+        const dueWeight = units.reduce((sum, unit) => sum + (unit.targetDate <= todayKey ? unit.items : 0), 0);
         plannedProgress = totalWeight > 0 ? Math.round((dueWeight / totalWeight) * 100) : null;
     }
 
