@@ -54,6 +54,17 @@ public class SyllabusTrackerController {
                 request.startDate(), request.endDate());
     }
 
+    @PutMapping("/milestones")
+    public java.util.List<SyllabusTrackerService.MilestoneResponse> updateMilestones(
+            @RequestParam Long academicYearId,
+            @RequestParam Long gradeId,
+            @RequestParam Long sectionId,
+            @RequestParam Long subjectId,
+            @RequestBody MilestonesRequest request) {
+        return syllabusService.updateMilestones(academicYearId, gradeId, sectionId, subjectId,
+                request.milestones());
+    }
+
     @DeleteMapping("/assignment")
     public void removeForAssignment(
             @RequestParam Long academicYearId,
@@ -72,4 +83,5 @@ public class SyllabusTrackerController {
 
     public record CompletionRequest(boolean completed) {}
     public record ScheduleRequest(LocalDate startDate, LocalDate endDate) {}
+    public record MilestonesRequest(java.util.List<SyllabusTrackerService.MilestoneRequest> milestones) {}
 }
