@@ -8,7 +8,7 @@ import { getActiveAcademicYear, type AcademicYear } from "../../academic/service
 import { getMyTeachingAssignments, type FacultyTeachingAssignment } from "../services/subjectService";
 import {
     getSyllabusForAssignment, previewSyllabus, saveSyllabus, setSyllabusTopicCompletion, removeSyllabusForAssignment,
-    updateSyllabusSchedule, type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft,
+    updateSyllabusSchedule, updateSyllabusMilestones, type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft,
 } from "../services/syllabusService";
 
 type TeachingAssignment = FacultyTeachingAssignment & { key: string };
@@ -35,22 +35,24 @@ function getPlannedDuration(startDate: string, endDate: string) {
     return Math.floor((end - start) / 86400000) + 1;
 }
 
+function getMilestoneKey(numbering: string | null, title: string) {
+    return ((numbering ?? "") + "|" + title).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
 function getScheduleMetrics(
-    startDate: string | null,
-    endDate: string | null,
-    completedTopics: number,
-    totalTopics: number,
+    syllabus: Syllabus,
 ) {
+    const { startDate, endDate, completedTopics, totalTopics, topics, milestones } = syllabus;
     const actualProgress = totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
     const completed = totalTopics > 0 && completedTopics >= totalTopics;
 
     if (completed) {
         return { status: "Completed", statusClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
-            plannedProgress: null as number | null, actualProgress, pace: null as string | null };
+            plannedProgress: null as number | null, actualProgress, pace: null as string | null, overdue: false };
     }
     if (!startDate || !endDate) {
         return { status: "Not Scheduled", statusClass: "border-slate-200 bg-slate-100 text-slate-600",
-            plannedProgress: null as number | null, actualProgress, pace: null as string | null };
+            plannedProgress: null as number | null, actualProgress, pace: null as string | null, overdue: false };
     }
 
     const toLocalDate = (value: string) => {
@@ -61,23 +63,35 @@ function getScheduleMetrics(
     const end = toLocalDate(endDate);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const duration = getPlannedDuration(startDate, endDate);
-    const elapsedDays = Math.floor((today.getTime() - start.getTime()) / 86400000) + 1;
+
+    const units = topics.filter((topic) => topic.nodeType === "SECTION").map((unit) => {
+        const nextSection = topics.find((topic) => topic.nodeType === "SECTION" && topic.position > unit.position);
+        const items = topics.filter((topic) => topic.nodeType !== "SECTION"
+            && topic.position > unit.position && (!nextSection || topic.position < nextSection.position)).length;
+        const key = getMilestoneKey(unit.numbering, unit.title);
+        const milestone = milestones?.find((item) => item.key === key);
+        return { items, targetDate: milestone?.targetDate ?? "" };
+    });
+    const allMilestonesSet = units.length > 0 && units.every((unit) => unit.targetDate);
+    let plannedProgress: number | null = null;
+    if (allMilestonesSet) {
+        const totalWeight = units.reduce((sum, unit) => sum + unit.items, 0);
+        const dueWeight = units.reduce((sum, unit) => sum + (unit.targetDate <= today.toISOString().slice(0, 10) ? unit.items : 0), 0);
+        plannedProgress = totalWeight > 0 ? Math.round((dueWeight / totalWeight) * 100) : null;
+    }
 
     if (today < start) {
         return { status: "Upcoming", statusClass: "border-sky-200 bg-sky-50 text-sky-700",
-            plannedProgress: 0, actualProgress, pace: "Not started" };
+            plannedProgress: 0, actualProgress, pace: "Not started", overdue: false };
     }
     if (today > end) {
-        return { status: "Overdue", statusClass: "border-rose-200 bg-rose-50 text-rose-700",
-            plannedProgress: 100, actualProgress, pace: "Behind schedule" };
+        return { status: "Overdue", statusClass: "border-rose-300 bg-rose-100 text-rose-800 ring-1 ring-rose-200",
+            plannedProgress: 100, actualProgress, pace: "Behind schedule", overdue: true };
     }
-
-    const plannedProgress = Math.min(100, Math.round((elapsedDays / duration) * 100));
-    const difference = actualProgress - plannedProgress;
-    const pace = difference > 5 ? "Ahead of schedule" : difference < -5 ? "Behind schedule" : "On track";
+    const difference = plannedProgress === null ? 0 : actualProgress - plannedProgress;
+    const pace = plannedProgress === null ? "Set unit target dates" : difference > 5 ? "Ahead of schedule" : difference < -5 ? "Behind schedule" : "On track";
     return { status: "In Progress", statusClass: "border-brand/20 bg-brand-soft text-brand",
-        plannedProgress, actualProgress, pace };
+        plannedProgress, actualProgress, pace, overdue: false };
 }
 
 export default function FacultyMySubjectsPage() {
@@ -102,6 +116,9 @@ export default function FacultyMySubjectsPage() {
     const [scheduleStartDate, setScheduleStartDate] = useState("");
     const [scheduleEndDate, setScheduleEndDate] = useState("");
     const [savingSchedule, setSavingSchedule] = useState(false);
+    const [milestoneOpen, setMilestoneOpen] = useState(false);
+    const [milestoneDates, setMilestoneDates] = useState<Record<string, string>>({});
+    const [savingMilestones, setSavingMilestones] = useState(false);
 
     const load = useCallback(async (showSuccess = false) => {
         setLoading(true);
@@ -162,6 +179,54 @@ export default function FacultyMySubjectsPage() {
             }
         } finally {
             setSyllabusLoading(false);
+        }
+    };
+
+    const openMilestoneEditor = () => {
+        if (!syllabus?.startDate || !syllabus?.endDate) {
+            toast.error("Set the shared syllabus schedule before managing milestones.");
+            return;
+        }
+        const units = syllabus.topics.filter((topic) => topic.nodeType === "SECTION");
+        if (!units.length) {
+            toast.error("Add unit or chapter headings to the syllabus before managing milestones.");
+            return;
+        }
+        const dates: Record<string, string> = {};
+        units.forEach((unit) => {
+            const key = getMilestoneKey(unit.numbering, unit.title);
+            dates[key] = syllabus.milestones?.find((item) => item.key === key)?.targetDate ?? "";
+        });
+        setMilestoneDates(dates);
+        setMilestoneOpen(true);
+    };
+
+    const saveMilestones = async () => {
+        if (!selected || !syllabus) return;
+        const units = syllabus.topics.filter((topic) => topic.nodeType === "SECTION");
+        if (units.some((unit) => !milestoneDates[getMilestoneKey(unit.numbering, unit.title)])) {
+            toast.error("Choose a target date for every unit or chapter.");
+            return;
+        }
+        setSavingMilestones(true);
+        try {
+            const saved = await updateSyllabusMilestones({
+                academicYearId: selected.academicYearId,
+                gradeId: selected.gradeId,
+                sectionId: selected.sectionId,
+                subjectId: selected.subjectId,
+            }, units.map((unit) => ({
+                key: getMilestoneKey(unit.numbering, unit.title),
+                title: unit.title,
+                targetDate: milestoneDates[getMilestoneKey(unit.numbering, unit.title)],
+            })));
+            setSyllabus({ ...syllabus, milestones: saved });
+            setMilestoneOpen(false);
+            toast.success("Shared syllabus milestones saved for all assigned sections.");
+        } catch (error: any) {
+            toast.error(error?.response?.data?.message ?? "Could not save syllabus milestones.");
+        } finally {
+            setSavingMilestones(false);
         }
     };
 
@@ -423,9 +488,7 @@ export default function FacultyMySubjectsPage() {
     if (selected) {
         const progress = syllabus && syllabus.totalTopics > 0
             ? Math.round((syllabus.completedTopics / syllabus.totalTopics) * 100) : 0;
-        const scheduleMetrics = syllabus
-            ? getScheduleMetrics(syllabus.startDate, syllabus.endDate, syllabus.completedTopics, syllabus.totalTopics)
-            : null;
+        const scheduleMetrics = syllabus ? getScheduleMetrics(syllabus) : null;
         return (
             <div className="space-y-6">
                 <button type="button" onClick={() => setSelected(null)}
@@ -509,6 +572,10 @@ export default function FacultyMySubjectsPage() {
                                         className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-brand shadow-sm transition hover:bg-brand-soft">
                                         <CalendarDays size={15} /> {syllabus.startDate && syllabus.endDate ? "Edit Schedule" : "Set Schedule"}
                                     </button>
+                                    <button type="button" onClick={openMilestoneEditor} disabled={!syllabus.startDate || !syllabus.endDate}
+                                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-brand/20 bg-brand-soft px-3 py-2 text-sm font-semibold text-brand transition hover:bg-brand/10 disabled:cursor-not-allowed disabled:opacity-50">
+                                        <CalendarDays size={15} /> Manage Milestones
+                                    </button>
                                 </div>
                                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                     <div className="rounded-xl bg-slate-50 px-4 py-3">
@@ -535,9 +602,9 @@ export default function FacultyMySubjectsPage() {
                                                 )}
                                             </div>
                                             {scheduleMetrics.plannedProgress !== null && (
-                                                <span className="text-xs text-slate-500">
-                                                    {scheduleMetrics.actualProgress - scheduleMetrics.plannedProgress > 0 ? "+" : ""}
-                                                    {scheduleMetrics.actualProgress - scheduleMetrics.plannedProgress} percentage points
+                                                <span className={`text-xs font-semibold ${scheduleMetrics.actualProgress < scheduleMetrics.plannedProgress ? "text-rose-600" : "text-emerald-700"}`}>
+                                                    {Math.abs(scheduleMetrics.actualProgress - scheduleMetrics.plannedProgress)} percentage points
+                                                    {scheduleMetrics.actualProgress < scheduleMetrics.plannedProgress ? " behind plan" : scheduleMetrics.actualProgress > scheduleMetrics.plannedProgress ? " ahead of plan" : " on plan"}
                                                 </span>
                                             )}
                                         </div>
@@ -545,7 +612,7 @@ export default function FacultyMySubjectsPage() {
                                             <div className="mt-4 space-y-3">
                                                 <div>
                                                     <div className="mb-1.5 flex items-center justify-between text-xs">
-                                                        <span className="font-medium text-slate-600">Planned progress</span>
+                                                        <span className="font-medium text-slate-600" title="Calculated from the weighted learning-item count of units whose target completion dates have arrived.">Planned progress ⓘ</span>
                                                         <span className="font-semibold tabular-nums text-slate-700">{scheduleMetrics.plannedProgress}%</span>
                                                     </div>
                                                     <div className="h-2 overflow-hidden rounded-full bg-slate-100">
@@ -566,12 +633,58 @@ export default function FacultyMySubjectsPage() {
                                             <p className="mt-3 text-xs text-slate-500">
                                                 {scheduleMetrics.status === "Completed"
                                                     ? "All syllabus learning items in this section are complete."
-                                                    : "Set a start and end date to compare planned and actual progress."}
+                                                    : !syllabus.milestones?.length
+                                                        ? "Set target dates for every unit or chapter to calculate milestone-based planned progress."
+                                                        : "Complete the milestone plan to compare planned and actual progress."}
                                             </p>
                                         )}
                                     </div>
                                 )}
                             </section>
+                        )}
+
+                        {milestoneOpen && syllabus && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="presentation">
+                                <section role="dialog" aria-modal="true" aria-labelledby="syllabus-milestones-title"
+                                    className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <h3 id="syllabus-milestones-title" className="text-lg font-bold text-slate-900">Manage Syllabus Milestones</h3>
+                                            <p className="mt-1 text-sm text-slate-500">Set a target completion date for every unit. Dates are shared across assigned sections.</p>
+                                        </div>
+                                        <button type="button" onClick={() => setMilestoneOpen(false)} aria-label="Close milestone editor"
+                                            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18} /></button>
+                                    </div>
+                                    <div className="mt-5 max-h-[55vh] space-y-3 overflow-y-auto pr-1">
+                                        {syllabus.topics.filter((topic) => topic.nodeType === "SECTION").map((unit) => {
+                                            const key = getMilestoneKey(unit.numbering, unit.title);
+                                            const nextSection = syllabus.topics.find((topic) => topic.nodeType === "SECTION" && topic.position > unit.position);
+                                            const count = syllabus.topics.filter((topic) => topic.nodeType !== "SECTION" && topic.position > unit.position
+                                                && (!nextSection || topic.position < nextSection.position)).length;
+                                            return (
+                                                <label key={key} className="flex flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                                    <span className="min-w-0">
+                                                        <span className="block text-sm font-semibold text-slate-800">{unit.numbering ? unit.numbering + " · " : ""}{unit.title}</span>
+                                                        <span className="mt-0.5 block text-xs text-slate-500">{count} learning items · contributes proportionally to planned progress</span>
+                                                    </span>
+                                                    <input type="date" min={syllabus.startDate ?? undefined} max={syllabus.endDate ?? undefined}
+                                                        value={milestoneDates[key] ?? ""} onChange={(event) => setMilestoneDates((current) => ({ ...current, [key]: event.target.value }))}
+                                                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 sm:w-48" />
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                    <p className="mt-3 text-xs text-slate-500">Target dates must fall within the shared schedule and follow the unit order.</p>
+                                    <div className="mt-6 flex justify-end gap-2">
+                                        <button type="button" onClick={() => setMilestoneOpen(false)} disabled={savingMilestones}
+                                            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+                                        <button type="button" onClick={() => void saveMilestones()} disabled={savingMilestones}
+                                            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
+                                            {savingMilestones ? "Saving…" : "Save Milestones"}
+                                        </button>
+                                    </div>
+                                </section>
+                            </div>
                         )}
 
                         {scheduleOpen && syllabus && (
