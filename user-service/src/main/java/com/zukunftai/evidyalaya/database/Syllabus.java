@@ -59,8 +59,9 @@ public class Syllabus {
     @Column(name = "end_date")
     private LocalDate endDate;
 
-    @Column(name = "milestones_json", columnDefinition = "TEXT")
-    private String milestonesJson;
+    @Builder.Default
+    @Column(name = "milestones_json", nullable = false, columnDefinition = "TEXT")
+    private String milestonesJson = "[]";
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
