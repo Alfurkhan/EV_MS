@@ -224,6 +224,79 @@ public class SyllabusTrackerService {
     }
 
     @Transactional
+    public List<MilestoneResponse> updateMilestones(Long academicYearId, Long gradeId, Long sectionId,
+                                                     Long subjectId, List<MilestoneRequest> requests) {
+        User faculty = currentFaculty();
+        validateTeachingAssignment(faculty, academicYearId, gradeId, sectionId, subjectId);
+        Syllabus current = syllabusRepository
+                .findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
+                        academicYearId, gradeId, sectionId, subjectId, faculty.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Upload a syllabus before managing milestones."));
+        if (current.getStartDate() == null || current.getEndDate() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Set the shared syllabus start and end dates before adding milestones.");
+        }
+        List<SyllabusTopic> sections = topicRepository.findBySyllabusIdOrderByPositionAsc(current.getId()).stream()
+                .filter(topic -> "SECTION".equals(topic.getNodeType())).toList();
+        if (sections.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add unit or chapter headings to the syllabus before managing milestones.");
+        }
+        Map<String, SyllabusTopic> validUnits = new LinkedHashMap<>();
+        for (SyllabusTopic section : sections) validUnits.put(milestoneKey(section.getDisplayNumber(), section.getTitle()), section);
+        List<MilestoneRequest> safeRequests = requests == null ? List.of() : requests;
+        if (safeRequests.size() != validUnits.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Set a target date for every unit or chapter.");
+        }
+        Map<String, LocalDate> dates = new HashMap<>();
+        for (MilestoneRequest request : safeRequests) {
+            if (request == null || request.key() == null || !validUnits.containsKey(request.key())
+                    || request.targetDate() == null || dates.put(request.key(), request.targetDate()) != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each syllabus unit must have one valid target date.");
+            }
+            if (request.targetDate().isBefore(current.getStartDate()) || request.targetDate().isAfter(current.getEndDate())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Milestone dates must fall within the shared syllabus schedule.");
+            }
+        }
+        LocalDate previous = null;
+        List<MilestoneResponse> result = new ArrayList<>();
+        for (SyllabusTopic section : sections) {
+            String key = milestoneKey(section.getDisplayNumber(), section.getTitle());
+            LocalDate target = dates.get(key);
+            if (previous != null && target.isBefore(previous)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Milestone target dates must be in chronological order.");
+            }
+            previous = target;
+            result.add(new MilestoneResponse(key, section.getTitle(), section.getDisplayNumber(), target));
+        }
+        try {
+            String json = objectMapper.writeValueAsString(result.stream()
+                    .map(item -> new MilestoneRequest(item.key(), item.title(), item.targetDate())).toList());
+            List<Syllabus> shared = syllabusRepository
+                    .findByAcademicYearIdAndGradeIdAndSubjectIdOrderByUpdatedAtDesc(academicYearId, gradeId, subjectId);
+            Instant now = Instant.now();
+            shared.forEach(item -> { item.setMilestonesJson(json); item.setUpdatedAt(now); });
+            syllabusRepository.saveAll(shared);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not save syllabus milestones.", ex);
+        }
+        return result;
+    }
+
+    private String milestoneKey(String numbering, String title) {
+        return normalize((numbering == null ? "" : numbering) + "|" + title);
+    }
+
+    private List<MilestoneResponse> readMilestones(Syllabus syllabus) {
+        if (syllabus.getMilestonesJson() == null || syllabus.getMilestonesJson().isBlank()) return List.of();
+        try {
+            List<MilestoneRequest> stored = objectMapper.readValue(syllabus.getMilestonesJson(),
+                    new TypeReference<List<MilestoneRequest>>() {});
+            return stored.stream().map(item -> new MilestoneResponse(item.key(), item.title(), null, item.targetDate())).toList();
+        } catch (Exception ignored) {
+            return List.of();
+        }
+    }
+
+    @Transactional
     public void removeForAssignment(Long academicYearId, Long gradeId, Long sectionId, Long subjectId) {
         User faculty = currentFaculty();
         validateTeachingAssignment(faculty, academicYearId, gradeId, sectionId, subjectId);
@@ -289,6 +362,11 @@ public class SyllabusTrackerService {
                     .createdAt(now).build();
         }
 
+        if (scheduleSource != null) {
+            syllabus.setStartDate(scheduleSource.getStartDate());
+            syllabus.setEndDate(scheduleSource.getEndDate());
+            syllabus.setMilestonesJson(scheduleSource.getMilestonesJson());
+        }
         syllabus.setSourcePath(storedName);
         syllabus.setSourceName(originalName);
         syllabus.setSourceContentType("application/pdf");
@@ -423,7 +501,7 @@ public class SyllabusTrackerService {
                 syllabus.getSection().getId(), syllabus.getSection().getName(), syllabus.getSubject().getId(),
                 syllabus.getSubject().getName(), syllabus.getSubject().getCode(), syllabus.getSourceName(),
                 syllabus.getSourceSize(), syllabus.getStartDate(), syllabus.getEndDate(),
-                (int) total, (int) completed, nodes);
+                (int) total, (int) completed, nodes, readMilestones(syllabus));
     }
 
     private TopicResponse toTopicResponse(SyllabusTopic topic) {
@@ -615,8 +693,11 @@ public class SyllabusTrackerService {
     public record ImportPreview(String sourceFilename, int detectedTopicCount, List<ImportNode> nodes, List<String> warnings) {}
     public record TopicResponse(Long id, String title, int position, boolean completed, Instant completedAt,
                                 String nodeType, String numbering, Long parentId) {}
+    public record MilestoneRequest(String key, String title, LocalDate targetDate) {}
+    public record MilestoneResponse(String key, String title, String numbering, LocalDate targetDate) {}
     public record SyllabusResponse(Long id, Long academicYearId, String academicYearName, Long gradeId,
             String gradeName, Long sectionId, String sectionName, Long subjectId, String subjectName,
             String subjectCode, String sourceName, long sourceSize, LocalDate startDate, LocalDate endDate,
-            int totalTopics, int completedTopics, List<TopicResponse> topics) {}
+            int totalTopics, int completedTopics, List<TopicResponse> topics,
+            List<MilestoneResponse> milestones) {}
 }
