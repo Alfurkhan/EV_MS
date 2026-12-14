@@ -75,4 +75,10 @@
             ALTER TABLE syllabus ADD COLUMN IF NOT EXISTS end_date DATE;
         </sql>
     </changeSet>
+    <changeSet id="14122026-001" author="Furkhan">
+        <comment>Add shared syllabus milestone planning data</comment>
+        <sql>
+            ALTER TABLE syllabus ADD COLUMN IF NOT EXISTS milestones_json TEXT NOT NULL DEFAULT '[]';
+        </sql>
+    </changeSet>
 </databaseChangeLog>
