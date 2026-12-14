@@ -70,7 +70,7 @@ function getScheduleMetrics(
     }
     if (today > end) {
         return { status: "Overdue", statusClass: "border-rose-200 bg-rose-50 text-rose-700",
-            plannedProgress: 100, actualProgress, pace: actualProgress >= 95 ? "Nearly on track" : "Behind schedule" };
+            plannedProgress: 100, actualProgress, pace: "Behind schedule" };
     }
 
     const plannedProgress = Math.min(100, Math.round((elapsedDays / duration) * 100));
