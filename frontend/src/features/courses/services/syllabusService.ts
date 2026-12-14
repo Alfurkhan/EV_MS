@@ -27,6 +27,13 @@ export interface SyllabusTopic {
     parentId: number | null;
 }
 
+export interface SyllabusMilestone {
+    key: string;
+    title: string;
+    numbering: string | null;
+    targetDate: string;
+}
+
 export interface Syllabus {
     id: number;
     academicYearId: number;
@@ -45,6 +52,7 @@ export interface Syllabus {
     totalTopics: number;
     completedTopics: number;
     topics: SyllabusTopic[];
+    milestones: SyllabusMilestone[];
 }
 
 export async function previewSyllabus(file: File): Promise<SyllabusImportPreview> {
@@ -88,6 +96,13 @@ export async function updateSyllabusSchedule(
     endDate: string | null,
 ): Promise<Syllabus> {
     return (await api.put<Syllabus>("/syllabus/faculty/schedule", { startDate, endDate }, { params: assignment })).data;
+}
+
+export async function updateSyllabusMilestones(
+    assignment: { academicYearId: number; gradeId: number; sectionId: number; subjectId: number },
+    milestones: Array<{ key: string; title: string; targetDate: string }>,
+): Promise<SyllabusMilestone[]> {
+    return (await api.put<SyllabusMilestone[]>("/syllabus/faculty/milestones", { milestones }, { params: assignment })).data;
 }
 
 export async function setSyllabusTopicCompletion(topicId: number, completed: boolean): Promise<SyllabusTopic> {
