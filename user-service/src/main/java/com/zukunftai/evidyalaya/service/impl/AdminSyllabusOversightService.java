@@ -82,6 +82,12 @@ public class AdminSyllabusOversightService {
 
         List<YearOption> yearOptions = years.stream()
                 .map(y -> new YearOption(y.getId(), y.getName(), y.isActive())).toList();
+        Map<Long, String> facultyMap = new LinkedHashMap<>();
+        assignments.forEach(a -> facultyMap.putIfAbsent(a.getFaculty().getId(),
+                a.getFaculty().getFullName() == null ? a.getFaculty().getUsername() : a.getFaculty().getFullName()));
+        List<FacultyOption> facultyOptions = facultyMap.entrySet().stream()
+                .map(e -> new FacultyOption(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparing(FacultyOption::name, String.CASE_INSENSITIVE_ORDER)).toList();
         List<GradeOption> gradeOptions = new ArrayList<>();
         for (AcademicYear year : years) {
             if (academicYearId != null && !year.getId().equals(academicYearId)) continue;
@@ -99,7 +105,7 @@ public class AdminSyllabusOversightService {
                 sectionOptions.add(new SectionOption(section.getId(), section.getName(), grade.getId()));
             }
         }
-        return new OverviewResponse(yearOptions, gradeOptions, sectionOptions, subjects,
+        return new OverviewResponse(yearOptions, gradeOptions, sectionOptions, facultyOptions, subjects,
                 percentage, completed, total, assigned, uploaded);
     }
 
@@ -210,12 +216,13 @@ public class AdminSyllabusOversightService {
     public record YearOption(Long id, String name, boolean active) {}
     public record GradeOption(Long id, String name, Long academicYearId) {}
     public record SectionOption(Long id, String name, Long gradeId) {}
+    public record FacultyOption(Long id, String name) {}
     public record SubjectProgress(Long academicYearId, Long gradeId, Long sectionId, Long subjectId,
             String academicYearName, String gradeName, String sectionName, String subjectName, String subjectCode,
             int assignedFacultyCount, int uploadedSyllabusCount, long completedItems, long totalItems,
             int completionPercentage, List<String> facultyNames) {}
     public record OverviewResponse(List<YearOption> academicYears, List<GradeOption> grades,
-            List<SectionOption> sections, List<SubjectProgress> subjects, int completionPercentage,
+            List<SectionOption> sections, List<FacultyOption> faculties, List<SubjectProgress> subjects, int completionPercentage,
             long completedItems, long totalItems, long assignedFacultyCount, long uploadedSyllabusCount) {}
     public record UnitProgress(String unitTitle, String facultyName, long completedItems,
             long totalItems, int completionPercentage) {}
