@@ -81,4 +81,10 @@
             ALTER TABLE syllabus ADD COLUMN IF NOT EXISTS milestones_json TEXT NOT NULL DEFAULT '[]';
         </sql>
     </changeSet>
+    <changeSet id="15122026-001" author="Furkhan">
+        <comment>Add faculty remarks to syllabus topic completion records</comment>
+        <sql>
+            ALTER TABLE syllabus_topic ADD COLUMN IF NOT EXISTS remarks TEXT;
+        </sql>
+    </changeSet>
 </databaseChangeLog>
