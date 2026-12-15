@@ -474,7 +474,7 @@ public class SyllabusTrackerService {
     }
 
     @Transactional
-    public TopicResponse setTopicCompletion(Long topicId, boolean completed) {
+    public TopicResponse setTopicCompletion(Long topicId, boolean completed, String remarks) {
         User faculty = currentFaculty();
         SyllabusTopic topic = topicRepository.findByIdAndSyllabusFacultyId(topicId, faculty.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Syllabus item not found."));
@@ -484,9 +484,22 @@ public class SyllabusTrackerService {
         if ("SECTION".equals(topic.getNodeType())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section headings cannot be marked as completed.");
         }
+        String safeRemarks = remarks == null ? null : remarks.trim();
+        if (safeRemarks != null && safeRemarks.length() > 2000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Remarks must be 2,000 characters or fewer.");
+        }
+        if (safeRemarks != null && safeRemarks.isBlank()) safeRemarks = null;
+
         Instant now = Instant.now();
-        topic.setCompleted(completed);
-        topic.setCompletedAt(completed ? now : null);
+        if (completed) {
+            if (!topic.isCompleted()) topic.setCompletedAt(now);
+            topic.setCompleted(true);
+            topic.setRemarks(safeRemarks);
+        } else {
+            topic.setCompleted(false);
+            topic.setCompletedAt(null);
+            topic.setRemarks(null);
+        }
         topic.setUpdatedAt(now);
         return toTopicResponse(topicRepository.save(topic));
     }
@@ -506,7 +519,7 @@ public class SyllabusTrackerService {
 
     private TopicResponse toTopicResponse(SyllabusTopic topic) {
         return new TopicResponse(topic.getId(), topic.getTitle(), topic.getPosition(),
-                topic.isCompleted(), topic.getCompletedAt(), topic.getNodeType(), topic.getDisplayNumber(),
+                topic.isCompleted(), topic.getCompletedAt(), topic.getRemarks(), topic.getNodeType(), topic.getDisplayNumber(),
                 topic.getParent() == null ? null : topic.getParent().getId());
     }
 
@@ -692,7 +705,7 @@ public class SyllabusTrackerService {
     public record ImportNode(String title, String nodeType, String numbering, Integer parentIndex) {}
     public record ImportPreview(String sourceFilename, int detectedTopicCount, List<ImportNode> nodes, List<String> warnings) {}
     public record TopicResponse(Long id, String title, int position, boolean completed, Instant completedAt,
-                                String nodeType, String numbering, Long parentId) {}
+                                String remarks, String nodeType, String numbering, Long parentId) {}
     public record MilestoneRequest(String key, String title, LocalDate targetDate) {}
     public record MilestoneResponse(String key, String title, String numbering, LocalDate targetDate) {}
     public record SyllabusResponse(Long id, Long academicYearId, String academicYearName, Long gradeId,
