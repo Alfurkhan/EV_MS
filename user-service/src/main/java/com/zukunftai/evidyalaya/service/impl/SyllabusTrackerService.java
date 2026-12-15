@@ -601,13 +601,15 @@ public class SyllabusTrackerService {
 
     @Transactional(readOnly = true)
     public SyllabusHistoryPage getAssignmentHistory(Long academicYearId, Long gradeId,
-            Long sectionId, Long subjectId, int page, int size) {
+            Long sectionId, Long subjectId, int page, int size, String sortDirection) {
         User faculty = currentFaculty();
         validateTeachingAssignment(faculty, academicYearId, gradeId, sectionId, subjectId);
         int safePage = Math.max(0, page);
         int safeSize = Math.max(1, Math.min(size, 50));
+        Sort.Direction direction = "DESC".equalsIgnoreCase(sortDirection)
+                ? Sort.Direction.DESC : Sort.Direction.ASC;
         Pageable pageable = PageRequest.of(safePage, safeSize,
-                Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.desc("id")));
+                Sort.by(new Sort.Order(direction, "occurredAt"), new Sort.Order(direction, "id")));
         Page<SyllabusActivityHistory> history = historyRepository
                 .findByFacultyIdAndAcademicYearIdAndGradeIdAndSectionIdAndSubjectId(
                         faculty.getId(), academicYearId, gradeId, sectionId, subjectId, pageable);
