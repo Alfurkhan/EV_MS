@@ -62,6 +62,8 @@ export default function AdminSyllabusOversightPage() {
     const [history, setHistory] = useState<AdminHistoryPage | null>(null);
     const [historyLoading, setHistoryLoading] = useState(false);
     const [actionType, setActionType] = useState("");
+    const [facultyId, setFacultyId] = useState("");
+    const [subjectId, setSubjectId] = useState("");
     const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
     const [historyPage, setHistoryPage] = useState(0);
 
@@ -89,22 +91,20 @@ export default function AdminSyllabusOversightPage() {
             ...(yearId ? { academicYearId: Number(yearId) } : {}),
             ...(gradeId ? { gradeId: Number(gradeId) } : {}),
             ...(sectionId ? { sectionId: Number(sectionId) } : {}),
+            ...(subjectId ? { subjectId: Number(subjectId) } : {}),
+            ...(facultyId ? { facultyId: Number(facultyId) } : {}),
             ...(actionType ? { actionType } : {}),
             page: historyPage, size: 20, sortDirection,
         }).then(data => { if (active) setHistory(data); })
             .catch(error => { if (active) toast.error(error?.response?.data?.message ?? "Could not load syllabus activity history."); })
             .finally(() => { if (active) setHistoryLoading(false); });
         return () => { active = false; };
-    }, [tab, yearId, gradeId, sectionId, actionType, historyPage, sortDirection, refreshKey]);
+    }, [tab, yearId, gradeId, sectionId, subjectId, facultyId, actionType, historyPage, sortDirection, refreshKey]);
 
     const grades = overview?.grades.filter(item => !yearId || item.academicYearId === Number(yearId)) ?? [];
     const sections = overview?.sections.filter(item => !gradeId || item.gradeId === Number(gradeId)) ?? [];
 
     const openDetails = async (subjectId: number) => {
-        if (!yearId && !gradeId && !sectionId) {
-            toast("Select an academic year, grade and section to view subject details.", { icon: "ℹ️" });
-            return;
-        }
         const subject = overview?.subjects.find(item => item.subjectId === subjectId);
         if (!subject) return;
         setDetailsLoading(true);
@@ -120,7 +120,7 @@ export default function AdminSyllabusOversightPage() {
     };
 
     const clearFilters = () => {
-        setYearId(""); setGradeId(""); setSectionId("");
+        setYearId(""); setGradeId(""); setSectionId(""); setSubjectId(""); setFacultyId("");
         setDetails(null); setHistoryPage(0);
     };
 
@@ -193,7 +193,7 @@ export default function AdminSyllabusOversightPage() {
                 <section className={`${cardClass} overflow-hidden p-0`}>
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                         <div><h2 className="font-semibold text-slate-800">Syllabus activity history</h2><p className="mt-0.5 text-xs text-slate-500">A read-only record of faculty completion and remarks activity.</p></div>
-                        <div className="flex items-center gap-2"><select value={actionType} onChange={e => { setActionType(e.target.value); setHistoryPage(0); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"><option value="">All actions</option><option value="COMPLETED">Completed</option><option value="REOPENED">Reopened</option><option value="REMARKS_UPDATED">Remarks updated</option></select><button onClick={() => setSortDirection(v => v === "DESC" ? "ASC" : "DESC")} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600"><ArrowDownUp size={14}/>{sortDirection === "DESC" ? "Newest" : "Oldest"}</button></div>
+                        <div className="flex flex-wrap items-center gap-2"><select value={facultyId} onChange={e => { setFacultyId(e.target.value); setHistoryPage(0); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"><option value="">All faculty</option>{overview?.faculties.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select><select value={subjectId} onChange={e => { setSubjectId(e.target.value); setHistoryPage(0); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"><option value="">All subjects</option>{Array.from(new Map((overview?.subjects ?? []).map(s => [s.subjectId, s.subjectName])).entries()).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><select value={actionType} onChange={e => { setActionType(e.target.value); setHistoryPage(0); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"><option value="">All actions</option><option value="COMPLETED">Completed</option><option value="REOPENED">Reopened</option><option value="REMARKS_UPDATED">Remarks updated</option></select><button onClick={() => setSortDirection(v => v === "DESC" ? "ASC" : "DESC")} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600"><ArrowDownUp size={14}/>{sortDirection === "DESC" ? "Newest" : "Oldest"}</button></div>
                     </div>
                     {historyLoading ? <div className="p-10 text-center text-sm text-slate-500">Loading activity history…</div> :
                         !history?.items.length ? <div className="p-10 text-center"><Clock3 className="mx-auto text-slate-300" size={30}/><p className="mt-2 font-medium text-slate-700">No activity found</p><p className="mt-1 text-sm text-slate-500">Try changing the selected filters.</p></div> :
