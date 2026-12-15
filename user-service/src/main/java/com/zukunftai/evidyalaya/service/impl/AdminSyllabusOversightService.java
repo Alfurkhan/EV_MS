@@ -127,12 +127,11 @@ public class AdminSyllabusOversightService {
         }
         Map<String, UnitAggregate> units = new LinkedHashMap<>();
         long total = 0, completed = 0;
-        Set<String> faculty = assignments.stream().map(a -> a.getFaculty().getFullName() == null
-                ? a.getFaculty().getUsername() : a.getFaculty().getFullName())
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Map<Long, String> faculty = new LinkedHashMap<>();
+        assignments.forEach(a -> faculty.putIfAbsent(a.getFaculty().getId(),
+                a.getFaculty().getFullName() == null ? a.getFaculty().getUsername() : a.getFaculty().getFullName()));
         for (Syllabus syllabus : records) {
-            faculty.add(syllabus.getFaculty().getFullName() == null
-                    ? syllabus.getFaculty().getUsername() : syllabus.getFaculty().getFullName());
+            faculty.putIfAbsent(syllabus.getFaculty().getId(), facultyName(syllabus));
             List<SyllabusTopic> topics = topicRepository.findBySyllabusIdOrderByPositionAsc(syllabus.getId());
             for (SyllabusTopic topic : topics) {
                 if ("SECTION".equalsIgnoreCase(topic.getNodeType())) continue;
@@ -154,11 +153,10 @@ public class AdminSyllabusOversightService {
         String gradeName = !records.isEmpty() ? records.get(0).getGrade().getName() : assignments.get(0).getGrade().getName();
         String sectionName = !records.isEmpty() ? records.get(0).getSection().getName() : assignments.get(0).getSection().getName();
         String subjectName = !records.isEmpty() ? records.get(0).getSubject().getName() : assignments.get(0).getSubject().getName();
-        for (Syllabus syllabus : records) faculty.add(facultyName(syllabus));
         int percent = total == 0 ? 0 : (int) Math.round(completed * 100.0 / total);
         return new SubjectDetailsResponse(academicYearId, academicYearName,
                 gradeId, gradeName, sectionId, sectionName, subjectId, subjectName,
-                percent, completed, total, records.size(), faculty.size(), List.copyOf(faculty),
+                percent, completed, total, records.size(), faculty.size(), List.copyOf(faculty.values()),
                 units.values().stream().map(UnitAggregate::toResponse).toList());
     }
 
