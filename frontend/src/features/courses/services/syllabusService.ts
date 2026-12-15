@@ -136,9 +136,10 @@ export async function getSyllabusAssignmentHistory(
     assignment: { academicYearId: number; gradeId: number; sectionId: number; subjectId: number },
     page = 0,
     size = 20,
+    sortDirection: "ASC" | "DESC" = "ASC",
 ): Promise<SyllabusHistoryPage> {
     return (await api.get<SyllabusHistoryPage>("/syllabus/faculty/history", {
-        params: { ...assignment, page, size },
+        params: { ...assignment, page, size, sortDirection },
     })).data;
 }
 
