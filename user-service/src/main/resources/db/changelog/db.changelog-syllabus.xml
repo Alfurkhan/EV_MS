@@ -128,4 +128,13 @@
         </sql>
     </changeSet>
 
+
+    <changeSet id="15122026-003" author="Furkhan">
+        <comment>Store the syllabus unit heading with each activity history event</comment>
+        <sql>
+            ALTER TABLE syllabus_activity_history
+                ADD COLUMN IF NOT EXISTS unit_title VARCHAR(1000);
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>
