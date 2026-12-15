@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     ArrowDown, ArrowLeft, ArrowUp, BookOpen, CalendarCheck, CalendarDays, Check, ChevronRight, FileText,
-    MessageSquare, Pencil, RefreshCw, Search, Trash2, Undo2, X,
+    History, MessageSquare, Pencil, RefreshCw, Search, Trash2, Undo2, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { getActiveAcademicYear, type AcademicYear } from "../../academic/services/academicYearService";
 import { getMyTeachingAssignments, type FacultyTeachingAssignment } from "../services/subjectService";
 import {
     getSyllabusForAssignment, previewSyllabus, saveSyllabus, setSyllabusTopicCompletion, removeSyllabusForAssignment,
-    updateSyllabusSchedule, updateSyllabusMilestones, type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft,
+    updateSyllabusSchedule, updateSyllabusMilestones, getSyllabusTopicHistory, type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft, type SyllabusHistoryPage,
 } from "../services/syllabusService";
 
 type TeachingAssignment = FacultyTeachingAssignment & { key: string };
@@ -123,6 +123,11 @@ export default function FacultyMySubjectsPage() {
     const [milestoneOpen, setMilestoneOpen] = useState(false);
     const [milestoneDates, setMilestoneDates] = useState<Record<string, string>>({});
     const [savingMilestones, setSavingMilestones] = useState(false);
+    const [historyTopic, setHistoryTopic] = useState<Syllabus["topics"][number] | null>(null);
+    const [historyData, setHistoryData] = useState<SyllabusHistoryPage | null>(null);
+    const [historyLoading, setHistoryLoading] = useState(false);
+    const [historyPage, setHistoryPage] = useState(0);
+
 
     const load = useCallback(async (showSuccess = false) => {
         setLoading(true);
@@ -448,6 +453,21 @@ export default function FacultyMySubjectsPage() {
             toast.error(error?.response?.data?.detail ?? error?.response?.data?.message ?? "Could not remove this syllabus.");
         } finally {
             setRemoving(false);
+        }
+    };
+
+    const openTopicHistory = async (topic: Syllabus["topics"][number], page = 0) => {
+        setHistoryTopic(topic);
+        setHistoryLoading(true);
+        setHistoryPage(page);
+        try {
+            const result = await getSyllabusTopicHistory(topic.id, page, 10);
+            setHistoryData(result);
+        } catch (error: any) {
+            toast.error(error?.response?.data?.message ?? "Could not load topic history.");
+            setHistoryTopic(null);
+        } finally {
+            setHistoryLoading(false);
         }
     };
 
@@ -896,15 +916,21 @@ export default function FacultyMySubjectsPage() {
                                                                             title="View or edit faculty remarks" className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-brand hover:bg-brand-soft disabled:opacity-50"><Pencil size={13}/>{topic.remarks ? "Edit remark" : "Add remark"}</button>
                                                                         <button type="button" disabled={updatingTopicId === topic.id} onClick={() => void toggleTopic(topic.id, false)}
                                                                             className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-brand hover:bg-brand-soft disabled:opacity-50"><Undo2 size={13} />Undo</button>
+                                                                        <button type="button" onClick={() => void openTopicHistory(topic)}
+                                                                            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"><History size={13}/>History</button>
                                                                     </span>
                                                                     {topic.completedAt && <span className="text-[11px] font-medium text-slate-500">{new Date(topic.completedAt).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>}
                                                                     {topic.remarks && <span className="max-w-[260px] text-right text-[11px] text-slate-500" title={topic.remarks}><MessageSquare size={11} className="mr-1 inline"/> {topic.remarks}</span>}
                                                                 </div>
                                                             ) : (
-                                                                <button type="button" disabled={updatingTopicId === topic.id} onClick={() => openCompletionDialog(topic)}
-                                                                    className="rounded-full border border-brand/30 px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand hover:text-white disabled:opacity-50">
-                                                                    {updatingTopicId === topic.id ? "Updating…" : "Complete"}
-                                                                </button>
+                                                                <span className="inline-flex items-center gap-2">
+                                                                    <button type="button" disabled={updatingTopicId === topic.id} onClick={() => openCompletionDialog(topic)}
+                                                                        className="rounded-full border border-brand/30 px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand hover:text-white disabled:opacity-50">
+                                                                        {updatingTopicId === topic.id ? "Updating…" : "Complete"}
+                                                                    </button>
+                                                                    <button type="button" onClick={() => void openTopicHistory(topic)}
+                                                                        className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"><History size={13}/>History</button>
+                                                                </span>
                                                             )}
                                                         </td>
                                                     </tr>
@@ -963,6 +989,72 @@ export default function FacultyMySubjectsPage() {
                                             {savingCompletion ? "Saving…" : completionTopic.completed ? "Save Remarks" : "Confirm Completion"}
                                         </button>
                                     </div>
+                                </section>
+                            </div>
+                        )}
+
+                        {historyTopic && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="presentation">
+                                <section role="dialog" aria-modal="true" aria-labelledby="topic-history-title"
+                                    className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                                    <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
+                                        <div>
+                                            <div className="flex items-center gap-2 text-sm font-semibold text-brand"><History size={16}/> Activity history</div>
+                                            <h3 id="topic-history-title" className="mt-1 text-lg font-bold text-slate-900">{historyTopic.title}</h3>
+                                            <p className="mt-1 text-xs text-slate-500">Completion, reopening and remarks changes</p>
+                                        </div>
+                                        <button type="button" onClick={() => { setHistoryTopic(null); setHistoryData(null); }}
+                                            aria-label="Close history" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={18}/></button>
+                                    </div>
+                                    <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+                                        {historyLoading ? (
+                                            <div className="py-12 text-center text-sm text-slate-500">Loading activity history…</div>
+                                        ) : historyData?.items.length ? (
+                                            <div className="space-y-4">
+                                                {historyData.items.map((item) => (
+                                                    <article key={item.id} className="relative border-l-2 border-brand/20 pl-4">
+                                                        <span className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-brand"/>
+                                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                                            <span className="text-sm font-semibold text-slate-900">
+                                                                {item.actionType === "COMPLETED" ? "Marked completed" : item.actionType === "REOPENED" ? "Completion undone" : "Remarks updated"}
+                                                            </span>
+                                                            <time className="text-xs text-slate-500">{new Date(item.occurredAt).toLocaleString()}</time>
+                                                        </div>
+                                                        <p className="mt-1 text-xs text-slate-500">By {item.facultyName}</p>
+                                                        {item.actionType === "REMARKS_UPDATED" && (
+                                                            <div className="mt-2 space-y-1 rounded-lg bg-slate-50 p-3 text-xs">
+                                                                <p className="font-medium text-slate-500">Previous: {item.previousRemarks || "No remarks"}</p>
+                                                                <p className="font-medium text-slate-700">Updated: {item.newRemarks || "No remarks"}</p>
+                                                            </div>
+                                                        )}
+                                                        {item.actionType === "COMPLETED" && item.newRemarks && (
+                                                            <p className="mt-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">{item.newRemarks}</p>
+                                                        )}
+                                                    </article>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="py-12 text-center">
+                                                <History size={28} className="mx-auto text-slate-300"/>
+                                                <p className="mt-3 text-sm font-semibold text-slate-700">No activity recorded yet</p>
+                                                <p className="mt-1 text-xs text-slate-500">Changes made after history tracking was introduced will appear here.</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                    {historyData && historyData.totalPages > 1 && (
+                                        <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3">
+                                            <span className="text-xs text-slate-500">{historyData.totalElements} activities</span>
+                                            <div className="flex items-center gap-2">
+                                                <button type="button" disabled={historyPage <= 0 || historyLoading}
+                                                    onClick={() => void openTopicHistory(historyTopic, historyPage - 1)}
+                                                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40">Previous</button>
+                                                <span className="text-xs text-slate-500">{historyPage + 1} / {historyData.totalPages}</span>
+                                                <button type="button" disabled={historyPage + 1 >= historyData.totalPages || historyLoading}
+                                                    onClick={() => void openTopicHistory(historyTopic, historyPage + 1)}
+                                                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40">Next</button>
+                                            </div>
+                                        </div>
+                                    )}
                                 </section>
                             </div>
                         )}
