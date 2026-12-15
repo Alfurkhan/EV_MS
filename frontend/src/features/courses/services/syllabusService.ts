@@ -32,6 +32,7 @@ export interface SyllabusHistoryItem {
     id: number;
     actionType: "COMPLETED" | "REOPENED" | "REMARKS_UPDATED";
     facultyName: string;
+    unitTitle: string | null;
     topicTitle: string;
     topicNumbering: string | null;
     previousCompleted: boolean;
@@ -129,6 +130,16 @@ export async function updateSyllabusMilestones(
 
 export async function setSyllabusTopicCompletion(topicId: number, completed: boolean, remarks?: string | null): Promise<SyllabusTopic> {
     return (await api.put<SyllabusTopic>(`/syllabus/faculty/topics/${topicId}/completion`, { completed, remarks })).data;
+}
+
+export async function getSyllabusAssignmentHistory(
+    assignment: { academicYearId: number; gradeId: number; sectionId: number; subjectId: number },
+    page = 0,
+    size = 20,
+): Promise<SyllabusHistoryPage> {
+    return (await api.get<SyllabusHistoryPage>("/syllabus/faculty/history", {
+        params: { ...assignment, page, size },
+    })).data;
 }
 
 export async function getSyllabusTopicHistory(
