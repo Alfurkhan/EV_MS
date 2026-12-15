@@ -355,7 +355,7 @@ public class SyllabusTrackerService {
         Optional<Syllabus> existing = syllabusRepository
                 .findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
                         yearId, gradeId, sectionId, subjectId, facultyId);
-        Map<String, Boolean> previousCompletion = new HashMap<>();
+        Map<String, CompletionRecord> previousCompletion = new HashMap<>();
         Instant now = Instant.now();
         Syllabus syllabus;
         if (existing.isPresent()) {
@@ -364,8 +364,10 @@ public class SyllabusTrackerService {
             if (!resetProgress) {
                 topicRepository.findBySyllabusIdOrderByPositionAsc(syllabus.getId()).stream()
                         .filter(item -> !"SECTION".equals(item.getNodeType()))
+                        .filter(SyllabusTopic::isCompleted)
                         .forEach(item -> previousCompletion.put(
-                                item.getNodeType() + "|" + normalize(item.getTitle()), item.isCompleted()));
+                                item.getNodeType() + "|" + normalize(item.getTitle()),
+                                new CompletionRecord(item.getCompletedAt(), item.getRemarks())));
             }
             topicRepository.deleteBySyllabusId(syllabus.getId());
         } else {
@@ -422,13 +424,15 @@ public class SyllabusTrackerService {
             }
 
             String title = node.title().trim();
-            boolean completed = !resetProgress && previousCompletion.getOrDefault(
-                    nodeType + "|" + normalize(title), false);
+            CompletionRecord previous = resetProgress ? null
+                    : previousCompletion.get(nodeType + "|" + normalize(title));
+            boolean completed = previous != null && !"SECTION".equals(nodeType);
             SyllabusTopic entity = SyllabusTopic.builder()
                     .syllabus(saved).title(title).position(i + 1).nodeType(nodeType)
                     .displayNumber(cleanNumber(node.numbering())).parent(parent)
-                    .completed(completed && !"SECTION".equals(nodeType))
-                    .completedAt(completed && !"SECTION".equals(nodeType) ? now : null)
+                    .completed(completed)
+                    .completedAt(completed ? previous.completedAt() : null)
+                    .remarks(completed ? previous.remarks() : null)
                     .createdAt(now).updatedAt(now).build();
             savedNodes.add(topicRepository.save(entity));
         }
@@ -436,11 +440,13 @@ public class SyllabusTrackerService {
     }
 
     private void synchronizeSyllabusContent(Syllabus source, Syllabus target) {
-        Map<String, Boolean> previousCompletion = new HashMap<>();
+        Map<String, CompletionRecord> previousCompletion = new HashMap<>();
         topicRepository.findBySyllabusIdOrderByPositionAsc(target.getId()).stream()
                 .filter(item -> !"SECTION".equals(item.getNodeType()))
+                .filter(SyllabusTopic::isCompleted)
                 .forEach(item -> previousCompletion.put(
-                        item.getNodeType() + "|" + normalize(item.getTitle()), item.isCompleted()));
+                        item.getNodeType() + "|" + normalize(item.getTitle()),
+                        new CompletionRecord(item.getCompletedAt(), item.getRemarks())));
         topicRepository.deleteBySyllabusId(target.getId());
 
         Instant now = Instant.now();
@@ -458,13 +464,15 @@ public class SyllabusTrackerService {
         for (SyllabusTopic sourceTopic : topicRepository.findBySyllabusIdOrderByPositionAsc(source.getId())) {
             SyllabusTopic copiedParent = sourceTopic.getParent() == null
                     ? null : copiedTopics.get(sourceTopic.getParent().getId());
-            boolean completed = previousCompletion.getOrDefault(
-                    sourceTopic.getNodeType() + "|" + normalize(sourceTopic.getTitle()), false);
+            CompletionRecord previous = previousCompletion.get(
+                    sourceTopic.getNodeType() + "|" + normalize(sourceTopic.getTitle()));
+            boolean completed = previous != null && !"SECTION".equals(sourceTopic.getNodeType());
             SyllabusTopic copiedTopic = topicRepository.save(SyllabusTopic.builder()
                     .syllabus(target).title(sourceTopic.getTitle()).position(sourceTopic.getPosition())
                     .nodeType(sourceTopic.getNodeType()).displayNumber(sourceTopic.getDisplayNumber())
-                    .parent(copiedParent).completed(completed && !"SECTION".equals(sourceTopic.getNodeType()))
-                    .completedAt(completed && !"SECTION".equals(sourceTopic.getNodeType()) ? now : null)
+                    .parent(copiedParent).completed(completed)
+                    .completedAt(completed ? previous.completedAt() : null)
+                    .remarks(completed ? previous.remarks() : null)
                     .createdAt(now).updatedAt(now).build());
             copiedTopics.put(sourceTopic.getId(), copiedTopic);
         }
@@ -732,6 +740,7 @@ public class SyllabusTrackerService {
         }
     }
 
+    private record CompletionRecord(Instant completedAt, String remarks) {}
     public record ImportNode(String title, String nodeType, String numbering, Integer parentIndex) {}
     public record ImportPreview(String sourceFilename, int detectedTopicCount, List<ImportNode> nodes, List<String> warnings) {}
     public record TopicResponse(Long id, String title, int position, boolean completed, Instant completedAt,
