@@ -9,6 +9,7 @@ import {
     type AdminHistoryPage,
     type AdminSyllabusOverview,
     type AdminSubjectDetails,
+    type AdminSubjectProgress,
 } from "../services/adminSyllabusService";
 
 type Tab = "overview" | "history";
@@ -104,9 +105,7 @@ export default function AdminSyllabusOversightPage() {
     const grades = overview?.grades.filter(item => !yearId || item.academicYearId === Number(yearId)) ?? [];
     const sections = overview?.sections.filter(item => !gradeId || item.gradeId === Number(gradeId)) ?? [];
 
-    const openDetails = async (subjectId: number) => {
-        const subject = overview?.subjects.find(item => item.subjectId === subjectId);
-        if (!subject) return;
+    const openDetails = async (subject: AdminSubjectProgress) => {
         setDetailsLoading(true);
         try {
             const result = await getAdminSyllabusSubjectDetails({
@@ -171,7 +170,7 @@ export default function AdminSyllabusOversightPage() {
                             !overview?.subjects.length ? <div className="p-10 text-center"><BookOpen className="mx-auto text-slate-300" size={30}/><p className="mt-2 font-medium text-slate-700">No syllabus assignments found</p><p className="mt-1 text-sm text-slate-500">Try another academic year or check faculty grade assignments.</p></div> :
                             <div className="divide-y divide-slate-100">
                                 {overview.subjects.map((subject, index) => (
-                                    <button key={`${subject.academicYearId}-${subject.gradeId}-${subject.sectionId}-${subject.subjectId}-${index}`} onClick={() => void openDetails(subject.subjectId)} className="grid w-full grid-cols-1 items-center gap-3 px-5 py-4 text-left transition hover:bg-slate-50 md:grid-cols-[minmax(0,1.4fr)_minmax(180px,1fr)_auto_auto]">
+                                    <button key={`${subject.academicYearId}-${subject.gradeId}-${subject.sectionId}-${subject.subjectId}-${index}`} onClick={() => void openDetails(subject)} className="grid w-full grid-cols-1 items-center gap-3 px-5 py-4 text-left transition hover:bg-slate-50 md:grid-cols-[minmax(0,1.4fr)_minmax(180px,1fr)_auto_auto]">
                                         <div className="min-w-0"><p className="font-semibold text-slate-800">{subject.subjectName} <span className="font-normal text-slate-400">({subject.subjectCode})</span></p><p className="mt-1 text-xs text-slate-500">{subject.academicYearName} · {subject.gradeName} · Section {subject.sectionName}</p><p className="mt-1 truncate text-xs text-slate-500">{subject.facultyNames.length ? subject.facultyNames.join(", ") : "No faculty assigned"}</p></div>
                                         <div className="space-y-1.5"><div className="flex justify-between text-xs"><span className="text-slate-500">{subject.completedItems}/{subject.totalItems} completed</span><span className="font-semibold text-slate-700">{percent(subject.completionPercentage)}</span></div><ProgressBar value={subject.completionPercentage}/></div>
                                         <div className="text-xs text-slate-500">{subject.uploadedSyllabusCount}/{subject.assignedFacultyCount} uploaded</div>
