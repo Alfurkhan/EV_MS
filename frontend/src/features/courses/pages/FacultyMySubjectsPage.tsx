@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-    ArrowDown, ArrowLeft, ArrowUp, BookOpen, CalendarCheck, CalendarDays, Check, ChevronRight, FileText,
+    ArrowDown, ArrowDownUp, ArrowLeft, ArrowUp, BookOpen, CalendarCheck, CalendarDays, Check, ChevronRight, FileText,
     History, MessageSquare, Pencil, RefreshCw, Search, Trash2, Undo2, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -127,6 +127,7 @@ export default function FacultyMySubjectsPage() {
     const [historyData, setHistoryData] = useState<SyllabusHistoryPage | null>(null);
     const [historyLoading, setHistoryLoading] = useState(false);
     const [historyPage, setHistoryPage] = useState(0);
+    const [historySortDirection, setHistorySortDirection] = useState<"ASC" | "DESC">("ASC");
 
 
     const load = useCallback(async (showSuccess = false) => {
@@ -456,7 +457,7 @@ export default function FacultyMySubjectsPage() {
         }
     };
 
-    const openAssignmentHistory = async (page = 0) => {
+    const openAssignmentHistory = async (page = 0, direction = historySortDirection) => {
         if (!selected) return;
         setHistoryOpen(true);
         setHistoryLoading(true);
@@ -467,7 +468,7 @@ export default function FacultyMySubjectsPage() {
                 gradeId: selected.gradeId,
                 sectionId: selected.sectionId,
                 subjectId: selected.subjectId,
-            }, page, 20);
+            }, page, 20, direction);
             setHistoryData(result);
         } catch (error: any) {
             toast.error(error?.response?.data?.message ?? "Could not load syllabus history.");
@@ -868,13 +869,8 @@ export default function FacultyMySubjectsPage() {
                                             className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
                                     </div>
                                 </div>
-                                <div className="mt-3 flex justify-end">
-                                    <button type="button" onClick={() => void openAssignmentHistory(0)}
-                                        className="inline-flex items-center gap-2 rounded-lg border border-brand/25 bg-brand-soft/40 px-3.5 py-2 text-sm font-semibold text-brand transition hover:bg-brand-soft">
-                                        <History size={16}/> Syllabus History
-                                    </button>
-                                </div>
-                                <div className="mt-3 flex flex-wrap gap-2">
+                                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex flex-wrap gap-2">
                                     {(["ALL", "PENDING", "COMPLETED"] as StatusFilter[]).map((filter) => (
                                         <button key={filter} type="button" onClick={() => setStatusFilter(filter)}
                                             className={statusFilter === filter
@@ -883,6 +879,11 @@ export default function FacultyMySubjectsPage() {
                                             {filter === "ALL" ? "All topics" : filter === "PENDING" ? "Pending" : "Completed"}
                                         </button>
                                     ))}
+                                    </div>
+                                    <button type="button" onClick={() => void openAssignmentHistory(0)}
+                                        className="inline-flex items-center gap-2 rounded-lg border border-brand/25 bg-brand-soft/40 px-3.5 py-2 text-sm font-semibold text-brand transition hover:bg-brand-soft">
+                                        <History size={16}/> Syllabus History
+                                    </button>
                                 </div>
                                 <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
                                     <div className="overflow-x-auto">
@@ -1015,6 +1016,18 @@ export default function FacultyMySubjectsPage() {
                                             aria-label="Close history" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={18}/></button>
                                     </div>
                                     <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+                                        <div className="mb-4 flex justify-end">
+                                            <button type="button" disabled={historyLoading}
+                                                onClick={() => {
+                                                    const nextDirection = historySortDirection === "ASC" ? "DESC" : "ASC";
+                                                    setHistorySortDirection(nextDirection);
+                                                    void openAssignmentHistory(0, nextDirection);
+                                                }}
+                                                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-brand/30 hover:bg-brand-soft/40 hover:text-brand disabled:opacity-50">
+                                                <ArrowDownUp size={14}/>
+                                                {historySortDirection === "ASC" ? "Newest first" : "Oldest first"}
+                                            </button>
+                                        </div>
                                         {historyLoading ? (
                                             <div className="py-12 text-center text-sm text-slate-500">Loading activity history…</div>
                                         ) : historyData?.items.length ? (
