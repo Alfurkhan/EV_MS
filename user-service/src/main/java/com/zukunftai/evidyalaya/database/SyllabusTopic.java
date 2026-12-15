@@ -46,6 +46,9 @@ public class SyllabusTopic {
     @Column(name = "completed_at")
     private Instant completedAt;
 
+    @Column(columnDefinition = "TEXT")
+    private String remarks;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
