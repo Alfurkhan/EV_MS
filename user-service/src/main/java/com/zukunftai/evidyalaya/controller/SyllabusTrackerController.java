@@ -81,6 +81,17 @@ public class SyllabusTrackerController {
         return syllabusService.setTopicCompletion(topicId, request.completed(), request.remarks());
     }
 
+    @GetMapping("/history")
+    public SyllabusTrackerService.SyllabusHistoryPage getAssignmentHistory(
+            @RequestParam Long academicYearId,
+            @RequestParam Long gradeId,
+            @RequestParam Long sectionId,
+            @RequestParam Long subjectId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return syllabusService.getAssignmentHistory(academicYearId, gradeId, sectionId, subjectId, page, size);
+    }
+
     @GetMapping("/topics/{topicId}/history")
     public SyllabusTrackerService.SyllabusHistoryPage getTopicHistory(
             @PathVariable Long topicId,
