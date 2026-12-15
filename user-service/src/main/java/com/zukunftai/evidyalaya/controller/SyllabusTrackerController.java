@@ -81,6 +81,14 @@ public class SyllabusTrackerController {
         return syllabusService.setTopicCompletion(topicId, request.completed(), request.remarks());
     }
 
+    @GetMapping("/topics/{topicId}/history")
+    public SyllabusTrackerService.SyllabusHistoryPage getTopicHistory(
+            @PathVariable Long topicId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return syllabusService.getTopicHistory(topicId, page, size);
+    }
+
     public record CompletionRequest(boolean completed, String remarks) {}
     public record ScheduleRequest(LocalDate startDate, LocalDate endDate) {}
     public record MilestonesRequest(java.util.List<SyllabusTrackerService.MilestoneRequest> milestones) {}
