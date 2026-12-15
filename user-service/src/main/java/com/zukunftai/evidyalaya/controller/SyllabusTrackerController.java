@@ -88,8 +88,10 @@ public class SyllabusTrackerController {
             @RequestParam Long sectionId,
             @RequestParam Long subjectId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return syllabusService.getAssignmentHistory(academicYearId, gradeId, sectionId, subjectId, page, size);
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "ASC") String sortDirection) {
+        return syllabusService.getAssignmentHistory(academicYearId, gradeId, sectionId, subjectId,
+                page, size, sortDirection);
     }
 
     @GetMapping("/topics/{topicId}/history")
