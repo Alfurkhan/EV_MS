@@ -9,4 +9,8 @@ public interface SyllabusActivityHistoryRepository extends JpaRepository<Syllabu
     Page<SyllabusActivityHistory> findByFacultyIdAndAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndTopicIdentityKey(
             Long facultyId, Long academicYearId, Long gradeId, Long sectionId, Long subjectId,
             String topicIdentityKey, Pageable pageable);
+
+    Page<SyllabusActivityHistory> findByFacultyIdAndAcademicYearIdAndGradeIdAndSectionIdAndSubjectId(
+            Long facultyId, Long academicYearId, Long gradeId, Long sectionId, Long subjectId,
+            Pageable pageable);
 }
