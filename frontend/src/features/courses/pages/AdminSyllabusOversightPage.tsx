@@ -110,7 +110,7 @@ export default function AdminSyllabusOversightPage() {
         try {
             const result = await getAdminSyllabusSubjectDetails({
                 academicYearId: subject.academicYearId, gradeId: subject.gradeId,
-                sectionId: subject.sectionId, subjectId,
+                sectionId: subject.sectionId, subjectId: subject.subjectId,
             });
             setDetails(result);
         } catch (error: any) {
