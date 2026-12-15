@@ -209,6 +209,19 @@ public class SyllabusTrackerService {
         if (syllabuses.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Upload a syllabus before setting its schedule.");
         }
+        if (startDate == null) {
+            syllabuses.forEach(item -> item.setMilestonesJson("[]"));
+        } else {
+            for (Syllabus item : syllabuses) {
+                for (MilestoneRequest milestone : readMilestoneRequests(item)) {
+                    if (milestone.targetDate() == null || milestone.targetDate().isBefore(startDate)
+                            || milestone.targetDate().isAfter(endDate)) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                "The new schedule excludes one or more saved milestone dates. Update the milestone plan first, or choose a wider schedule.");
+                    }
+                }
+            }
+        }
         Instant now = Instant.now();
         syllabuses.forEach(item -> {
             item.setStartDate(startDate);
@@ -285,15 +298,18 @@ public class SyllabusTrackerService {
         return normalize((numbering == null ? "" : numbering) + "|" + title);
     }
 
-    private List<MilestoneResponse> readMilestones(Syllabus syllabus) {
+    private List<MilestoneRequest> readMilestoneRequests(Syllabus syllabus) {
         if (syllabus.getMilestonesJson() == null || syllabus.getMilestonesJson().isBlank()) return List.of();
         try {
-            List<MilestoneRequest> stored = objectMapper.readValue(syllabus.getMilestonesJson(),
-                    new TypeReference<List<MilestoneRequest>>() {});
-            return stored.stream().map(item -> new MilestoneResponse(item.key(), item.title(), null, item.targetDate())).toList();
+            return objectMapper.readValue(syllabus.getMilestonesJson(), new TypeReference<List<MilestoneRequest>>() {});
         } catch (Exception ignored) {
             return List.of();
         }
+    }
+
+    private List<MilestoneResponse> readMilestones(Syllabus syllabus) {
+        return readMilestoneRequests(syllabus).stream()
+                .map(item -> new MilestoneResponse(item.key(), item.title(), null, item.targetDate())).toList();
     }
 
     @Transactional
@@ -365,7 +381,19 @@ public class SyllabusTrackerService {
         if (scheduleSource != null) {
             syllabus.setStartDate(scheduleSource.getStartDate());
             syllabus.setEndDate(scheduleSource.getEndDate());
-            syllabus.setMilestonesJson(scheduleSource.getMilestonesJson());
+            Set<String> currentUnitKeys = new HashSet<>();
+            for (ImportNode node : nodes) {
+                if ("SECTION".equalsIgnoreCase(node.nodeType())) {
+                    currentUnitKeys.add(milestoneKey(node.numbering(), node.title()));
+                }
+            }
+            try {
+                List<MilestoneRequest> retained = readMilestoneRequests(scheduleSource).stream()
+                        .filter(item -> currentUnitKeys.contains(item.key())).toList();
+                syllabus.setMilestonesJson(objectMapper.writeValueAsString(retained));
+            } catch (Exception ex) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not preserve matching syllabus milestones.", ex);
+            }
         }
         syllabus.setSourcePath(storedName);
         syllabus.setSourceName(originalName);
@@ -422,6 +450,7 @@ public class SyllabusTrackerService {
         target.setSourceSize(source.getSourceSize());
         target.setStartDate(source.getStartDate());
         target.setEndDate(source.getEndDate());
+        target.setMilestonesJson(source.getMilestonesJson());
         target.setUpdatedAt(now);
         syllabusRepository.save(target);
 
@@ -457,6 +486,7 @@ public class SyllabusTrackerService {
                 .sourcePath(source.getSourcePath()).sourceName(source.getSourceName())
                 .sourceContentType(source.getSourceContentType()).sourceSize(source.getSourceSize())
                 .startDate(source.getStartDate()).endDate(source.getEndDate())
+                .milestonesJson(source.getMilestonesJson())
                 .createdAt(now).updatedAt(now).build());
 
         Map<Long, SyllabusTopic> copiedTopics = new HashMap<>();
