@@ -41,6 +41,7 @@ import StudentAssignmentsPage from "./features/assignments/pages/StudentAssignme
 import StudentAssessmentsPage from "./features/assessments/pages/StudentAssessmentsPage";
 import AdminAssignmentsPage from "./features/assignments/pages/AdminAssignmentsPage";
 import AdminAssessmentsPage from "./features/assessments/pages/AdminAssessmentsPage";
+import AdminSyllabusOversightPage from "./features/courses/pages/AdminSyllabusOversightPage";
 
 export default function App() {
     return (
@@ -162,6 +163,15 @@ export default function App() {
                                 allowedRoles={["ROLE_ADMIN"]}
                             >
                                 <AcademicManagementPage />
+                            </RoleProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/syllabus-oversight"
+                        element={
+                            <RoleProtectedRoute allowedRoles={["ROLE_ADMIN"]}>
+                                <AdminSyllabusOversightPage />
                             </RoleProtectedRoute>
                         }
                     />
