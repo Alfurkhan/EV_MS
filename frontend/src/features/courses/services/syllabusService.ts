@@ -22,6 +22,7 @@ export interface SyllabusTopic {
     position: number;
     completed: boolean;
     completedAt: string | null;
+    remarks: string | null;
     nodeType: SyllabusNodeType;
     numbering: string | null;
     parentId: number | null;
@@ -105,8 +106,8 @@ export async function updateSyllabusMilestones(
     return (await api.put<SyllabusMilestone[]>("/syllabus/faculty/milestones", { milestones }, { params: assignment })).data;
 }
 
-export async function setSyllabusTopicCompletion(topicId: number, completed: boolean): Promise<SyllabusTopic> {
-    return (await api.put<SyllabusTopic>(`/syllabus/faculty/topics/${topicId}/completion`, { completed })).data;
+export async function setSyllabusTopicCompletion(topicId: number, completed: boolean, remarks?: string | null): Promise<SyllabusTopic> {
+    return (await api.put<SyllabusTopic>(`/syllabus/faculty/topics/${topicId}/completion`, { completed, remarks })).data;
 }
 
 export async function removeSyllabusForAssignment(
