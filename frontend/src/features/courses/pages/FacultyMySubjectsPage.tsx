@@ -8,7 +8,7 @@ import { getActiveAcademicYear, type AcademicYear } from "../../academic/service
 import { getMyTeachingAssignments, type FacultyTeachingAssignment } from "../services/subjectService";
 import {
     getSyllabusForAssignment, previewSyllabus, saveSyllabus, setSyllabusTopicCompletion, removeSyllabusForAssignment, getSyllabusAssignmentHistory,
-    updateSyllabusSchedule, updateSyllabusMilestones, getSyllabusTopicHistory, type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft, type SyllabusHistoryPage,
+    updateSyllabusSchedule, updateSyllabusMilestones, type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft, type SyllabusHistoryPage,
 } from "../services/syllabusService";
 
 type TeachingAssignment = FacultyTeachingAssignment & { key: string };
