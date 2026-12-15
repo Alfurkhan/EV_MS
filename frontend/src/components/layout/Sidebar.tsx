@@ -10,6 +10,7 @@ import {
     CalendarCheck,
     CalendarDays,
     BookOpen,
+    BookMarked,
     ClipboardList,
     School,
     Bell,
@@ -148,6 +149,12 @@ const menu: MenuSection[] = [
                 label: "My Subjects",
                 path: "/courses",
                 allowedRoles: ["ROLE_FACULTY"],
+            },
+            {
+                icon: BookMarked,
+                label: "Syllabus Oversight",
+                path: "/syllabus-oversight",
+                allowedRoles: ["ROLE_ADMIN"],
             },
             {
                 icon: School,
