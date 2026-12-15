@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDownUp, BookOpen, ChevronLeft, ChevronRight, Clock3, RefreshCw } from "lucide-react";
+import { ArrowDownUp, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Clock3, Filter, Maximize2, Minimize2, RefreshCw, X } from "lucide-react";
 import toast from "react-hot-toast";
 import {
     getAdminSyllabusHistory,
@@ -67,6 +67,9 @@ export default function AdminSyllabusOversightPage() {
     const [subjectId, setSubjectId] = useState("");
     const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
     const [historyPage, setHistoryPage] = useState(0);
+    const [overviewFiltersOpen, setOverviewFiltersOpen] = useState(true);
+    const [historyFiltersOpen, setHistoryFiltersOpen] = useState(true);
+    const [detailsCollapsed, setDetailsCollapsed] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -113,10 +116,18 @@ export default function AdminSyllabusOversightPage() {
                 sectionId: subject.sectionId, subjectId: subject.subjectId,
             });
             setDetails(result);
+            setDetailsCollapsed(false);
         } catch (error: any) {
             toast.error(error?.response?.data?.message ?? "Could not load subject details.");
         } finally { setDetailsLoading(false); }
     };
+
+    const filteredSubjects = (overview?.subjects ?? []).filter(s => !subjectId || s.subjectId === Number(subjectId));
+    const filteredCompleted = filteredSubjects.reduce((n, s) => n + s.completedItems, 0);
+    const filteredTotal = filteredSubjects.reduce((n, s) => n + s.totalItems, 0);
+    const filteredFacultyCount = new Set(filteredSubjects.flatMap(s => s.facultyNames)).size;
+    const filteredUploaded = filteredSubjects.reduce((n, s) => n + s.uploadedSyllabusCount, 0);
+    const filteredPercent = filteredTotal ? Math.round(filteredCompleted * 100 / filteredTotal) : 0;
 
     const clearFilters = () => {
         setYearId(""); setGradeId(""); setSectionId(""); setSubjectId(""); setFacultyId("");
@@ -135,41 +146,59 @@ export default function AdminSyllabusOversightPage() {
                 </button>
             </header>
 
-            <div className="flex gap-1 border-b border-slate-200">
-                <button onClick={() => setTab("overview")} className={`border-b-2 px-4 py-3 text-sm font-semibold ${tab === "overview" ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800"}`}>Overview</button>
-                <button onClick={() => { setTab("history"); setHistoryPage(0); }} className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${tab === "history" ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800"}`}><Clock3 size={15}/> Activity History</button>
+            <div className="inline-flex w-fit max-w-full flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                <button type="button" onClick={() => setTab("overview")} className={tab === "overview" ? "inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm" : "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-white/70"}><BookOpen size={16}/> Overview</button>
+                <button type="button" onClick={() => { setTab("history"); setHistoryPage(0); }} className={tab === "history" ? "inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm" : "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-white/70"}><Clock3 size={16}/> Activity History</button>
             </div>
 
-            <section className={`${cardClass} space-y-3`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-700">Filter syllabus records</p>
-                    {(yearId || gradeId || sectionId) && <button onClick={clearFilters} className="text-xs font-semibold text-brand hover:underline">Clear filters</button>}
-                </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Academic year</span><select className={selectClass} value={yearId} onChange={e => { setYearId(e.target.value); setGradeId(""); setSectionId(""); setDetails(null); setHistoryPage(0); }}><option value="">All academic years</option>{overview?.academicYears.map(y => <option key={y.id} value={y.id}>{y.name}{y.active ? " (Active)" : ""}</option>)}</select></label>
-                    <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Grade</span><select className={selectClass} value={gradeId} onChange={e => { setGradeId(e.target.value); setSectionId(""); setDetails(null); setHistoryPage(0); }}><option value="">All grades</option>{grades.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
-                    <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Section</span><select className={selectClass} value={sectionId} onChange={e => { setSectionId(e.target.value); setDetails(null); setHistoryPage(0); }}><option value="">All sections</option>{sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-                </div>
-            </section>
+            {tab === "overview" ? (
+                <section className={cardClass}>
+                    <div className="flex items-center justify-between gap-3">
+                        <button type="button" onClick={() => setOverviewFiltersOpen(v => !v)} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-brand"/> Filters <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{[yearId,gradeId,sectionId,subjectId].filter(Boolean).length} active</span><ChevronDown size={16} className={overviewFiltersOpen ? "rotate-180" : ""}/></button>
+                        {(yearId || gradeId || sectionId || subjectId) && <button onClick={clearFilters} className="text-xs font-semibold text-brand hover:underline">Clear filters</button>}
+                    </div>
+                    {overviewFiltersOpen && <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Academic year</span><select className={selectClass} value={yearId} onChange={e => { setYearId(e.target.value); setGradeId(""); setSectionId(""); setDetails(null); setHistoryPage(0); }}><option value="">All academic years</option>{overview?.academicYears.map(y => <option key={y.id} value={y.id}>{y.name}{y.active ? " (Active)" : ""}</option>)}</select></label>
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Grade</span><select className={selectClass} value={gradeId} onChange={e => { setGradeId(e.target.value); setSectionId(""); setDetails(null); setHistoryPage(0); }}><option value="">All grades</option>{grades.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Section</span><select className={selectClass} value={sectionId} onChange={e => { setSectionId(e.target.value); setDetails(null); setHistoryPage(0); }}><option value="">All sections</option>{sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Subject</span><select className={selectClass} value={subjectId} onChange={e => { setSubjectId(e.target.value); setDetails(null); }}><option value="">All subjects</option>{Array.from(new Map((overview?.subjects ?? []).map(s => [s.subjectId,s.subjectName] as const))).map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+                    </div>}
+                </section>
+            ) : (
+                <section className={cardClass}>
+                    <div className="flex items-center justify-between gap-3">
+                        <button type="button" onClick={() => setHistoryFiltersOpen(v => !v)} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-brand"/> Filters <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{[yearId,gradeId,sectionId,facultyId,subjectId,actionType].filter(Boolean).length} active</span><ChevronDown size={16} className={historyFiltersOpen ? "rotate-180" : ""}/></button>
+                        {(yearId || gradeId || sectionId || facultyId || subjectId || actionType) && <button onClick={clearFilters} className="text-xs font-semibold text-brand hover:underline">Clear filters</button>}
+                    </div>
+                    {historyFiltersOpen && <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Academic year</span><select className={selectClass} value={yearId} onChange={e => { setYearId(e.target.value); setGradeId(""); setSectionId(""); setHistoryPage(0); }}><option value="">All academic years</option>{overview?.academicYears.map(y => <option key={y.id} value={y.id}>{y.name}{y.active ? " (Active)" : ""}</option>)}</select></label>
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Grade</span><select className={selectClass} value={gradeId} onChange={e => { setGradeId(e.target.value); setSectionId(""); setHistoryPage(0); }}><option value="">All grades</option>{grades.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Section</span><select className={selectClass} value={sectionId} onChange={e => { setSectionId(e.target.value); setHistoryPage(0); }}><option value="">All sections</option>{sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Faculty</span><select className={selectClass} value={facultyId} onChange={e => { setFacultyId(e.target.value); setHistoryPage(0); }}><option value="">All faculty</option>{overview?.faculties.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Subject</span><select className={selectClass} value={subjectId} onChange={e => { setSubjectId(e.target.value); setHistoryPage(0); }}><option value="">All subjects</option>{Array.from(new Map((overview?.subjects ?? []).map(s => [s.subjectId,s.subjectName] as const))).map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+                        <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Activity</span><select className={selectClass} value={actionType} onChange={e => { setActionType(e.target.value); setHistoryPage(0); }}><option value="">All actions</option><option value="COMPLETED">Completed</option><option value="REOPENED">Reopened</option><option value="REMARKS_UPDATED">Remarks updated</option></select></label>
+                    </div>}
+                </section>
+            )}
 
             {tab === "overview" ? (
                 <>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        <Metric label="Overall completion" value={loading ? "—" : percent(overview?.completionPercentage ?? 0)} helper="Based on completed learning items"/>
-                        <Metric label="Completed items" value={loading ? "—" : (overview?.completedItems ?? 0).toLocaleString()} helper={`of ${(overview?.totalItems ?? 0).toLocaleString()} learning items`}/>
-                        <Metric label="Faculty assignments" value={loading ? "—" : (overview?.assignedFacultyCount ?? 0).toLocaleString()} helper="Across filtered subjects and sections"/>
-                        <Metric label="Syllabuses uploaded" value={loading ? "—" : (overview?.uploadedSyllabusCount ?? 0).toLocaleString()} helper="Faculty syllabus records"/>
+                        <Metric label="Overall completion" value={loading ? "—" : percent(filteredPercent)} helper="Based on completed learning items"/>
+                        <Metric label="Completed items" value={loading ? "—" : filteredCompleted.toLocaleString()} helper={`of ${filteredTotal.toLocaleString()} learning items`}/>
+                        <Metric label="Faculty assignments" value={loading ? "—" : filteredFacultyCount.toLocaleString()} helper="Across filtered subjects and sections"/>
+                        <Metric label="Syllabuses uploaded" value={loading ? "—" : filteredUploaded.toLocaleString()} helper="Faculty syllabus records"/>
                     </div>
 
                     <section className={`${cardClass} overflow-hidden p-0`}>
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
                             <div><h2 className="font-semibold text-slate-800">Subject-wise progress</h2><p className="mt-0.5 text-xs text-slate-500">Select a subject row to inspect its unit and faculty breakdown.</p></div>
-                            <span className="text-xs text-slate-500">{overview?.subjects.length ?? 0} subject/class records</span>
+                            <span className="text-xs text-slate-500">{filteredSubjects.length} subject/class records</span>
                         </div>
                         {loading ? <div className="p-10 text-center text-sm text-slate-500">Loading syllabus progress…</div> :
-                            !overview?.subjects.length ? <div className="p-10 text-center"><BookOpen className="mx-auto text-slate-300" size={30}/><p className="mt-2 font-medium text-slate-700">No syllabus assignments found</p><p className="mt-1 text-sm text-slate-500">Try another academic year or check faculty grade assignments.</p></div> :
+                            !filteredSubjects.length ? <div className="p-10 text-center"><BookOpen className="mx-auto text-slate-300" size={30}/><p className="mt-2 font-medium text-slate-700">No syllabus assignments found</p><p className="mt-1 text-sm text-slate-500">Try another academic year or check faculty grade assignments.</p></div> :
                             <div className="divide-y divide-slate-100">
-                                {overview.subjects.map((subject, index) => (
+                                {filteredSubjects.map((subject, index) => (
                                     <button key={`${subject.academicYearId}-${subject.gradeId}-${subject.sectionId}-${subject.subjectId}-${index}`} onClick={() => void openDetails(subject)} className="grid w-full grid-cols-1 items-center gap-3 px-5 py-4 text-left transition hover:bg-slate-50 md:grid-cols-[minmax(0,1.4fr)_minmax(180px,1fr)_auto_auto]">
                                         <div className="min-w-0"><p className="font-semibold text-slate-800">{subject.subjectName} <span className="font-normal text-slate-400">({subject.subjectCode})</span></p><p className="mt-1 text-xs text-slate-500">{subject.academicYearName} · {subject.gradeName} · Section {subject.sectionName}</p><p className="mt-1 truncate text-xs text-slate-500">{subject.facultyNames.length ? subject.facultyNames.join(", ") : "No faculty assigned"}</p></div>
                                         <div className="space-y-1.5"><div className="flex justify-between text-xs"><span className="text-slate-500">{subject.completedItems}/{subject.totalItems} completed</span><span className="font-semibold text-slate-700">{percent(subject.completionPercentage)}</span></div><ProgressBar value={subject.completionPercentage}/></div>
@@ -180,13 +209,23 @@ export default function AdminSyllabusOversightPage() {
                             </div>}
                     </section>
 
-                    {detailsLoading && <div className="text-center text-sm text-slate-500">Loading subject details…</div>}
-                    {details && <section className={`${cardClass} space-y-4`}>
-                        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-800">{details.subjectName} · Subject details</h2><p className="text-sm text-slate-500">{details.academicYearName} · {details.gradeName} · Section {details.sectionName}</p></div><button onClick={() => setDetails(null)} className="text-sm font-semibold text-brand hover:underline">Close details</button></div>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3"><Metric label="Completion" value={percent(details.completionPercentage)}/><Metric label="Learning items" value={`${details.completedItems}/${details.totalItems}`}/><Metric label="Syllabus coverage" value={`${details.uploadedSyllabusCount}/${details.assignedFacultyCount}`} helper="Faculty syllabuses uploaded"/></div>
-                        <div><p className="mb-2 text-sm font-semibold text-slate-700">Assigned faculty</p><div className="flex flex-wrap gap-2">{details.facultyNames.map(name => <span key={name} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700">{name}</span>)}</div></div>
-                        <div><p className="mb-3 text-sm font-semibold text-slate-700">Unit-wise progress</p>{details.units.length ? <div className="space-y-3">{details.units.map((unit, i) => <div key={`${unit.facultyName}-${unit.unitTitle}-${i}`} className="rounded-lg border border-slate-100 p-3"><div className="flex flex-wrap justify-between gap-2"><p className="text-sm font-semibold text-slate-800">{unit.unitTitle}</p><p className="text-xs text-slate-500">{unit.facultyName}</p></div><div className="mt-2 flex items-center gap-3"><div className="flex-1"><ProgressBar value={unit.completionPercentage}/></div><span className="w-20 text-right text-xs font-semibold text-slate-600">{unit.completedItems}/{unit.totalItems} · {percent(unit.completionPercentage)}</span></div></div>)}</div> : <p className="text-sm text-slate-500">No unit headings are available in the uploaded syllabuses.</p>}</div>
-                    </section>}
+                    {detailsLoading && <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/35 p-4"><div className="rounded-xl bg-white px-6 py-5 text-sm font-medium text-slate-700 shadow-xl">Loading subject details…</div></div>}
+                    {details && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]" onMouseDown={e => { if (e.target === e.currentTarget) setDetails(null); }}>
+                        <section role="dialog" aria-modal="true" aria-labelledby="syllabus-subject-details-title" className={`flex w-full ${detailsCollapsed ? "max-w-xl" : "max-w-4xl"} max-h-[88vh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition-all`}>
+                            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                                <div><h2 id="syllabus-subject-details-title" className="text-lg font-bold text-slate-800">{details.subjectName} · Subject details</h2><p className="text-sm text-slate-500">{details.academicYearName} · {details.gradeName} · Section {details.sectionName}</p></div>
+                                <div className="flex shrink-0 items-center gap-1">
+                                    <button type="button" onClick={() => setDetailsCollapsed(v => !v)} title={detailsCollapsed ? "Expand details" : "Collapse details"} className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">{detailsCollapsed ? <Maximize2 size={17}/> : <Minimize2 size={17}/>}</button>
+                                    <button type="button" onClick={() => setDetails(null)} title="Close details" className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"><X size={18}/></button>
+                                </div>
+                            </div>
+                            {!detailsCollapsed && <div className="space-y-4 overflow-y-auto p-5">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3"><Metric label="Completion" value={percent(details.completionPercentage)}/><Metric label="Learning items" value={`${details.completedItems}/${details.totalItems}`}/><Metric label="Syllabus coverage" value={`${details.uploadedSyllabusCount}/${details.assignedFacultyCount}`} helper="Faculty syllabuses uploaded"/></div>
+                                <div><p className="mb-2 text-sm font-semibold text-slate-700">Assigned faculty</p><div className="flex flex-wrap gap-2">{details.facultyNames.map(name => <span key={name} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700">{name}</span>)}</div></div>
+                                <div><p className="mb-3 text-sm font-semibold text-slate-700">Unit-wise progress</p>{details.units.length ? <div className="space-y-3">{details.units.map((unit, i) => <div key={`${unit.facultyName}-${unit.unitTitle}-${i}`} className="rounded-lg border border-slate-100 p-3"><div className="flex flex-wrap justify-between gap-2"><p className="text-sm font-semibold text-slate-800">{unit.unitTitle}</p><p className="text-xs text-slate-500">{unit.facultyName}</p></div><div className="mt-2 flex items-center gap-3"><div className="flex-1"><ProgressBar value={unit.completionPercentage}/></div><span className="w-20 text-right text-xs font-semibold text-slate-600">{unit.completedItems}/{unit.totalItems} · {percent(unit.completionPercentage)}</span></div></div>)}</div> : <p className="text-sm text-slate-500">No unit headings are available in the uploaded syllabuses.</p>}</div>
+                            </div>}
+                        </section>
+                    </div>}
                 </>
             ) : (
                 <section className={`${cardClass} overflow-hidden p-0`}>
