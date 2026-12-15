@@ -12,6 +12,9 @@ public interface SyllabusRepository extends JpaRepository<Syllabus, Long> {
     List<Syllabus> findByAcademicYearIdAndGradeIdAndSubjectIdOrderByUpdatedAtDesc(
             Long academicYearId, Long gradeId, Long subjectId);
 
+    @EntityGraph(attributePaths = {"academicYear", "grade", "section", "subject", "faculty"})
+    List<Syllabus> findAllByOrderByIdAsc();
+
     boolean existsBySourcePath(String sourcePath);
 
     @EntityGraph(attributePaths = {"academicYear", "grade", "section", "subject"})
