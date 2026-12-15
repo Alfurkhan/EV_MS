@@ -3,6 +3,7 @@ import api from "../../../api/axios";
 export interface AdminYearOption { id: number; name: string; active: boolean }
 export interface AdminGradeOption { id: number; name: string; academicYearId: number }
 export interface AdminSectionOption { id: number; name: string; gradeId: number }
+export interface AdminFacultyOption { id: number; name: string }
 export interface AdminSubjectProgress {
     academicYearId: number; gradeId: number; sectionId: number; subjectId: number;
     academicYearName: string; gradeName: string; sectionName: string;
@@ -11,7 +12,7 @@ export interface AdminSubjectProgress {
     completionPercentage: number; facultyNames: string[];
 }
 export interface AdminSyllabusOverview {
-    academicYears: AdminYearOption[]; grades: AdminGradeOption[]; sections: AdminSectionOption[];
+    academicYears: AdminYearOption[]; grades: AdminGradeOption[]; sections: AdminSectionOption[]; faculties: AdminFacultyOption[];
     subjects: AdminSubjectProgress[]; completionPercentage: number; completedItems: number;
     totalItems: number; assignedFacultyCount: number; uploadedSyllabusCount: number;
 }
@@ -48,7 +49,7 @@ export async function getAdminSyllabusSubjectDetails(params: {
     return (await api.get<AdminSubjectDetails>(`/syllabus/admin/subjects/${subjectId}/details`, { params: filters })).data;
 }
 export async function getAdminSyllabusHistory(params: {
-    academicYearId?: number; gradeId?: number; sectionId?: number; subjectId?: number;
+    academicYearId?: number; gradeId?: number; sectionId?: number; subjectId?: number; facultyId?: number;
     actionType?: string; page?: number; size?: number; sortDirection?: "ASC" | "DESC";
 } = {}): Promise<AdminHistoryPage> {
     return (await api.get<AdminHistoryPage>("/syllabus/admin/history", { params })).data;
