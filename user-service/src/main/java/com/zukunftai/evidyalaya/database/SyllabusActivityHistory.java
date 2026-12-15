@@ -61,6 +61,9 @@ public class SyllabusActivityHistory {
     @Column(name = "topic_identity_key", nullable = false, length = 64)
     private String topicIdentityKey;
 
+    @Column(name = "unit_title", length = 1000)
+    private String unitTitle;
+
     @Column(name = "topic_title", nullable = false, length = 1000)
     private String topicTitle;
 
