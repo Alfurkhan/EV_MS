@@ -125,7 +125,7 @@ export default function AdminSyllabusOversightPage() {
     const filteredSubjects = (overview?.subjects ?? []).filter(s => !subjectId || s.subjectId === Number(subjectId));
     const filteredCompleted = filteredSubjects.reduce((n, s) => n + s.completedItems, 0);
     const filteredTotal = filteredSubjects.reduce((n, s) => n + s.totalItems, 0);
-    const filteredFacultyCount = new Set(filteredSubjects.flatMap(s => s.facultyNames)).size;
+    const filteredFacultyCount = filteredSubjects.reduce((n, s) => n + s.assignedFacultyCount, 0);
     const filteredUploaded = filteredSubjects.reduce((n, s) => n + s.uploadedSyllabusCount, 0);
     const filteredPercent = filteredTotal ? Math.round(filteredCompleted * 100 / filteredTotal) : 0;
 
