@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-    ArrowDown, ArrowLeft, ArrowUp, BookOpen, CalendarDays, Check, ChevronRight, FileText,
-    RefreshCw, Search, Trash2, Undo2, X,
+    ArrowDown, ArrowLeft, ArrowUp, BookOpen, CalendarCheck, CalendarDays, Check, ChevronRight, FileText,
+    MessageSquare, Pencil, RefreshCw, Search, Trash2, Undo2, X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { getActiveAcademicYear, type AcademicYear } from "../../academic/services/academicYearService";
@@ -113,6 +113,9 @@ export default function FacultyMySubjectsPage() {
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
     const [updatingTopicId, setUpdatingTopicId] = useState<number | null>(null);
+    const [completionTopic, setCompletionTopic] = useState<Syllabus["topics"][number] | null>(null);
+    const [completionRemarks, setCompletionRemarks] = useState("");
+    const [savingCompletion, setSavingCompletion] = useState(false);
     const [scheduleOpen, setScheduleOpen] = useState(false);
     const [scheduleStartDate, setScheduleStartDate] = useState("");
     const [scheduleEndDate, setScheduleEndDate] = useState("");
@@ -448,21 +451,29 @@ export default function FacultyMySubjectsPage() {
         }
     };
 
-    const toggleTopic = async (topicId: number, completed: boolean) => {
+    const openCompletionDialog = (topic: Syllabus["topics"][number]) => {
+        setCompletionTopic(topic);
+        setCompletionRemarks(topic.remarks ?? "");
+    };
+
+    const toggleTopic = async (topicId: number, completed: boolean, remarks: string | null = null) => {
         if (!syllabus) return;
         setUpdatingTopicId(topicId);
+        setSavingCompletion(true);
         try {
-            const updated = await setSyllabusTopicCompletion(topicId, completed);
+            const updated = await setSyllabusTopicCompletion(topicId, completed, remarks);
             setSyllabus((current) => current ? {
                 ...current,
-                completedTopics: current.completedTopics + (completed ? 1 : -1),
+                completedTopics: Math.max(0, current.completedTopics + (completed ? 1 : -1)),
                 topics: current.topics.map((topic) => topic.id === topicId ? updated : topic),
             } : current);
-            toast.success(completed ? "Topic marked as completed." : "Topic completion undone.");
+            setCompletionTopic(null);
+            toast.success(completed ? "Topic completion saved." : "Topic completion undone.");
         } catch (error: any) {
             toast.error(error?.response?.data?.message ?? "Could not update topic status.");
         } finally {
             setUpdatingTopicId(null);
+            setSavingCompletion(false);
         }
     };
 
@@ -858,13 +869,19 @@ export default function FacultyMySubjectsPage() {
                                                         </td>
                                                         <td className="px-4 py-3 text-right">
                                                             {topic.completed ? (
-                                                                <span className="inline-flex items-center gap-2">
-                                                                    <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"><Check size={12} className="mr-1 inline" />Completed</span>
-                                                                    <button type="button" disabled={updatingTopicId === topic.id} onClick={() => void toggleTopic(topic.id, false)}
-                                                                        className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-brand hover:bg-brand-soft disabled:opacity-50"><Undo2 size={13} />Undo</button>
-                                                                </span>
+                                                                <div className="flex flex-col items-end gap-1.5">
+                                                                    <span className="inline-flex items-center gap-2">
+                                                                        <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"><Check size={12} className="mr-1 inline" />Completed</span>
+                                                                        <button type="button" disabled={updatingTopicId === topic.id} onClick={() => openCompletionDialog(topic)}
+                                                                            title="View or edit faculty remarks" className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-brand hover:bg-brand-soft disabled:opacity-50"><Pencil size={13}/>{topic.remarks ? "Edit remark" : "Add remark"}</button>
+                                                                        <button type="button" disabled={updatingTopicId === topic.id} onClick={() => void toggleTopic(topic.id, false)}
+                                                                            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-brand hover:bg-brand-soft disabled:opacity-50"><Undo2 size={13} />Undo</button>
+                                                                    </span>
+                                                                    {topic.completedAt && <span className="text-[11px] font-medium text-slate-500">{new Date(topic.completedAt).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span>}
+                                                                    {topic.remarks && <span className="max-w-[260px] text-right text-[11px] text-slate-500" title={topic.remarks}><MessageSquare size={11} className="mr-1 inline"/> {topic.remarks}</span>}
+                                                                </div>
                                                             ) : (
-                                                                <button type="button" disabled={updatingTopicId === topic.id} onClick={() => void toggleTopic(topic.id, true)}
+                                                                <button type="button" disabled={updatingTopicId === topic.id} onClick={() => openCompletionDialog(topic)}
                                                                     className="rounded-full border border-brand/30 px-3 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand hover:text-white disabled:opacity-50">
                                                                     {updatingTopicId === topic.id ? "Updating…" : "Complete"}
                                                                 </button>
@@ -882,6 +899,52 @@ export default function FacultyMySubjectsPage() {
                                     </div>
                                 </div>
                             </section>
+                        )}
+
+                        {completionTopic && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="presentation">
+                                <section role="dialog" aria-modal="true" aria-labelledby="topic-completion-title"
+                                    className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <h3 id="topic-completion-title" className="text-lg font-bold text-slate-900">
+                                                {completionTopic.completed ? "Edit completion remarks" : "Mark topic as completed"}
+                                            </h3>
+                                            <p className="mt-1 text-sm text-slate-600">{completionTopic.title}</p>
+                                        </div>
+                                        <button type="button" onClick={() => setCompletionTopic(null)} aria-label="Close completion dialog"
+                                            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={18}/></button>
+                                    </div>
+                                    <div className="mt-4 rounded-xl bg-emerald-50 p-3">
+                                        <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800"><CalendarCheck size={15}/> Completion date</div>
+                                        <p className="mt-1 text-sm font-bold text-emerald-900">
+                                            {completionTopic.completed && completionTopic.completedAt
+                                                ? new Date(completionTopic.completedAt).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+                                                : new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+                                        </p>
+                                        <p className="mt-1 text-[11px] text-emerald-700">
+                                            {completionTopic.completed ? "Original completion date · editing remarks won't change it." : "Recorded automatically when you confirm completion."}
+                                        </p>
+                                    </div>
+                                    <label className="mt-4 block text-sm font-semibold text-slate-700">
+                                        Remarks / Comments <span className="font-normal text-slate-400">(Optional)</span>
+                                        <textarea value={completionRemarks} maxLength={2000}
+                                            onChange={(event) => setCompletionRemarks(event.target.value)}
+                                            placeholder="Mention skipped lessons, pending explanations, or other teaching notes…"
+                                            rows={4} className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"/>
+                                        <span className="mt-1 block text-right text-xs font-normal text-slate-400">{completionRemarks.length}/2000</span>
+                                    </label>
+                                    <div className="mt-5 flex justify-end gap-2">
+                                        <button type="button" onClick={() => setCompletionTopic(null)} disabled={savingCompletion}
+                                            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+                                        <button type="button" onClick={() => void toggleTopic(completionTopic.id, true, completionRemarks)}
+                                            disabled={savingCompletion || completionRemarks.length > 2000}
+                                            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
+                                            {savingCompletion ? "Saving…" : completionTopic.completed ? "Save Remarks" : "Confirm Completion"}
+                                        </button>
+                                    </div>
+                                </section>
+                            </div>
                         )}
 
                         {confirmRemove && (
