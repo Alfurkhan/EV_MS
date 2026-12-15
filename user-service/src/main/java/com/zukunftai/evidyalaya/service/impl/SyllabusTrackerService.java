@@ -584,6 +584,7 @@ public class SyllabusTrackerService {
                     .subjectId(syllabus.getSubject().getId())
                     .subjectName(syllabus.getSubject().getName())
                     .topicIdentityKey(identityKey)
+                    .unitTitle(findUnitTitle(topic))
                     .topicTitle(topic.getTitle())
                     .topicNumbering(topic.getDisplayNumber())
                     .topicNodeType(topic.getNodeType())
@@ -596,6 +597,21 @@ public class SyllabusTrackerService {
                     .build());
         }
         return toTopicResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public SyllabusHistoryPage getAssignmentHistory(Long academicYearId, Long gradeId,
+            Long sectionId, Long subjectId, int page, int size) {
+        User faculty = currentFaculty();
+        validateTeachingAssignment(faculty, academicYearId, gradeId, sectionId, subjectId);
+        int safePage = Math.max(0, page);
+        int safeSize = Math.max(1, Math.min(size, 50));
+        Pageable pageable = PageRequest.of(safePage, safeSize,
+                Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.desc("id")));
+        Page<SyllabusActivityHistory> history = historyRepository
+                .findByFacultyIdAndAcademicYearIdAndGradeIdAndSectionIdAndSubjectId(
+                        faculty.getId(), academicYearId, gradeId, sectionId, subjectId, pageable);
+        return toHistoryPage(history);
     }
 
     @Transactional(readOnly = true)
@@ -618,13 +634,25 @@ public class SyllabusTrackerService {
                         faculty.getId(), syllabus.getAcademicYear().getId(), syllabus.getGrade().getId(),
                         syllabus.getSection().getId(), syllabus.getSubject().getId(),
                         topicIdentityKey(topic.getNodeType(), topic.getTitle()), pageable);
+        return toHistoryPage(history);
+    }
+
+    private SyllabusHistoryPage toHistoryPage(Page<SyllabusActivityHistory> history) {
         List<SyllabusHistoryItem> items = history.getContent().stream().map(item ->
                 new SyllabusHistoryItem(item.getId(), item.getActionType(), item.getFacultyName(),
-                        item.getTopicTitle(), item.getTopicNumbering(), item.isPreviousCompleted(),
-                        item.isNewCompleted(), item.getPreviousRemarks(), item.getNewRemarks(),
-                        item.getOccurredAt())).toList();
+                        item.getUnitTitle(), item.getTopicTitle(), item.getTopicNumbering(),
+                        item.getPreviousCompleted(), item.getNewCompleted(), item.getPreviousRemarks(),
+                        item.getNewRemarks(), item.getOccurredAt())).toList();
         return new SyllabusHistoryPage(items, history.getNumber(), history.getSize(),
                 history.getTotalElements(), history.getTotalPages());
+    }
+
+    private String findUnitTitle(SyllabusTopic topic) {
+        SyllabusTopic current = topic;
+        while (current != null && !"SECTION".equals(current.getNodeType())) {
+            current = current.getParent();
+        }
+        return current == null ? null : current.getTitle();
     }
 
     private String topicIdentityKey(String nodeType, String title) {
@@ -840,7 +868,7 @@ public class SyllabusTrackerService {
     public record ImportNode(String title, String nodeType, String numbering, Integer parentIndex) {}
     public record ImportPreview(String sourceFilename, int detectedTopicCount, List<ImportNode> nodes, List<String> warnings) {}
     public record SyllabusHistoryItem(Long id, String actionType, String facultyName,
-            String topicTitle, String topicNumbering, boolean previousCompleted, boolean newCompleted,
+            String unitTitle, String topicTitle, String topicNumbering, boolean previousCompleted, boolean newCompleted,
             String previousRemarks, String newRemarks, Instant occurredAt) {}
     public record SyllabusHistoryPage(List<SyllabusHistoryItem> items, int page, int size,
             long totalElements, int totalPages) {}
