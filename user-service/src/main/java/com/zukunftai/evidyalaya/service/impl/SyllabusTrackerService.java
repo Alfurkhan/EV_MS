@@ -641,7 +641,7 @@ public class SyllabusTrackerService {
         List<SyllabusHistoryItem> items = history.getContent().stream().map(item ->
                 new SyllabusHistoryItem(item.getId(), item.getActionType(), item.getFacultyName(),
                         item.getUnitTitle(), item.getTopicTitle(), item.getTopicNumbering(),
-                        item.getPreviousCompleted(), item.getNewCompleted(), item.getPreviousRemarks(),
+                        item.isPreviousCompleted(), item.isNewCompleted(), item.getPreviousRemarks(),
                         item.getNewRemarks(), item.getOccurredAt())).toList();
         return new SyllabusHistoryPage(items, history.getNumber(), history.getSize(),
                 history.getTotalElements(), history.getTotalPages());
