@@ -8,6 +8,14 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +40,7 @@ public class SyllabusTrackerService {
 
     private final SyllabusRepository syllabusRepository;
     private final SyllabusTopicRepository topicRepository;
+    private final SyllabusActivityHistoryRepository historyRepository;
     private final AcademicYearRepository academicYearRepository;
     private final GradeRepository gradeRepository;
     private final SectionRepository sectionRepository;
@@ -44,6 +53,7 @@ public class SyllabusTrackerService {
     public SyllabusTrackerService(
             SyllabusRepository syllabusRepository,
             SyllabusTopicRepository topicRepository,
+            SyllabusActivityHistoryRepository historyRepository,
             AcademicYearRepository academicYearRepository,
             GradeRepository gradeRepository,
             SectionRepository sectionRepository,
@@ -54,6 +64,7 @@ public class SyllabusTrackerService {
             @Value("${app.syllabus-storage-dir:uploads/syllabuses}") String storageDirectory) {
         this.syllabusRepository = syllabusRepository;
         this.topicRepository = topicRepository;
+        this.historyRepository = historyRepository;
         this.academicYearRepository = academicYearRepository;
         this.gradeRepository = gradeRepository;
         this.sectionRepository = sectionRepository;
@@ -532,9 +543,20 @@ public class SyllabusTrackerService {
         }
         if (safeRemarks != null && safeRemarks.isBlank()) safeRemarks = null;
 
+        boolean previousCompleted = topic.isCompleted();
+        String previousRemarks = topic.getRemarks();
+        String actionType = null;
+        if (!previousCompleted && completed) {
+            actionType = "COMPLETED";
+        } else if (previousCompleted && !completed) {
+            actionType = "REOPENED";
+        } else if (previousCompleted && completed && !Objects.equals(previousRemarks, safeRemarks)) {
+            actionType = "REMARKS_UPDATED";
+        }
+
         Instant now = Instant.now();
         if (completed) {
-            if (!topic.isCompleted()) topic.setCompletedAt(now);
+            if (!previousCompleted) topic.setCompletedAt(now);
             topic.setCompleted(true);
             topic.setRemarks(safeRemarks);
         } else {
@@ -543,7 +565,77 @@ public class SyllabusTrackerService {
             topic.setRemarks(null);
         }
         topic.setUpdatedAt(now);
-        return toTopicResponse(topicRepository.save(topic));
+        SyllabusTopic saved = topicRepository.save(topic);
+
+        if (actionType != null) {
+            String identityKey = topicIdentityKey(topic.getNodeType(), topic.getTitle());
+            historyRepository.save(SyllabusActivityHistory.builder()
+                    .facultyId(faculty.getId())
+                    .facultyName(faculty.getFullName() == null || faculty.getFullName().isBlank()
+                            ? faculty.getUsername() : faculty.getFullName())
+                    .syllabusId(syllabus.getId())
+                    .topicId(topic.getId())
+                    .academicYearId(syllabus.getAcademicYear().getId())
+                    .academicYearName(syllabus.getAcademicYear().getName())
+                    .gradeId(syllabus.getGrade().getId())
+                    .gradeName(syllabus.getGrade().getName())
+                    .sectionId(syllabus.getSection().getId())
+                    .sectionName(syllabus.getSection().getName())
+                    .subjectId(syllabus.getSubject().getId())
+                    .subjectName(syllabus.getSubject().getName())
+                    .topicIdentityKey(identityKey)
+                    .topicTitle(topic.getTitle())
+                    .topicNumbering(topic.getDisplayNumber())
+                    .topicNodeType(topic.getNodeType())
+                    .actionType(actionType)
+                    .previousCompleted(previousCompleted)
+                    .newCompleted(topic.isCompleted())
+                    .previousRemarks(previousRemarks)
+                    .newRemarks(topic.getRemarks())
+                    .occurredAt(now)
+                    .build());
+        }
+        return toTopicResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public SyllabusHistoryPage getTopicHistory(Long topicId, int page, int size) {
+        User faculty = currentFaculty();
+        SyllabusTopic topic = topicRepository.findByIdAndSyllabusFacultyId(topicId, faculty.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Syllabus item not found."));
+        Syllabus syllabus = topic.getSyllabus();
+        validateTeachingAssignment(faculty, syllabus.getAcademicYear().getId(), syllabus.getGrade().getId(),
+                syllabus.getSection().getId(), syllabus.getSubject().getId());
+        if ("SECTION".equals(topic.getNodeType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "History is available for topics, not section headings.");
+        }
+        int safePage = Math.max(0, page);
+        int safeSize = Math.max(1, Math.min(size, 50));
+        Pageable pageable = PageRequest.of(safePage, safeSize,
+                Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.desc("id")));
+        Page<SyllabusActivityHistory> history = historyRepository
+                .findByFacultyIdAndAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndTopicIdentityKey(
+                        faculty.getId(), syllabus.getAcademicYear().getId(), syllabus.getGrade().getId(),
+                        syllabus.getSection().getId(), syllabus.getSubject().getId(),
+                        topicIdentityKey(topic.getNodeType(), topic.getTitle()), pageable);
+        List<SyllabusHistoryItem> items = history.getContent().stream().map(item ->
+                new SyllabusHistoryItem(item.getId(), item.getActionType(), item.getFacultyName(),
+                        item.getTopicTitle(), item.getTopicNumbering(), item.isPreviousCompleted(),
+                        item.isNewCompleted(), item.getPreviousRemarks(), item.getNewRemarks(),
+                        item.getOccurredAt())).toList();
+        return new SyllabusHistoryPage(items, history.getNumber(), history.getSize(),
+                history.getTotalElements(), history.getTotalPages());
+    }
+
+    private String topicIdentityKey(String nodeType, String title) {
+        String value = (nodeType == null ? "TOPIC" : nodeType.trim().toUpperCase(Locale.ROOT))
+                + "|" + normalize(title == null ? "" : title);
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable.", ex);
+        }
     }
 
     private SyllabusResponse toResponse(Syllabus syllabus) {
@@ -747,6 +839,11 @@ public class SyllabusTrackerService {
     private record CompletionRecord(Instant completedAt, String remarks) {}
     public record ImportNode(String title, String nodeType, String numbering, Integer parentIndex) {}
     public record ImportPreview(String sourceFilename, int detectedTopicCount, List<ImportNode> nodes, List<String> warnings) {}
+    public record SyllabusHistoryItem(Long id, String actionType, String facultyName,
+            String topicTitle, String topicNumbering, boolean previousCompleted, boolean newCompleted,
+            String previousRemarks, String newRemarks, Instant occurredAt) {}
+    public record SyllabusHistoryPage(List<SyllabusHistoryItem> items, int page, int size,
+            long totalElements, int totalPages) {}
     public record TopicResponse(Long id, String title, int position, boolean completed, Instant completedAt,
                                 String remarks, String nodeType, String numbering, Long parentId) {}
     public record MilestoneRequest(String key, String title, LocalDate targetDate) {}
