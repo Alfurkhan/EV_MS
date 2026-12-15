@@ -370,6 +370,8 @@ public class SyllabusTrackerService {
                                 new CompletionRecord(item.getCompletedAt(), item.getRemarks())));
             }
             topicRepository.deleteBySyllabusId(syllabus.getId());
+            // Execute the deletes before inserting replacement rows at positions starting from 1.
+            topicRepository.flush();
         } else {
             syllabus = Syllabus.builder()
                     .academicYear(assignment.getAcademicYear()).grade(assignment.getGrade())
@@ -448,6 +450,8 @@ public class SyllabusTrackerService {
                         item.getNodeType() + "|" + normalize(item.getTitle()),
                         new CompletionRecord(item.getCompletedAt(), item.getRemarks())));
         topicRepository.deleteBySyllabusId(target.getId());
+        // Flush deletes before copying source rows to avoid the unique (syllabus_id, position) conflict.
+        topicRepository.flush();
 
         Instant now = Instant.now();
         target.setSourcePath(source.getSourcePath());
