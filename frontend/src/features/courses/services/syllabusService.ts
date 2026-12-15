@@ -28,6 +28,27 @@ export interface SyllabusTopic {
     parentId: number | null;
 }
 
+export interface SyllabusHistoryItem {
+    id: number;
+    actionType: "COMPLETED" | "REOPENED" | "REMARKS_UPDATED";
+    facultyName: string;
+    topicTitle: string;
+    topicNumbering: string | null;
+    previousCompleted: boolean;
+    newCompleted: boolean;
+    previousRemarks: string | null;
+    newRemarks: string | null;
+    occurredAt: string;
+}
+
+export interface SyllabusHistoryPage {
+    items: SyllabusHistoryItem[];
+    page: number;
+    size: number;
+    totalElements: number;
+    totalPages: number;
+}
+
 export interface SyllabusMilestone {
     key: string;
     title: string;
@@ -108,6 +129,16 @@ export async function updateSyllabusMilestones(
 
 export async function setSyllabusTopicCompletion(topicId: number, completed: boolean, remarks?: string | null): Promise<SyllabusTopic> {
     return (await api.put<SyllabusTopic>(`/syllabus/faculty/topics/${topicId}/completion`, { completed, remarks })).data;
+}
+
+export async function getSyllabusTopicHistory(
+    topicId: number,
+    page = 0,
+    size = 20,
+): Promise<SyllabusHistoryPage> {
+    return (await api.get<SyllabusHistoryPage>(`/syllabus/faculty/topics/${topicId}/history`, {
+        params: { page, size },
+    })).data;
 }
 
 export async function removeSyllabusForAssignment(
