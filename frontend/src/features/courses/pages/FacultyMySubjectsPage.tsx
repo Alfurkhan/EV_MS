@@ -462,11 +462,16 @@ export default function FacultyMySubjectsPage() {
         setSavingCompletion(true);
         try {
             const updated = await setSyllabusTopicCompletion(topicId, completed, remarks);
-            setSyllabus((current) => current ? {
-                ...current,
-                completedTopics: Math.max(0, current.completedTopics + (completed ? 1 : -1)),
-                topics: current.topics.map((topic) => topic.id === topicId ? updated : topic),
-            } : current);
+            setSyllabus((current) => {
+                if (!current) return current;
+                const previous = current.topics.find((topic) => topic.id === topicId);
+                const completionDelta = previous?.completed === updated.completed ? 0 : updated.completed ? 1 : -1;
+                return {
+                    ...current,
+                    completedTopics: Math.max(0, current.completedTopics + completionDelta),
+                    topics: current.topics.map((topic) => topic.id === topicId ? updated : topic),
+                };
+            });
             setCompletionTopic(null);
             toast.success(completed ? "Topic completion saved." : "Topic completion undone.");
         } catch (error: any) {
@@ -857,7 +862,22 @@ export default function FacultyMySubjectsPage() {
                                                 {filteredTopics.map((topic) => topic.nodeType === "SECTION" ? (
                                                     <tr key={topic.id} className="bg-brand-soft/60">
                                                         <td colSpan={3} className="px-4 py-3 font-bold text-brand">
-                                                            <span className="mr-2 text-xs uppercase tracking-wide">{topic.numbering}</span>{topic.title}
+                                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                <span><span className="mr-2 text-xs uppercase tracking-wide">{topic.numbering}</span>{topic.title}</span>
+                                                                {(() => {
+                                                                    const nextSection = syllabus.topics.find((item) => item.nodeType === "SECTION" && item.position > topic.position);
+                                                                    const unitItems = syllabus.topics.filter((item) => item.nodeType !== "SECTION" && item.position > topic.position
+                                                                        && (!nextSection || item.position < nextSection.position));
+                                                                    const unitCompleted = unitItems.filter((item) => item.completed).length;
+                                                                    const milestone = syllabus.milestones?.find((item) => item.key === getMilestoneKey(topic.numbering, topic.title));
+                                                                    return (
+                                                                        <span className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+                                                                            {milestone && <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-brand"><CalendarDays size={12}/>Target {formatScheduleDate(milestone.targetDate)}</span>}
+                                                                            <span className="rounded-full bg-white/80 px-2.5 py-1 text-slate-600">{unitCompleted}/{unitItems.length} completed</span>
+                                                                        </span>
+                                                                    );
+                                                                })()}
+                                                            </div>
                                                         </td>
                                                     </tr>
                                                 ) : (
