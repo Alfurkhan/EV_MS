@@ -78,10 +78,10 @@ public class SyllabusTrackerController {
     public SyllabusTrackerService.TopicResponse setCompletion(
             @PathVariable Long topicId,
             @RequestBody CompletionRequest request) {
-        return syllabusService.setTopicCompletion(topicId, request.completed());
+        return syllabusService.setTopicCompletion(topicId, request.completed(), request.remarks());
     }
 
-    public record CompletionRequest(boolean completed) {}
+    public record CompletionRequest(boolean completed, String remarks) {}
     public record ScheduleRequest(LocalDate startDate, LocalDate endDate) {}
     public record MilestonesRequest(java.util.List<SyllabusTrackerService.MilestoneRequest> milestones) {}
 }
