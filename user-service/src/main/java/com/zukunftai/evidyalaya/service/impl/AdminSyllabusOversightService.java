@@ -111,31 +111,32 @@ public class AdminSyllabusOversightService {
                         && s.getSection().getId().equals(sectionId)
                         && s.getSubject().getId().equals(subjectId))
                 .toList();
-        if (records.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No syllabus records found for this subject and class.");
+        List<FacultyGradeAssignment> assignments = assignmentRepository.findAllByOrderByAcademicYearNameAscGradeNameAscSubjectNameAscSectionNameAsc()
+                .stream().filter(a -> a.getAcademicYear().getId().equals(academicYearId)
+                        && a.getGrade().getId().equals(gradeId)
+                        && a.getSection().getId().equals(sectionId)
+                        && a.getSubject().getId().equals(subjectId)).toList();
+        if (records.isEmpty() && assignments.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject assignment not found for this class.");
         }
         Map<String, UnitAggregate> units = new LinkedHashMap<>();
         long total = 0, completed = 0;
-        Set<String> faculty = new LinkedHashSet<>();
+        Set<String> faculty = assignments.stream().map(a -> a.getFaculty().getFullName() == null
+                ? a.getFaculty().getUsername() : a.getFaculty().getFullName())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         for (Syllabus syllabus : records) {
             faculty.add(syllabus.getFaculty().getFullName() == null
                     ? syllabus.getFaculty().getUsername() : syllabus.getFaculty().getFullName());
             List<SyllabusTopic> topics = topicRepository.findBySyllabusIdOrderByPositionAsc(syllabus.getId());
-            Map<Long, SyllabusTopic> byId = topics.stream().collect(Collectors.toMap(SyllabusTopic::getId, t -> t));
             for (SyllabusTopic topic : topics) {
-                if ("SECTION".equalsIgnoreCase(topic.getNodeType())) {
-                    units.putIfAbsent(syllabus.getFaculty().getId() + ":" + topic.getId(),
-                            new UnitAggregate(topic.getTitle(), facultyName(syllabus)));
-                    continue;
-                }
+                if ("SECTION".equalsIgnoreCase(topic.getNodeType())) continue;
                 total++;
                 if (topic.isCompleted()) completed++;
                 SyllabusTopic root = topic;
                 while (root.getParent() != null && !"SECTION".equalsIgnoreCase(root.getParent().getNodeType())) {
                     root = root.getParent();
                 }
-                String unit = root.getParent() == null && !"SECTION".equalsIgnoreCase(root.getNodeType())
-                        ? "Uncategorized" : root.getTitle();
+                String unit = root.getParent() == null ? "Uncategorized" : root.getParent().getTitle();
                 String unitKey = syllabus.getFaculty().getId() + ":" + unit;
                 UnitAggregate aggregate = units.computeIfAbsent(unitKey,
                         ignored -> new UnitAggregate(unit, facultyName(syllabus)));
@@ -143,12 +144,15 @@ public class AdminSyllabusOversightService {
                 if (topic.isCompleted()) aggregate.completed++;
             }
         }
-        Syllabus first = records.get(0);
+        String academicYearName = !records.isEmpty() ? records.get(0).getAcademicYear().getName() : assignments.get(0).getAcademicYear().getName();
+        String gradeName = !records.isEmpty() ? records.get(0).getGrade().getName() : assignments.get(0).getGrade().getName();
+        String sectionName = !records.isEmpty() ? records.get(0).getSection().getName() : assignments.get(0).getSection().getName();
+        String subjectName = !records.isEmpty() ? records.get(0).getSubject().getName() : assignments.get(0).getSubject().getName();
+        for (Syllabus syllabus : records) faculty.add(facultyName(syllabus));
         int percent = total == 0 ? 0 : (int) Math.round(completed * 100.0 / total);
-        return new SubjectDetailsResponse(academicYearId, first.getAcademicYear().getName(),
-                gradeId, first.getGrade().getName(), sectionId, first.getSection().getName(),
-                subjectId, first.getSubject().getName(), percent, completed, total,
-                records.size(), faculty.size(), List.copyOf(faculty),
+        return new SubjectDetailsResponse(academicYearId, academicYearName,
+                gradeId, gradeName, sectionId, sectionName, subjectId, subjectName,
+                percent, completed, total, records.size(), faculty.size(), List.copyOf(faculty),
                 units.values().stream().map(UnitAggregate::toResponse).toList());
     }
 
