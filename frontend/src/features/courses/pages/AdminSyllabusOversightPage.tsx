@@ -182,7 +182,7 @@ export default function AdminSyllabusOversightPage() {
                         <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Subject</span><select className={selectClass} value={subjectId} onChange={e => { setSubjectId(e.target.value); setHistoryPage(0); }}><option value="">All subjects</option>{Array.from(new Map((overview?.subjects ?? []).map(s => [s.subjectId,s.subjectName] as const))).map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select></label>
                         <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Activity</span><select className={selectClass} value={actionType} onChange={e => { setActionType(e.target.value); setHistoryPage(0); }}><option value="">All actions</option><option value="COMPLETED">Completed</option><option value="REOPENED">Reopened</option><option value="REMARKS_UPDATED">Remarks updated</option></select></label>
                     </div>}
-                </section>
+                </div>
             )}
 
             {tab === "overview" ? (
