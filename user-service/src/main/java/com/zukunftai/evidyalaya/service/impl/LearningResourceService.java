@@ -239,18 +239,36 @@ public class LearningResourceService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public FileDownload getFileForFaculty(Long resourceId) {
+        User faculty = currentFaculty();
+        LearningResource resource = resourceRepository.findById(resourceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Learning resource not found."));
+        validateAssignment(faculty, resource.getSyllabus());
+        if (!"FILE".equalsIgnoreCase(resource.getResourceType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This learning resource is an external link.");
+        }
+        Path path = storageService.resolve(resource.getFilePath());
+        return new FileDownload(path, resource.getOriginalFileName(), resource.getContentType());
+    }
+
     private ResourceResponse toResponse(LearningResource resource) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean owned = authentication != null && authentication.isAuthenticated()
+                && resource.getFaculty().getUsername().equals(authentication.getName());
         return new ResourceResponse(resource.getId(), resource.getSyllabus().getId(),
                 resource.getUnitKey(), resource.getUnitTitle(), resource.getTitle(),
                 resource.getDescription(), resource.getResourceType(), resource.getStatus(),
                 resource.getOriginalFileName(), resource.getContentType(), resource.getFileSize(),
                 resource.getExternalUrl(), resource.getFaculty().getId(),
-                resource.getFaculty().getFullName(), resource.getPublishedAt(),
+                resource.getFaculty().getFullName(), owned, resource.getPublishedAt(),
                 resource.getCreatedAt(), resource.getUpdatedAt());
     }
 
+    public record FileDownload(Path path, String originalName, String contentType) {}
     public record ResourceResponse(Long id, Long syllabusId, String unitKey, String unitTitle,
             String title, String description, String resourceType, String status,
             String originalFileName, String contentType, Long fileSize, String externalUrl,
-            Long facultyId, String facultyName, Instant publishedAt, Instant createdAt, Instant updatedAt) {}
+            Long facultyId, String facultyName, boolean ownedByCurrentFaculty,
+            Instant publishedAt, Instant createdAt, Instant updatedAt) {}
 }
