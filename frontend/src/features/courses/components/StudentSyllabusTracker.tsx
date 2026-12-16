@@ -11,6 +11,19 @@ function formatDate(value: string | null) {
     });
 }
 
+function TopicBranch({ topic, topics }: { topic: SyllabusTopic; topics: SyllabusTopic[] }) {
+    const children = topics.filter((item) => item.parentId === topic.id).sort((a, b) => a.position - b.position);
+    return (
+        <TopicRow topic={topic}>
+            {children.length > 0 && (
+                <div className="mt-2 space-y-1 border-l border-slate-200 pl-4">
+                    {children.map((child) => <TopicBranch key={child.id} topic={child} topics={topics} />)}
+                </div>
+            )}
+        </TopicRow>
+    );
+}
+
 function TopicRow({ topic, children }: { topic: SyllabusTopic; children?: React.ReactNode }) {
     const section = topic.nodeType === "SECTION";
     return (
@@ -148,12 +161,8 @@ export default function StudentSyllabusTracker({ subjectId, subjectName, onBack 
                             </summary>
                             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: pct + "%" }} /></div>
                             <div className="mt-3 divide-y divide-slate-100">
-                                {descendants.filter((item) => item.nodeType === "TOPIC").map((topic) => (
-                                    <TopicRow key={topic.id} topic={topic}>
-                                        {descendants.filter((item) => item.parentId === topic.id).map((sub) => (
-                                            <TopicRow key={sub.id} topic={sub} />
-                                        ))}
-                                    </TopicRow>
+                                {descendants.filter((item) => item.parentId === unit.id).map((topic) => (
+                                    <TopicBranch key={topic.id} topic={topic} topics={descendants} />
                                 ))}
                             </div>
                         </details>
