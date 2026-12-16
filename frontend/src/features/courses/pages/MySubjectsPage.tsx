@@ -6,7 +6,7 @@ import {
     UserRound,
 } from "lucide-react";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import {
     useMySubjects,
@@ -15,6 +15,8 @@ import {
 import {
     useStudentTimetable,
 } from "../../timetable/hooks/useStudentTimetable";
+
+import StudentSyllabusTracker from "../components/StudentSyllabusTracker";
 
 
 /*
@@ -25,7 +27,9 @@ import {
 
 function SubjectCard({
                          subject,
+                         onClick,
                      }: {
+    onClick: () => void;
     subject: {
         id: number;
         name: string;
@@ -42,7 +46,12 @@ function SubjectCard({
 
     return (
         <div
+            role="button"
+            tabIndex={0}
+            onClick={onClick}
+            onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onClick(); } }}
             className="
+                cursor-pointer
                 rounded-2xl
                 border
                 border-gray-200
@@ -330,6 +339,11 @@ function SubjectCard({
 
             </div>
 
+            <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-brand">
+                <span>View Syllabus Progress</span>
+                <span aria-hidden="true">→</span>
+            </div>
+
         </div>
     );
 }
@@ -593,6 +607,8 @@ export default function MySubjectsPage() {
         timetable[0];
 
 
+    const [selectedSubject, setSelectedSubject] = useState<{ id: number; name: string } | null>(null);
+
     const subjectCount =
         subjects.length;
 
@@ -621,6 +637,16 @@ export default function MySubjectsPage() {
 
         }, [subjects]);
 
+
+    if (selectedSubject) {
+        return (
+            <StudentSyllabusTracker
+                subjectId={selectedSubject.id}
+                subjectName={selectedSubject.name}
+                onBack={() => setSelectedSubject(null)}
+            />
+        );
+    }
 
     /*
      * ========================================================
@@ -1141,6 +1167,7 @@ export default function MySubjectsPage() {
                                 <SubjectCard
                                     key={subject.id}
                                     subject={subject}
+                                    onClick={() => setSelectedSubject({ id: subject.id, name: subject.name })}
                                 />
                             )
                         )}
