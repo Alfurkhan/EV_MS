@@ -47,6 +47,8 @@ public class SyllabusTrackerService {
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
     private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
+    private final StudentEnrollmentRepository studentEnrollmentRepository;
+    private final TimetableRepository timetableRepository;
     private final ObjectMapper objectMapper;
     private final Path storageRoot;
 
@@ -60,6 +62,8 @@ public class SyllabusTrackerService {
             SubjectRepository subjectRepository,
             UserRepository userRepository,
             FacultyGradeAssignmentRepository facultyGradeAssignmentRepository,
+            StudentEnrollmentRepository studentEnrollmentRepository,
+            TimetableRepository timetableRepository,
             ObjectMapper objectMapper,
             @Value("${app.syllabus-storage-dir:uploads/syllabuses}") String storageDirectory) {
         this.syllabusRepository = syllabusRepository;
@@ -71,6 +75,8 @@ public class SyllabusTrackerService {
         this.subjectRepository = subjectRepository;
         this.userRepository = userRepository;
         this.facultyGradeAssignmentRepository = facultyGradeAssignmentRepository;
+        this.studentEnrollmentRepository = studentEnrollmentRepository;
+        this.timetableRepository = timetableRepository;
         this.objectMapper = objectMapper;
         this.storageRoot = Paths.get(storageDirectory).toAbsolutePath().normalize();
     }
@@ -114,6 +120,69 @@ public class SyllabusTrackerService {
         Syllabus copied = copySyllabusForAssignment(shared.get(0), academicYearId, gradeId,
                 sectionId, subjectId, faculty);
         return toResponse(copied);
+    }
+
+    /**
+     * Read-only syllabus access for the authenticated student's active enrollment.
+     * The subject, section, academic year and teaching faculty are derived server-side.
+     */
+    @Transactional(readOnly = true)
+    public SyllabusResponse getForStudent(Long subjectId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication is required.");
+        }
+        User student = userRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Authenticated student account not found."));
+        boolean isStudent = student.getRoles() != null && student.getRoles().stream()
+                .anyMatch(role -> role.getName() == RoleName.ROLE_STUDENT);
+        if (!isStudent) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only students can view their syllabus tracker.");
+        }
+
+        AcademicYear academicYear = academicYearRepository.findByActiveTrue()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No active academic year found."));
+        StudentEnrollment enrollment = studentEnrollmentRepository
+                .findByStudentAndAcademicYearAndActiveTrue(student, academicYear)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "You are not enrolled in the active academic year."));
+
+        Grade grade = enrollment.getGrade();
+        Section section = enrollment.getSection();
+        Subject subject = subjectRepository.findById(subjectId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found."));
+        boolean belongsToGrade = grade.getSubjects() != null && grade.getSubjects().stream()
+                .anyMatch(assigned -> assigned.getId().equals(subjectId));
+        if (!belongsToGrade || !subject.isActive()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "This subject is not available in your current enrollment.");
+        }
+
+        List<Timetable> matchingClasses = timetableRepository
+                .findByAcademicYearAndGradeAndSectionAndActiveTrueAndStatus(
+                        academicYear, grade, section, TimetableStatus.APPROVED)
+                .stream()
+                .filter(entry -> entry.getSubject().getId().equals(subjectId))
+                .toList();
+        if (matchingClasses.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "No approved faculty assignment is available for this subject yet.");
+        }
+        Map<Long, User> assignedFaculties = new LinkedHashMap<>();
+        matchingClasses.forEach(entry -> assignedFaculties.putIfAbsent(
+                entry.getFaculty().getId(), entry.getFaculty()));
+        if (assignedFaculties.size() > 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Multiple faculties are assigned to this subject for your section. Please contact the school administrator.");
+        }
+
+        User faculty = assignedFaculties.values().iterator().next();
+        Syllabus syllabus = syllabusRepository
+                .findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
+                        academicYear.getId(), grade.getId(), section.getId(), subjectId, faculty.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Your faculty has not uploaded a syllabus for this subject yet."));
+        return toResponse(syllabus);
     }
 
     @Transactional
