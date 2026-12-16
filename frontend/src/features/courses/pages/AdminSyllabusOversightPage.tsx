@@ -129,11 +129,6 @@ export default function AdminSyllabusOversightPage() {
     const filteredUploaded = filteredSubjects.reduce((n, s) => n + s.uploadedSyllabusCount, 0);
     const filteredPercent = filteredTotal ? Math.round(filteredCompleted * 100 / filteredTotal) : 0;
 
-    const clearFilters = () => {
-        setYearId(""); setGradeId(""); setSectionId(""); setSubjectId(""); setFacultyId("");
-        setDetails(null); setHistoryPage(0);
-    };
-
     return (
         <div className="mx-auto max-w-7xl space-y-6">
             <header className="flex flex-wrap items-center justify-between gap-3">
