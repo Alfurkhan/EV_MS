@@ -10,6 +10,7 @@ import {
     getSyllabusForAssignment, previewSyllabus, saveSyllabus, setSyllabusTopicCompletion, removeSyllabusForAssignment, getSyllabusAssignmentHistory,
     updateSyllabusSchedule, updateSyllabusMilestones, type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft, type SyllabusHistoryPage,
 } from "../services/syllabusService";
+import FacultyLearningResourcesPanel from "../components/FacultyLearningResourcesPanel";
 
 type TeachingAssignment = FacultyTeachingAssignment & { key: string };
 type TeachingAssignmentGroup = {
@@ -904,10 +905,18 @@ export default function FacultyMySubjectsPage() {
                                                                     const unitCompleted = unitItems.filter((item) => item.completed).length;
                                                                     const milestone = syllabus.milestones?.find((item) => item.key === getMilestoneKey(topic.numbering, topic.title));
                                                                     return (
-                                                                        <span className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-                                                                            {milestone && <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-brand"><CalendarDays size={12}/>Target {formatScheduleDate(milestone.targetDate)}</span>}
-                                                                            <span className="rounded-full bg-white/80 px-2.5 py-1 text-slate-600">{unitCompleted}/{unitItems.length} completed</span>
-                                                                        </span>
+                                                                        <div className="flex flex-wrap items-center justify-end gap-2">
+                                                                            <span className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+                                                                                {milestone && <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-brand"><CalendarDays size={12}/>Target {formatScheduleDate(milestone.targetDate)}</span>}
+                                                                                <span className="rounded-full bg-white/80 px-2.5 py-1 text-slate-600">{unitCompleted}/{unitItems.length} completed</span>
+                                                                            </span>
+                                                                            <FacultyLearningResourcesPanel
+                                                                                syllabusId={syllabus.id}
+                                                                                unitId={topic.id}
+                                                                                unitTitle={topic.title}
+                                                                                unitCompleted={unitItems.length > 0 && unitCompleted === unitItems.length}
+                                                                            />
+                                                                        </div>
                                                                     );
                                                                 })()}
                                                             </div>
