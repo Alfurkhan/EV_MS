@@ -15,6 +15,10 @@ public interface LearningResourceRepository extends JpaRepository<LearningResour
     List<LearningResource> findBySyllabusAcademicYearIdAndSyllabusGradeIdAndSyllabusSectionIdAndSyllabusSubjectIdAndStatusOrderByPublishedAtDesc(
             Long academicYearId, Long gradeId, Long sectionId, Long subjectId, String status);
 
+    @EntityGraph(attributePaths = {"syllabus", "syllabusTopic", "faculty", "publishedBy"})
+    List<LearningResource> findBySyllabusAcademicYearIdAndSyllabusGradeIdAndSyllabusSectionIdAndSyllabusSubjectIdAndUnitKeyOrderByCreatedAtDesc(
+            Long academicYearId, Long gradeId, Long sectionId, Long subjectId, String unitKey);
+
     Optional<LearningResource> findByIdAndFacultyId(Long id, Long facultyId);
 
     boolean existsByFilePath(String filePath);
