@@ -78,6 +78,7 @@ logging:
 app:
   school-branding-storage-dir: ${SCHOOL_BRANDING_STORAGE_DIR:uploads/school-branding}
   syllabus-storage-dir: ${SYLLABUS_STORAGE_DIR:uploads/syllabuses}
+  learning-resource-storage-dir: ${LEARNING_RESOURCE_STORAGE_DIR:uploads/learning-resources}
 
 application:
   security:
