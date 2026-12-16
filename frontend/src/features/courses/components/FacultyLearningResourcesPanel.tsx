@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Download, Eye, FileText, Globe, Link2, Pencil, Plus, Send, Trash2, Upload, X } from "lucide-react";
+import { Download, Eye, FileText, Globe, Link2, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import toast from "react-hot-toast";
 import {
     addFacultyLearningResourceLink,
