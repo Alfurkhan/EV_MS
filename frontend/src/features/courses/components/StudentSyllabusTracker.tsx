@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, Circle, Clock3, RefreshCw } from "lucide-react";
-import toast from "react-hot-toast";
 import { getStudentSyllabus, type Syllabus, type SyllabusTopic } from "../services/syllabusService";
 
 type Props = { subjectId: number; subjectName: string; onBack: () => void };
