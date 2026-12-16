@@ -67,8 +67,8 @@ export default function AdminSyllabusOversightPage() {
     const [subjectId, setSubjectId] = useState("");
     const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("DESC");
     const [historyPage, setHistoryPage] = useState(0);
-    const [overviewFiltersOpen, setOverviewFiltersOpen] = useState(true);
-    const [historyFiltersOpen, setHistoryFiltersOpen] = useState(true);
+    const [overviewFiltersOpen, setOverviewFiltersOpen] = useState(false);
+    const [historyFiltersOpen, setHistoryFiltersOpen] = useState(false);
     const [detailsCollapsed, setDetailsCollapsed] = useState(false);
 
     useEffect(() => {
@@ -152,25 +152,29 @@ export default function AdminSyllabusOversightPage() {
             </div>
 
             {tab === "overview" ? (
-                <section className={cardClass}>
-                    <div className="flex items-center justify-between gap-3">
-                        <button type="button" onClick={() => setOverviewFiltersOpen(v => !v)} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-brand"/> Filters <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{[yearId,gradeId,sectionId,subjectId].filter(Boolean).length} active</span><ChevronDown size={16} className={overviewFiltersOpen ? "rotate-180" : ""}/></button>
-                        {(yearId || gradeId || sectionId || subjectId) && <button onClick={clearFilters} className="text-xs font-semibold text-brand hover:underline">Clear filters</button>}
+                <div className="space-y-3">
+                    <div className="flex justify-end">
+                        <button type="button" onClick={() => setOverviewFiltersOpen(v => !v)} aria-expanded={overviewFiltersOpen}
+                            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+                            <Filter size={16}/> Filters <ChevronDown size={15} className={overviewFiltersOpen ? "rotate-180 transition-transform" : "transition-transform"}/>
+                        </button>
                     </div>
-                    {overviewFiltersOpen && <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {overviewFiltersOpen && <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-4">
                         <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Academic year</span><select className={selectClass} value={yearId} onChange={e => { setYearId(e.target.value); setGradeId(""); setSectionId(""); setDetails(null); setHistoryPage(0); }}><option value="">All academic years</option>{overview?.academicYears.map(y => <option key={y.id} value={y.id}>{y.name}{y.active ? " (Active)" : ""}</option>)}</select></label>
                         <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Grade</span><select className={selectClass} value={gradeId} onChange={e => { setGradeId(e.target.value); setSectionId(""); setDetails(null); setHistoryPage(0); }}><option value="">All grades</option>{grades.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
                         <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Section</span><select className={selectClass} value={sectionId} onChange={e => { setSectionId(e.target.value); setDetails(null); setHistoryPage(0); }}><option value="">All sections</option>{sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
                         <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Subject</span><select className={selectClass} value={subjectId} onChange={e => { setSubjectId(e.target.value); setDetails(null); }}><option value="">All subjects</option>{Array.from(new Map((overview?.subjects ?? []).map(s => [s.subjectId,s.subjectName] as const))).map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select></label>
                     </div>}
-                </section>
+                </div>
             ) : (
-                <section className={cardClass}>
-                    <div className="flex items-center justify-between gap-3">
-                        <button type="button" onClick={() => setHistoryFiltersOpen(v => !v)} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700"><Filter size={16} className="text-brand"/> Filters <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{[yearId,gradeId,sectionId,facultyId,subjectId,actionType].filter(Boolean).length} active</span><ChevronDown size={16} className={historyFiltersOpen ? "rotate-180" : ""}/></button>
-                        {(yearId || gradeId || sectionId || facultyId || subjectId || actionType) && <button onClick={clearFilters} className="text-xs font-semibold text-brand hover:underline">Clear filters</button>}
+                <div className="space-y-3">
+                    <div className="flex justify-end">
+                        <button type="button" onClick={() => setHistoryFiltersOpen(v => !v)} aria-expanded={historyFiltersOpen}
+                            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+                            <Filter size={16}/> Filters <ChevronDown size={15} className={historyFiltersOpen ? "rotate-180 transition-transform" : "transition-transform"}/>
+                        </button>
                     </div>
-                    {historyFiltersOpen && <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {historyFiltersOpen && <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-2 xl:grid-cols-3">
                         <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Academic year</span><select className={selectClass} value={yearId} onChange={e => { setYearId(e.target.value); setGradeId(""); setSectionId(""); setHistoryPage(0); }}><option value="">All academic years</option>{overview?.academicYears.map(y => <option key={y.id} value={y.id}>{y.name}{y.active ? " (Active)" : ""}</option>)}</select></label>
                         <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Grade</span><select className={selectClass} value={gradeId} onChange={e => { setGradeId(e.target.value); setSectionId(""); setHistoryPage(0); }}><option value="">All grades</option>{grades.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
                         <label className="space-y-1.5"><span className="text-xs font-medium text-slate-500">Section</span><select className={selectClass} value={sectionId} onChange={e => { setSectionId(e.target.value); setHistoryPage(0); }}><option value="">All sections</option>{sections.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
@@ -192,7 +196,7 @@ export default function AdminSyllabusOversightPage() {
 
                     <section className={`${cardClass} overflow-hidden p-0`}>
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
-                            <div><h2 className="font-semibold text-slate-800">Subject-wise progress</h2><p className="mt-0.5 text-xs text-slate-500">Select a subject row to inspect its unit and faculty breakdown.</p></div>
+                            <div><h2 className="text-base font-bold text-brand sm:text-lg">Subject-wise progress</h2><p className="mt-0.5 text-xs text-slate-500">Select a subject row to inspect its unit and faculty breakdown.</p></div>
                             <span className="text-xs text-slate-500">{filteredSubjects.length} subject/class records</span>
                         </div>
                         {loading ? <div className="p-10 text-center text-sm text-slate-500">Loading syllabus progress…</div> :
@@ -230,8 +234,8 @@ export default function AdminSyllabusOversightPage() {
             ) : (
                 <section className={`${cardClass} overflow-hidden p-0`}>
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                        <div><h2 className="font-semibold text-slate-800">Syllabus activity history</h2><p className="mt-0.5 text-xs text-slate-500">A read-only record of faculty completion and remarks activity.</p></div>
-                        <div className="flex flex-wrap items-center gap-2"><select value={facultyId} onChange={e => { setFacultyId(e.target.value); setHistoryPage(0); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"><option value="">All faculty</option>{overview?.faculties.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select><select value={subjectId} onChange={e => { setSubjectId(e.target.value); setHistoryPage(0); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"><option value="">All subjects</option>{Array.from(new Map((overview?.subjects ?? []).map(s => [s.subjectId, s.subjectName] as const)).entries()).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><select value={actionType} onChange={e => { setActionType(e.target.value); setHistoryPage(0); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"><option value="">All actions</option><option value="COMPLETED">Completed</option><option value="REOPENED">Reopened</option><option value="REMARKS_UPDATED">Remarks updated</option></select><button onClick={() => setSortDirection(v => v === "DESC" ? "ASC" : "DESC")} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600"><ArrowDownUp size={14}/>{sortDirection === "DESC" ? "Newest" : "Oldest"}</button></div>
+                        <div><h2 className="text-base font-bold text-brand sm:text-lg">Syllabus activity history</h2><p className="mt-0.5 text-xs text-slate-500">A read-only record of faculty completion and remarks activity.</p></div>
+                        <button onClick={() => setSortDirection(v => v === "DESC" ? "ASC" : "DESC")} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600"><ArrowDownUp size={14}/>{sortDirection === "DESC" ? "Newest" : "Oldest"}</button>
                     </div>
                     {historyLoading ? <div className="p-10 text-center text-sm text-slate-500">Loading activity history…</div> :
                         !history?.items.length ? <div className="p-10 text-center"><Clock3 className="mx-auto text-slate-300" size={30}/><p className="mt-2 font-medium text-slate-700">No activity found</p><p className="mt-1 text-sm text-slate-500">Try changing the selected filters.</p></div> :
