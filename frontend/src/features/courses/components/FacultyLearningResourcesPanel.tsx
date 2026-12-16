@@ -146,10 +146,7 @@ export default function FacultyLearningResourcesPanel({ syllabusId, unitId, unit
             const blob = await getFacultyLearningResourceFile(resource.id);
             const objectUrl = URL.createObjectURL(blob);
             if (resource.contentType === "application/pdf" || resource.contentType?.startsWith("image/")) {
-                setPreviewUrl((previous) => {
-                    if (previous) URL.revokeObjectURL(previous);
-                    return objectUrl;
-                });
+                setPreviewUrl(objectUrl);
                 setPreviewName(resource.originalFileName ?? resource.title);
             } else {
                 const anchor = document.createElement("a");
