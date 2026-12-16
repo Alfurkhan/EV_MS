@@ -158,3 +158,12 @@ export async function removeSyllabusForAssignment(
 ): Promise<void> {
     await api.delete("/syllabus/faculty/assignment", { params: assignment });
 }
+
+
+/**
+ * Student read-only syllabus access. The server derives the student's
+ * active enrollment and authorized faculty assignment from authentication.
+ */
+export async function getStudentSyllabus(subjectId: number): Promise<Syllabus> {
+    return (await api.get<Syllabus>(`/syllabus/student/subjects/${subjectId}`)).data;
+}
