@@ -16,6 +16,12 @@ import java.time.LocalDate;
 public class SyllabusTrackerController {
     private final SyllabusTrackerService syllabusService;
 
+    @GetMapping(path = "/student/subjects/{subjectId}")
+    @PreAuthorize("hasRole('STUDENT')")
+    public SyllabusTrackerService.SyllabusResponse getForStudent(@PathVariable Long subjectId) {
+        return syllabusService.getForStudent(subjectId);
+    }
+
     @PostMapping(path = "/preview", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public SyllabusTrackerService.ImportPreview preview(@RequestParam("file") MultipartFile file) {
         return syllabusService.preview(file);
