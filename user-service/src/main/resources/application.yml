@@ -82,6 +82,7 @@ app:
   announcement-storage-dir: ${ANNOUNCEMENT_STORAGE_DIR:uploads/announcements}
   assignment-storage-dir: ${ASSIGNMENT_STORAGE_DIR:uploads/assignments}
   syllabus-storage-dir: ${SYLLABUS_STORAGE_DIR:uploads/syllabuses}
+  learning-resource-storage-dir: ${LEARNING_RESOURCE_STORAGE_DIR:uploads/learning-resources}
   assignment-time-zone: ${ASSIGNMENT_TIME_ZONE:Asia/Kolkata}
 
 application:
