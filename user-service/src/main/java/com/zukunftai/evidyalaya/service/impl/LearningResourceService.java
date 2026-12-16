@@ -47,7 +47,9 @@ public class LearningResourceService {
         validateAssignment(faculty, syllabus);
         SyllabusTopic unit = ownedUnit(unitId, syllabusId, faculty);
         String key = unitKey(unit);
-        return resourceRepository.findBySyllabusIdAndUnitKeyOrderByCreatedAtDesc(syllabusId, key)
+        return resourceRepository.findBySyllabusAcademicYearIdAndSyllabusGradeIdAndSyllabusSectionIdAndSyllabusSubjectIdAndUnitKeyOrderByCreatedAtDesc(
+                        syllabus.getAcademicYear().getId(), syllabus.getGrade().getId(), syllabus.getSection().getId(),
+                        syllabus.getSubject().getId(), key)
                 .stream().map(this::toResponse).toList();
     }
 
@@ -111,13 +113,16 @@ public class LearningResourceService {
         User faculty = currentFaculty();
         LearningResource resource = ownedResource(resourceId, faculty);
         if (publish) {
-            SyllabusTopic unit = resource.getSyllabusTopic();
-            if (unit == null || !"SECTION".equalsIgnoreCase(unit.getNodeType())
-                    || !unitKey(unit).equals(resource.getUnitKey())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "This resource is no longer attached to a matching syllabus unit. Reattach it before publishing.");
-            }
             List<SyllabusTopic> topics = topicRepository.findBySyllabusIdOrderByPositionAsc(resource.getSyllabus().getId());
+            SyllabusTopic unit = topics.stream()
+                    .filter(topic -> "SECTION".equalsIgnoreCase(topic.getNodeType()))
+                    .filter(topic -> unitKey(topic).equals(resource.getUnitKey()))
+                    .findFirst()
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                            "This resource's syllabus unit no longer exists. Review the syllabus before publishing."));
+            // Syllabus replacement recreates topic rows. Re-resolve the stable logical unit key
+            // instead of relying on the old syllabus_topic_id foreign key.
+            resource.setSyllabusTopic(unit);
             List<SyllabusTopic> learningItems = topics.stream()
                     .filter(topic -> !"SECTION".equalsIgnoreCase(topic.getNodeType()))
                     .filter(topic -> isDescendantOf(topic, unit))
