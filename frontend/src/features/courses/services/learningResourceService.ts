@@ -22,7 +22,7 @@ export interface LearningResource {
 }
 
 export async function getFacultyLearningResources(syllabusId: number, unitId: number): Promise<LearningResource[]> {
-    return (await api.get<LearningResource>("/learning-resources/faculty", { params: { syllabusId, unitId } })).data as unknown as LearningResource[];
+    return (await api.get<LearningResource[]>("/learning-resources/faculty", { params: { syllabusId, unitId } })).data;
 }
 
 export async function uploadFacultyLearningResource(
