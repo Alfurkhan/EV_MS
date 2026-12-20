@@ -158,31 +158,32 @@ public class SyllabusTrackerService {
                     "This subject is not available in your current enrollment.");
         }
 
-        List<Timetable> matchingClasses = timetableRepository
-                .findByAcademicYearAndGradeAndSectionAndActiveTrueAndStatus(
-                        academicYear, grade, section, TimetableStatus.APPROVED)
+        List<FacultyGradeAssignment> assignments = facultyGradeAssignmentRepository
+                .findByAcademicYearAndGradeAndSubject(academicYear, grade, subject)
                 .stream()
-                .filter(entry -> entry.getSubject().getId().equals(subjectId))
+                .filter(assignment -> assignment.getSection().getId().equals(section.getId()))
                 .toList();
-        if (matchingClasses.isEmpty()) {
+        if (assignments.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                    "No approved faculty assignment is available for this subject yet.");
-        }
-        Map<Long, User> assignedFaculties = new LinkedHashMap<>();
-        matchingClasses.forEach(entry -> assignedFaculties.putIfAbsent(
-                entry.getFaculty().getId(), entry.getFaculty()));
-        if (assignedFaculties.size() > 1) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Multiple faculties are assigned to this subject for your section. Please contact the school administrator.");
+                    "No faculty is assigned to this subject for your section yet.");
         }
 
-        User faculty = assignedFaculties.values().iterator().next();
-        Syllabus syllabus = syllabusRepository
-                .findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
-                        academicYear.getId(), grade.getId(), section.getId(), subjectId, faculty.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Your faculty has not uploaded a syllabus for this subject yet."));
-        return toResponse(syllabus);
+        // Faculty syllabuses are stored per Faculty Grade Assignment. Resolve
+        // the syllabus from those exact section assignments rather than from
+        // approved timetable slots, which are not the source of syllabus ownership.
+        List<Syllabus> availableSyllabuses = assignments.stream()
+                .map(assignment -> syllabusRepository
+                        .findByAcademicYearIdAndGradeIdAndSectionIdAndSubjectIdAndFacultyId(
+                                academicYear.getId(), grade.getId(), section.getId(),
+                                subjectId, assignment.getFaculty().getId())
+                        .orElse(null))
+                .filter(Objects::nonNull)
+                .toList();
+        if (availableSyllabuses.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "Your assigned faculty has not uploaded a syllabus for this subject yet.");
+        }
+        return toResponse(availableSyllabuses.get(0));
     }
 
     @Transactional
