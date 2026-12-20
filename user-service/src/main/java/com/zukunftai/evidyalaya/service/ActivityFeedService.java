@@ -55,7 +55,7 @@ public class ActivityFeedService {
             audience.stream().filter(Objects::nonNull).filter(user -> user.getId() != null)
                     .forEach(user -> recipients.putIfAbsent(user.getId(), user));
         }
-        userRepository.findByRoles_NameAndAccountEnabledTrueAndAccountDeletedFalse(RoleName.ROLE_ADMIN).stream()
+        userRepository.findDistinctByRoles_NameAndAccountEnabledTrueAndAccountDeletedFalse(RoleName.ROLE_ADMIN).stream()
                 .filter(user -> user.getId() != null)
                 .forEach(user -> recipients.putIfAbsent(user.getId(), user));
 
