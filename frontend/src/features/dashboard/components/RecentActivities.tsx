@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityFeedItem, getRecentActivities } from "../services/activityFeedService";
+import { getRecentActivities } from "../services/activityFeedService";
+import type { ActivityFeedItem } from "../services/activityFeedService";
 
 function formatTimeAgo(value: string): string {
     const timestamp = new Date(value).getTime();
