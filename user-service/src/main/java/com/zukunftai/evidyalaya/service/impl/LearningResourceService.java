@@ -177,7 +177,12 @@ public class LearningResourceService {
     public FileDownload getFileForStudent(Long resourceId) {
         LearningResource resource = resourceRepository.findById(resourceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Learning resource not found."));
-        currentStudentScope(resource.getSyllabus().getSubject().getId());
+        StudentScope scope = currentStudentScope(resource.getSyllabus().getSubject().getId());
+        if (!resource.getSyllabus().getAcademicYear().getId().equals(scope.academicYear().getId())
+                || !resource.getSyllabus().getGrade().getId().equals(scope.grade().getId())
+                || !resource.getSyllabus().getSection().getId().equals(scope.section().getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Published learning resource not found.");
+        }
         if (!"PUBLISHED".equalsIgnoreCase(resource.getStatus())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Published learning resource not found.");
         }
