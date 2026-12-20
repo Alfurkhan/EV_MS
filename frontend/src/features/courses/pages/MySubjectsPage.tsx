@@ -1050,13 +1050,13 @@ export default function MySubjectsPage() {
                 <EmptySubjects />
             ) : (() => {
                 const assignedSubjects = subjects.filter(subject =>
-                    (subject.faculties?.length ?? 0) > 0 || subject.faculty !== null
+                    (subject.faculties?.length ?? 0) > 0 || Boolean(subject.faculty)
                 );
                 const unassignedSubjects = subjects.filter(subject =>
-                    (subject.faculties?.length ?? 0) === 0 && subject.faculty === null
+                    (subject.faculties?.length ?? 0) === 0 && !subject.faculty
                 );
                 const hasUnassigned = unassignedSubjects.length > 0;
-                const activeTab = assignedSubjects.length === 0 ? "UNASSIGNED" : subjectTab;
+                const activeTab = !hasUnassigned ? "ASSIGNED" : assignedSubjects.length === 0 ? "UNASSIGNED" : subjectTab;
                 const visibleSubjects = activeTab === "ASSIGNED" ? assignedSubjects : unassignedSubjects;
 
                 return (
