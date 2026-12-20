@@ -4,6 +4,7 @@ import com.zukunftai.evidyalaya.database.*;
 import com.zukunftai.evidyalaya.model.NotificationCommand;
 import com.zukunftai.evidyalaya.repository.*;
 import com.zukunftai.evidyalaya.service.NotificationService;
+import com.zukunftai.evidyalaya.service.ActivityFeedService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +38,7 @@ class TimetableServiceImplTest {
     @Mock private UserRepository userRepository;
     @Mock private StudentEnrollmentRepository enrollmentRepository;
     @Mock private NotificationService notificationService;
+    @Mock private ActivityFeedService activityFeedService;
 
     @InjectMocks
     private TimetableServiceImpl service;
