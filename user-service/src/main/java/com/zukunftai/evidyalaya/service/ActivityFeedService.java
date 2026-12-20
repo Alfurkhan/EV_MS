@@ -93,7 +93,7 @@ public class ActivityFeedService {
     public List<ActivityFeedItemResponse> getRecentForCurrentUser() {
         User user = currentActor();
         if (user == null) return List.of();
-        return recipientRepository.findByUser_IdOrderByEvent_OccurredAtDesc(user.getId(), PageRequest.of(0, 15))
+        return recipientRepository.findRecentByUserId(user.getId(), PageRequest.of(0, 15))
                 .stream().map(link -> {
                     ActivityEvent event = link.getEvent();
                     return new ActivityFeedItemResponse(event.getId(), event.getEventType(),
