@@ -323,9 +323,6 @@ public class AttendanceServiceImpl implements AttendanceService {
                                     + ":BATCH:" + eventId + ":ADMIN_SUMMARY"
                     )
             );
-            List<User> activityAudience = new ArrayList<>();
-            activityAudience.add(faculty);
-            notificationCandidates.stream().map(Attendance::getStudent).forEach(activityAudience::add);
             activityFeedService.record("ATTENDANCE_SUBMITTED", "Attendance submitted",
                     summary.toString(), "/attendance", List.of(faculty));
             for (Attendance changed : notificationCandidates) {
