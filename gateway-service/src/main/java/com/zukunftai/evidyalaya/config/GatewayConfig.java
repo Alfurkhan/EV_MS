@@ -24,6 +24,16 @@ public class GatewayConfig {
         return builder.routes()
 
                 /*
+                 * Faculty learning resources
+                 */
+                .route(
+                        "user-service-learning-resources",
+                        r -> r.path("/learning-resources/**")
+                                .filters(f -> f.filter(filter))
+                                .uri(userServiceUrl)
+                )
+
+                /*
                  * User APIs
                  */
                 .route(
