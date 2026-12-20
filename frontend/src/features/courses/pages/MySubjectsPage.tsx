@@ -508,6 +508,7 @@ export default function MySubjectsPage() {
 
 
     const [selectedSubject, setSelectedSubject] = useState<{ id: number; name: string } | null>(null);
+    const [subjectTab, setSubjectTab] = useState<"ASSIGNED" | "UNASSIGNED">("ASSIGNED");
 
     const subjectCount =
         subjects.length;
@@ -1045,33 +1046,68 @@ export default function MySubjectsPage() {
                 SUBJECTS
             ================================================= */}
 
-            {subjects.length === 0
-                ? (
-                    <EmptySubjects />
-                )
-                : (
-                    <div
-                        className="
-                            grid
-                            grid-cols-1
-                            gap-5
-                            md:grid-cols-2
-                            xl:grid-cols-3
-                        "
-                    >
+            {subjects.length === 0 ? (
+                <EmptySubjects />
+            ) : (() => {
+                const assignedSubjects = subjects.filter(subject =>
+                    (subject.faculties?.length ?? 0) > 0 || subject.faculty !== null
+                );
+                const unassignedSubjects = subjects.filter(subject =>
+                    (subject.faculties?.length ?? 0) === 0 && subject.faculty === null
+                );
+                const hasUnassigned = unassignedSubjects.length > 0;
+                const activeTab = assignedSubjects.length === 0 ? "UNASSIGNED" : subjectTab;
+                const visibleSubjects = activeTab === "ASSIGNED" ? assignedSubjects : unassignedSubjects;
 
-                        {subjects.map(
-                            (subject) => (
-                                <SubjectCard
-                                    key={subject.id}
-                                    subject={subject}
-                                    onClick={() => setSelectedSubject({ id: subject.id, name: subject.name })}
-                                />
-                            )
+                return (
+                    <section className="space-y-4">
+                        {hasUnassigned && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
+                                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Subject assignment status">
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={activeTab === "ASSIGNED"}
+                                        onClick={() => setSubjectTab("ASSIGNED")}
+                                        className={activeTab === "ASSIGNED"
+                                            ? "border-b-2 border-brand px-4 py-3 text-sm font-semibold text-brand"
+                                            : "border-b-2 border-transparent px-4 py-3 text-sm font-medium text-slate-500 hover:text-slate-800"}
+                                    >
+                                        Assigned Subjects <span className="ml-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs">{assignedSubjects.length}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={activeTab === "UNASSIGNED"}
+                                        onClick={() => setSubjectTab("UNASSIGNED")}
+                                        className={activeTab === "UNASSIGNED"
+                                            ? "border-b-2 border-brand px-4 py-3 text-sm font-semibold text-brand"
+                                            : "border-b-2 border-transparent px-4 py-3 text-sm font-medium text-slate-500 hover:text-slate-800"}
+                                    >
+                                        Unassigned Subjects <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{unassignedSubjects.length}</span>
+                                    </button>
+                                </div>
+                            </div>
                         )}
 
-                    </div>
-                )}
+                        {visibleSubjects.length === 0 ? (
+                            <div className="rounded-xl border border-dashed border-slate-200 bg-white px-5 py-8 text-center text-sm text-slate-500">
+                                No subjects in this category.
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                                {visibleSubjects.map(subject => (
+                                    <SubjectCard
+                                        key={subject.id}
+                                        subject={subject}
+                                        onClick={() => setSelectedSubject({ id: subject.id, name: subject.name })}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                );
+            })()}
 
         </div>
     );
