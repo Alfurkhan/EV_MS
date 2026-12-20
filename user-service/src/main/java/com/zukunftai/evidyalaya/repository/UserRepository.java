@@ -20,6 +20,8 @@ import java.util.Set;
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     Optional<User> findByUsername(String username);
 
+    List<User> findByRoles_NameAndAccountEnabledTrueAndAccountDeletedFalse(RoleName roleName);
+
     Optional<User> findByCountryCodeAndPhoneNumber(String countryCode, String phoneNumber);
 
     Optional<User> findByEmailOrCountryCodeAndPhoneNumber(String email, String countryCode, String phoneNumber);
