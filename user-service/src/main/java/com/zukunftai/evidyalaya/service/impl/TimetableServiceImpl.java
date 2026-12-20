@@ -23,6 +23,7 @@ import com.zukunftai.evidyalaya.repository.TimetableRepository;
 import com.zukunftai.evidyalaya.repository.UserRepository;
 import com.zukunftai.evidyalaya.service.TimetableService;
 import com.zukunftai.evidyalaya.service.NotificationService;
+import com.zukunftai.evidyalaya.service.ActivityFeedService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -53,6 +54,7 @@ public class TimetableServiceImpl implements TimetableService {
     private final UserRepository userRepository;
     private final StudentEnrollmentRepository enrollmentRepository;
     private final NotificationService notificationService;
+    private final ActivityFeedService activityFeedService;
 
     public TimetableServiceImpl(
             TimetableRepository timetableRepository,
@@ -62,7 +64,8 @@ public class TimetableServiceImpl implements TimetableService {
             SubjectRepository subjectRepository,
             UserRepository userRepository,
             StudentEnrollmentRepository enrollmentRepository,
-            NotificationService notificationService
+            NotificationService notificationService,
+            ActivityFeedService activityFeedService
     ) {
         this.timetableRepository = timetableRepository;
         this.academicYearRepository = academicYearRepository;
@@ -72,6 +75,7 @@ public class TimetableServiceImpl implements TimetableService {
         this.userRepository = userRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.notificationService = notificationService;
+        this.activityFeedService = activityFeedService;
     }
 
     @Override
@@ -234,6 +238,9 @@ public class TimetableServiceImpl implements TimetableService {
                         "TIMETABLE:" + submitted.getId() + ":SUBMITTED:" + submitted.getUpdatedAt().toEpochMilli()
                 )
         );
+        activityFeedService.record("TIMETABLE_SUBMITTED", "Timetable submitted for approval",
+                timetableMessage(submitted, "A faculty member submitted a timetable for approval."),
+                "/timetable?requests=open", List.of(faculty));
         return submitted;
     }
 
@@ -276,6 +283,12 @@ public class TimetableServiceImpl implements TimetableService {
                 timetableMessage(approved, "Your timetable request has been approved."),
                 timetableMessage(approved, "A new approved class has been added to your timetable."),
                 eventKey);
+        List<User> activityAudience = new ArrayList<>();
+        activityAudience.add(approved.getFaculty());
+        activityAudience.addAll(activeStudentsForCohort(approved.getAcademicYear(), approved.getGrade(), approved.getSection()));
+        activityFeedService.record("TIMETABLE_APPROVED", "Timetable approved",
+                timetableMessage(approved, "A new approved class has been added to the timetable."),
+                "/my-timetable", activityAudience);
         return approved;
     }
 
@@ -303,6 +316,9 @@ public class TimetableServiceImpl implements TimetableService {
                         "TIMETABLE:" + rejected.getId() + ":REJECTED:" + rejected.getUpdatedAt().toEpochMilli()
                 )
         );
+        activityFeedService.record("TIMETABLE_REJECTED", "Timetable request rejected",
+                "The timetable request for " + rejected.getSubject().getName() + " was rejected.",
+                "/my-classes", List.of(rejected.getFaculty()));
         return rejected;
     }
 
