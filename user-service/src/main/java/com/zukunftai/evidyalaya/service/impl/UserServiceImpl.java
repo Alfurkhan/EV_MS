@@ -67,6 +67,7 @@ public class UserServiceImpl implements UserService {
     private final RefreshTokenService refreshTokenService;
     private final EmailRegistrationOtpService emailRegistrationOtpService;
     private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
+    private final ActivityFeedService activityFeedService;
 
     @Autowired
     public UserServiceImpl(CustomUserDetailsService customUserDetailsService,
@@ -79,7 +80,8 @@ public class UserServiceImpl implements UserService {
                            AuthenticationManager authenticationManager,
                            JwtTokenProvider jwtTokenProvider,
                            RefreshTokenService refreshTokenService,
-                           FacultyGradeAssignmentRepository facultyGradeAssignmentRepository) {
+                           FacultyGradeAssignmentRepository facultyGradeAssignmentRepository,
+                           ActivityFeedService activityFeedService) {
         this.customUserDetailsService = customUserDetailsService;
         this.roleRepository = roleRepository;
         this.userRepository = userRepository;
@@ -91,6 +93,7 @@ public class UserServiceImpl implements UserService {
         this.jwtTokenProvider = jwtTokenProvider;
         this.refreshTokenService = refreshTokenService;
         this.facultyGradeAssignmentRepository = facultyGradeAssignmentRepository;
+        this.activityFeedService = activityFeedService;
     }
 
     private HttpHeaders createEmailServiceHeaders() {
@@ -638,6 +641,8 @@ public class UserServiceImpl implements UserService {
         );
 
         updateUser(savedUser);
+        activityFeedService.record("FACULTY_CREATED", "New faculty member added",
+                savedUser.getFullName() + " was added to the faculty directory.", "/faculty", List.of());
 
         return savedUser;
     }
@@ -1054,6 +1059,8 @@ public class UserServiceImpl implements UserService {
         );
 
         updateUser(savedUser);
+        activityFeedService.record("STUDENT_CREATED", "New student registered",
+                savedUser.getFullName() + " was added to the student directory.", "/students", List.of());
 
         return savedUser;
     }
