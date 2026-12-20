@@ -399,231 +399,68 @@ public class SubjectServiceImpl implements SubjectService {
     }
 
     /*
-     * ============================================================
-     * STUDENT SUBJECTS
-     * ============================================================
-     *
-     * Returns subjects assigned to the student's Grade.
-     *
-     * Faculty information is NOT taken from Subject.faculties.
-     *
-     * Instead, faculty information comes from the student's
-     * actual timetable:
-     *
-     * Academic Year + Grade + Section + Subject -> Faculty
-     *
-     * This prevents a student from seeing every faculty who is
-     * globally assigned to the subject.
+     * Student subjects are scoped to the active enrollment. Faculty are
+     * resolved from Faculty Grade Assignments for that exact section/year;
+     * timetable approval is a separate concern and must not hide a valid
+     * teaching assignment from the student.
      */
     @Override
     @Transactional(readOnly = true)
     public List<StudentSubjectResponse> getMyStudentSubjects() {
-
-        User student =
-                userRepository.findByUsername(
-                        getCurrentUsername()
-                ).orElseThrow(() ->
-                        new APIException(
-                                "Authenticated user not found.",
-                                HttpStatus.NOT_FOUND,
-                                "AUTHENTICATED_USER_NOT_FOUND"
-                        )
-                );
-
-        /*
-         * Verify that the authenticated user is actually a student.
-         */
-        boolean isStudent =
-                student.getRoles() != null &&
-                        student.getRoles()
-                                .stream()
-                                .anyMatch(role ->
-                                        role.getName() ==
-                                                RoleName.ROLE_STUDENT
-                                );
-
+        User student = userRepository.findByUsername(getCurrentUsername())
+                .orElseThrow(() -> new APIException("Authenticated user not found.",
+                        HttpStatus.NOT_FOUND, "AUTHENTICATED_USER_NOT_FOUND"));
+        boolean isStudent = student.getRoles() != null && student.getRoles().stream()
+                .anyMatch(role -> role.getName() == RoleName.ROLE_STUDENT);
         if (!isStudent) {
-
-            throw new APIException(
-                    "Only students can access their subjects.",
-                    HttpStatus.FORBIDDEN,
-                    "USER_IS_NOT_STUDENT"
-            );
+            throw new APIException("Only students can access their subjects.",
+                    HttpStatus.FORBIDDEN, "USER_IS_NOT_STUDENT");
         }
 
-
-        /*
-         * Get the currently active Academic Year.
-         */
-        AcademicYear activeAcademicYear =
-                academicYearRepository
-                        .findByActiveTrue()
-                        .orElseThrow(() ->
-                                new APIException(
-                                        "No active academic year found.",
-                                        HttpStatus.NOT_FOUND,
-                                        "ACTIVE_ACADEMIC_YEAR_NOT_FOUND"
-                                )
-                        );
-
-
-        /*
-         * Get the student's active enrollment.
-         */
-        StudentEnrollment enrollment =
-                enrollmentRepository
-                        .findByStudentAndAcademicYearAndActiveTrue(
-                                student,
-                                activeAcademicYear
-                        )
-                        .orElseThrow(() ->
-                                new APIException(
-                                        "You are not enrolled in the active academic year.",
-                                        HttpStatus.NOT_FOUND,
-                                        "STUDENT_ENROLLMENT_NOT_FOUND"
-                                )
-                        );
-
+        AcademicYear activeAcademicYear = academicYearRepository.findByActiveTrue()
+                .orElseThrow(() -> new APIException("No active academic year is configured.",
+                        HttpStatus.NOT_FOUND, "ACTIVE_ACADEMIC_YEAR_NOT_FOUND"));
+        StudentEnrollment enrollment = enrollmentRepository
+                .findByStudentAndAcademicYearAndActiveTrue(student, activeAcademicYear)
+                .orElseThrow(() -> new APIException("You are not enrolled in the active academic year.",
+                        HttpStatus.NOT_FOUND, "STUDENT_ENROLLMENT_NOT_FOUND"));
 
         Grade grade = enrollment.getGrade();
-
         Section section = enrollment.getSection();
-
-
-        /*
-         * Get the active timetable entries for this exact:
-         *
-         * Academic Year
-         * Grade
-         * Section
-         */
-        List<Timetable> timetableEntries =
-                timetableRepository
-                        .findByAcademicYearAndGradeAndSectionAndActiveTrueAndStatus(
-                                activeAcademicYear,
-                                grade,
-                                section,
-                                TimetableStatus.APPROVED
-                        );
-
-
-        /*
-         * Build:
-         *
-         * Subject ID -> Faculty
-         *
-         * We deliberately reject conflicting faculty assignments
-         * instead of silently choosing one.
-         */
-        Map<Long, User> subjectFacultyMap =
-                new HashMap<>();
-
-
-        for (Timetable timetable : timetableEntries) {
-
-            Subject subject =
-                    timetable.getSubject();
-
-            User faculty =
-                    timetable.getFaculty();
-
-            Long subjectId =
-                    subject.getId();
-
-            User existingFaculty =
-                    subjectFacultyMap.putIfAbsent(
-                            subjectId,
-                            faculty
-                    );
-
-
-            /*
-             * Same subject + same student section but different
-             * faculty = conflicting teaching assignment.
-             */
-            if (existingFaculty != null &&
-                    !existingFaculty.getId()
-                            .equals(faculty.getId())) {
-
-                throw new APIException(
-                        "Multiple faculties are assigned to subject '"
-                                + subject.getName()
-                                + "' for Grade "
-                                + grade.getName()
-                                + ", Section "
-                                + section.getName()
-                                + ".",
-                        HttpStatus.CONFLICT,
-                        "MULTIPLE_FACULTIES_FOR_STUDENT_SUBJECT"
-                );
-            }
-        }
-
-
-        /*
-         * Start from the subjects assigned to the student's Grade.
-         *
-         * Therefore:
-         *
-         * Grade Subject
-         *       +
-         * Timetable Faculty
-         *
-         * gives the final StudentSubjectResponse.
-         */
-        return grade.getSubjects()
+        Map<Long, Map<Long, User>> subjectFaculties = new HashMap<>();
+        facultyGradeAssignmentRepository.findAllByOrderByAcademicYearNameAscGradeNameAscSubjectNameAscSectionNameAsc()
                 .stream()
+                .filter(a -> a.getAcademicYear().getId().equals(activeAcademicYear.getId()))
+                .filter(a -> a.getGrade().getId().equals(grade.getId()))
+                .filter(a -> a.getSection().getId().equals(section.getId()))
+                .forEach(a -> subjectFaculties.computeIfAbsent(a.getSubject().getId(),
+                        ignored -> new java.util.LinkedHashMap<>())
+                        .putIfAbsent(a.getFaculty().getId(), a.getFaculty()));
+
+        return grade.getSubjects().stream()
                 .filter(Subject::isActive)
-                .sorted(
-                        Comparator.comparing(
-                                Subject::getName,
-                                String.CASE_INSENSITIVE_ORDER
-                        )
-                )
+                .sorted(Comparator.comparing(Subject::getName, String.CASE_INSENSITIVE_ORDER))
                 .map(subject -> {
-
-                    User faculty =
-                            subjectFacultyMap.get(
-                                    subject.getId()
-                            );
-
-
-                    StudentSubjectResponse.FacultySummary
-                            facultySummary =
-                            faculty == null
-                                    ? null
-                                    : StudentSubjectResponse
-                                    .FacultySummary
-                                    .builder()
-                                    .id(faculty.getId())
-                                    .fullName(
-                                            faculty.getFullName()
-                                    )
-                                    .email(
-                                            faculty.getEmail()
-                                    )
-                                    .build();
-
-
+                    List<StudentSubjectResponse.FacultySummary> facultySummaries =
+                            subjectFaculties.getOrDefault(subject.getId(), Map.of()).values().stream()
+                                    .map(faculty -> StudentSubjectResponse.FacultySummary.builder()
+                                            .id(faculty.getId())
+                                            .fullName(faculty.getFullName())
+                                            .email(faculty.getEmail())
+                                            .build())
+                                    .toList();
                     return StudentSubjectResponse.builder()
                             .id(subject.getId())
                             .name(subject.getName())
                             .code(subject.getCode())
-                            .description(
-                                    subject.getDescription()
-                            )
-                            .active(
-                                    subject.isActive()
-                            )
-                            .faculty(
-                                    facultySummary
-                            )
+                            .description(subject.getDescription())
+                            .active(subject.isActive())
+                            .faculty(facultySummaries.isEmpty() ? null : facultySummaries.get(0))
+                            .faculties(facultySummaries)
                             .build();
                 })
                 .toList();
     }
-
-
 
     private List<User> activeStudentsForGrade(Grade grade) {
         return enrollmentRepository.findByGradeAndActiveTrue(grade).stream()
