@@ -1,3 +1,4 @@
+import { useState } from "react";
 import WelcomeBanner from "../features/dashboard/components/WelcomeBanner";
 import StatsGrid from "../features/dashboard/components/StatsGrid";
 import AttendanceChart from "../features/dashboard/components/AttendanceChart";
@@ -10,42 +11,29 @@ import { useAuth } from "../contexts/AuthContext";
 
 export default function Dashboard() {
     const { user } = useAuth();
+    const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0);
 
-    const isStudent =
-        user?.roles.includes("ROLE_STUDENT");
-
-    const isFaculty =
-        user?.roles.includes("ROLE_FACULTY");
+    const isStudent = user?.roles.includes("ROLE_STUDENT");
+    const isFaculty = user?.roles.includes("ROLE_FACULTY");
 
     return (
         <div className="space-y-8">
-
             <WelcomeBanner />
+            <StatsGrid key={dashboardRefreshKey} />
 
-            <StatsGrid />
-
-            {isStudent && (
-                <MyAcademicDetails />
-            )}
-
-            {isFaculty && (
-                <FacultyTodayClasses />
-            )}
+            {isStudent && <MyAcademicDetails />}
+            {isFaculty && <FacultyTodayClasses />}
 
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-
                 <div className="xl:col-span-2">
                     <AttendanceChart />
                 </div>
-
                 <div>
                     <RecentActivities />
                 </div>
-
             </div>
 
-            <QuickActions />
-
+            <QuickActions onDataChanged={() => setDashboardRefreshKey((value) => value + 1)} />
         </div>
     );
 }
