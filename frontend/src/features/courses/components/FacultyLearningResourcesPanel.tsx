@@ -55,9 +55,11 @@ export default function FacultyLearningResourcesPanel({ syllabusId, unitId, unit
         }
     }, [syllabusId, unitId]);
 
+    // Load resources on mount so the button count is correct immediately,
+    // including after a page refresh when the panel is still collapsed.
     useEffect(() => {
-        if (expanded) void load();
-    }, [expanded, load]);
+        void load();
+    }, [load]);
 
     useEffect(() => () => {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -172,7 +174,7 @@ export default function FacultyLearningResourcesPanel({ syllabusId, unitId, unit
             </button>
 
             {expanded && (
-                <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-[min(55vh,520px)] w-full overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xl sm:p-4">
+                <div className="relative mt-3 w-full min-w-0 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h4 className="text-sm font-bold text-slate-900">Learning materials · {unitTitle}</h4>
