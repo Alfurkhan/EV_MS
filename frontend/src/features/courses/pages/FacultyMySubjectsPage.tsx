@@ -11,6 +11,7 @@ import {
     updateSyllabusSchedule, updateSyllabusMilestones, type Syllabus, type SyllabusImportPreview, type SyllabusNodeDraft, type SyllabusHistoryPage,
 } from "../services/syllabusService";
 import FacultyLearningResourcesPanel from "../components/FacultyLearningResourcesPanel";
+import FacultySubjectRequestPanel from "../components/FacultySubjectRequestPanel";
 
 type TeachingAssignment = FacultyTeachingAssignment & { key: string };
 type TeachingAssignmentGroup = {
@@ -1182,6 +1183,8 @@ export default function FacultyMySubjectsPage() {
                 </div>
                 <span className="inline-flex w-fit items-center rounded-full border border-brand/30 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{loading ? "Loading" : academicYear?.active ? "Active" : "Unavailable"}</span>
             </section>
+
+            <FacultySubjectRequestPanel />
 
             <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
