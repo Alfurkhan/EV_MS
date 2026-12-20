@@ -122,9 +122,7 @@ public class SubjectCreationRequestService {
         subject.setUpdatedAt(Instant.now());
         subjectRepository.save(subject);
 
-        request.getAssignments().clear();
-        selections.forEach(selection -> request.getAssignments().add(SubjectCreationRequestAssignment.builder()
-                .request(request).grade(selection.grade()).section(selection.section()).build()));
+        synchronizeRequestAssignments(request, selections);
         request.setSubject(subject);
         request.setReviewedBy(admin);
         request.setStatus(SubjectCreationRequestStatus.APPROVED);
@@ -158,6 +156,34 @@ public class SubjectCreationRequestService {
                 "Your request for " + saved.getSubjectName() + " was rejected. Reason: " + saved.getRejectionReason(),
                 "ACADEMIC", "NORMAL", "/courses", "SUBJECT_REQUEST:" + saved.getId() + ":REJECTED"));
         return toResponse(saved);
+    }
+
+    /**
+     * Synchronize the request's assignment rows without deleting and reinserting
+     * unchanged Grade/Section pairs. The assignment table has a unique
+     * (request_id, grade_id, section_id) constraint, and recreating identical
+     * rows in one flush can race Hibernate's orphan-removal ordering.
+     */
+    private void synchronizeRequestAssignments(SubjectCreationRequest request, List<Selection> selections) {
+        Set<String> desiredKeys = new HashSet<>();
+        for (Selection selection : selections) {
+            desiredKeys.add(selection.grade().getId() + ":" + selection.section().getId());
+        }
+
+        request.getAssignments().removeIf(existing ->
+                !desiredKeys.contains(existing.getGrade().getId() + ":" + existing.getSection().getId()));
+
+        Set<String> existingKeys = new HashSet<>();
+        request.getAssignments().forEach(existing ->
+                existingKeys.add(existing.getGrade().getId() + ":" + existing.getSection().getId()));
+
+        for (Selection selection : selections) {
+            String key = selection.grade().getId() + ":" + selection.section().getId();
+            if (existingKeys.add(key)) {
+                request.getAssignments().add(SubjectCreationRequestAssignment.builder()
+                        .request(request).grade(selection.grade()).section(selection.section()).build());
+            }
+        }
     }
 
     private List<Selection> validateSelections(AcademicYear year, List<SubjectCreationRequestCreate.GradeSections> requested) {
