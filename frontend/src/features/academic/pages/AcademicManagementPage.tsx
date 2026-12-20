@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
     BookOpen,
     CalendarDays,
@@ -52,6 +53,7 @@ import AcademicSubjectManagementTab from "../components/AcademicSubjectManagemen
 
 export default function AcademicManagementPage() {
 
+    const [searchParams] = useSearchParams();
     const [academicYears, setAcademicYears] =
         useState<AcademicYear[]>([]);
 
@@ -62,7 +64,7 @@ export default function AcademicManagementPage() {
         useState(false);
 
     const [activeTab, setActiveTab] =
-        useState<"academic" | "subjects">("academic");
+        useState<"academic" | "subjects">(() => searchParams.get("tab") === "subjects" ? "subjects" : "academic");
 
     const [subjectRefreshKey, setSubjectRefreshKey] =
         useState(0);
