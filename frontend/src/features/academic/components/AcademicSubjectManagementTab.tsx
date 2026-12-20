@@ -182,13 +182,25 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
                     <h2 className="text-xl font-bold text-slate-900">Subjects</h2>
                     <p className="mt-1 text-sm text-slate-500">Create subjects, manage their details and assign them to one or more Grades.</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex flex-wrap items-center gap-2">
                     <button type="button" onClick={() => setRequestsOpen((value) => !value)} aria-expanded={requestsOpen}
                         className="relative inline-flex items-center gap-2 rounded-xl border border-brand/25 bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm transition hover:bg-brand-soft/50">
                         <ClipboardList size={16} /> Requests
                         {pendingRequestCount > 0 && <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold leading-4 text-white">{pendingRequestCount > 99 ? "99+" : pendingRequestCount}</span>}
                         <ChevronDown size={15} className={`transition-transform ${requestsOpen ? "rotate-180" : ""}`} />
                     </button>
+                    <div className={requestsOpen
+                        ? "absolute right-0 top-full z-40 mt-2 w-[min(92vw,48rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl ring-1 ring-slate-900/5"
+                        : "hidden"}>
+                        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-3">
+                            <div>
+                                <p className="text-sm font-semibold text-slate-900">Faculty Subject Requests</p>
+                                <p className="text-xs text-slate-500">Review and approve proposed subjects.</p>
+                            </div>
+                            {pendingRequestCount > 0 && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">{pendingRequestCount} pending</span>}
+                        </div>
+                        <SubjectCreationRequestsPanel onPendingCountChange={setPendingRequestCount} />
+                    </div>
                     <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover"><Plus size={16} /> Create Subject</button>
                 </div>
             </div>
@@ -232,7 +244,7 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
                 </div>
             )}
 
-            <div className={requestsOpen ? "overflow-hidden rounded-2xl border border-slate-200 shadow-sm" : "hidden"}><SubjectCreationRequestsPanel onPendingCountChange={setPendingRequestCount} /></div>
+            
 
             {formOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-4">
