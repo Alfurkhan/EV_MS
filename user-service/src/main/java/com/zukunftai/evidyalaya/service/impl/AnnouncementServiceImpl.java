@@ -258,6 +258,9 @@ public class AnnouncementServiceImpl {
             recipients.save(recipient);
         }
         notifyPublicationRecipients(a, targets, hasRole(actor, RoleName.ROLE_FACULTY));
+        activityFeedService.record("ANNOUNCEMENT_PUBLISHED", "Announcement published",
+                a.getTitle() + " was published to " + targets.size() + " recipient(s).",
+                "/announcements", targets);
         return response(a,actor);
     }
 
