@@ -74,6 +74,7 @@ export default function StudentSyllabusTracker({ subjectId, subjectName, onBack 
     const [resources, setResources] = useState<StudentLearningResource[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [syllabusNotPublished, setSyllabusNotPublished] = useState(false);
     const [resourceError, setResourceError] = useState("");
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
@@ -82,6 +83,7 @@ export default function StudentSyllabusTracker({ subjectId, subjectName, onBack 
     const load = useCallback(async () => {
         setLoading(true);
         setError("");
+        setSyllabusNotPublished(false);
         setResourceError("");
         try {
             const data = await getStudentSyllabus(subjectId);
@@ -95,7 +97,13 @@ export default function StudentSyllabusTracker({ subjectId, subjectName, onBack 
             }
         } catch (e: any) {
             setSyllabus(null);
-            setError(e?.response?.data?.message || "Unable to load this subject's syllabus.");
+            const status = e?.response?.status;
+            const message = e?.response?.data?.message || "";
+            if (status === 404 && /has not uploaded a syllabus/i.test(message)) {
+                setSyllabusNotPublished(true);
+            } else {
+                setError(message || "We couldn't load this subject's syllabus. Please try again.");
+            }
         } finally {
             setLoading(false);
         }
@@ -143,11 +151,25 @@ export default function StudentSyllabusTracker({ subjectId, subjectName, onBack 
 
     if (loading) return <div className="space-y-4"><div className="h-28 animate-pulse rounded-2xl bg-slate-200" /><div className="h-64 animate-pulse rounded-2xl bg-slate-100" /></div>;
 
-    if (error || !syllabus) return (
+    if (syllabusNotPublished) return (
         <section className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <BookOpen className="mx-auto h-10 w-10 text-brand/40" />
+            <h2 className="mt-3 text-lg font-semibold text-slate-900">Syllabus not published yet</h2>
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-500">
+                Your faculty hasn't uploaded the syllabus for this subject yet. Once it is published, you'll be able to view the syllabus topics, completion progress and learning materials here.
+            </p>
+            <div className="mt-5 flex justify-center gap-2">
+                <button onClick={onBack} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600">Back to My Subjects</button>
+                <button onClick={() => void load()} className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white"><RefreshCw size={15} /> Check again</button>
+            </div>
+        </section>
+    );
+
+    if (error || !syllabus) return (
+        <section className="rounded-2xl border border-rose-100 bg-white p-8 text-center shadow-sm">
             <BookOpen className="mx-auto h-10 w-10 text-slate-300" />
-            <h2 className="mt-3 text-lg font-semibold text-slate-900">Syllabus unavailable</h2>
-            <p className="mt-2 text-sm text-slate-500">{error || "No syllabus is available for this subject yet."}</p>
+            <h2 className="mt-3 text-lg font-semibold text-slate-900">Couldn't load the syllabus</h2>
+            <p className="mt-2 text-sm text-slate-500">{error || "Something went wrong while loading this subject's syllabus."}</p>
             <div className="mt-5 flex justify-center gap-2">
                 <button onClick={onBack} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600">Back to My Subjects</button>
                 <button onClick={() => void load()} className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white"><RefreshCw size={15} /> Retry</button>
