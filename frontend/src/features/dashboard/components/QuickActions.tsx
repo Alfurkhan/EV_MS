@@ -12,7 +12,6 @@ import {
     ChevronLeft,
     ChevronRight,
     Megaphone,
-    School,
     ClipboardCheck as AssessmentIcon,
 } from "lucide-react";
 
