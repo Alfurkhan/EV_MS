@@ -14,6 +14,7 @@ import {
 } from "../services/subjectService";
 import { getAcademicYears, type AcademicYear } from "../services/academicYearService";
 import { getGradesByAcademicYear, type Grade } from "../services/gradeService";
+import SubjectCreationRequestsPanel from "./SubjectCreationRequestsPanel";
 
 type GradeOption = Grade & { academicYearName: string };
 type SubjectForm = { id: number | null; name: string; code: string; description: string; active: boolean; gradeIds: number[] };
@@ -220,6 +221,8 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
                     </div>
                 </div>
             )}
+
+            <SubjectCreationRequestsPanel />
 
             {formOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-4">
