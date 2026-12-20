@@ -327,7 +327,12 @@ public class AttendanceServiceImpl implements AttendanceService {
             activityAudience.add(faculty);
             notificationCandidates.stream().map(Attendance::getStudent).forEach(activityAudience::add);
             activityFeedService.record("ATTENDANCE_SUBMITTED", "Attendance submitted",
-                    summary.toString(), "/attendance", activityAudience);
+                    summary.toString(), "/attendance", List.of(faculty));
+            for (Attendance changed : notificationCandidates) {
+                activityFeedService.recordForUsers("ATTENDANCE_UPDATED", "Your attendance was updated",
+                        "Your attendance for " + sessionLabel + " was recorded as " + changed.getStatus() + ".",
+                        "/attendance", List.of(changed.getStudent()));
+            }
         }
 
         return attendanceRepository
