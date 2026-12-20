@@ -39,7 +39,7 @@ export default function QuickActions({ onDataChanged }: QuickActionsProps) {
             { title: "Add Student", icon: UserPlus, run: () => setAddStudentOpen(true) },
             { title: "Add Faculty", icon: GraduationCap, run: () => setAddFacultyOpen(true) },
             { title: "Announcements", icon: Megaphone, run: () => navigate("/announcements") },
-            { title: "Timetable Requests", icon: CalendarPlus, run: () => navigate("/timetable") },
+            { title: "Timetable Requests", icon: CalendarPlus, run: () => navigate("/timetable?requests=open") },
             { title: "Manage Subjects", icon: BookOpen, run: () => navigate("/academic-management?tab=subjects") },
             { title: "Assessments", icon: AssessmentIcon, run: () => navigate("/admin-assessments") },
         ];
