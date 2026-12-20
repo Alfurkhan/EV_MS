@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -22,6 +24,9 @@ public class StudentSubjectResponse {
     private boolean active;
 
     private FacultySummary faculty;
+
+    @Builder.Default
+    private List<FacultySummary> faculties = List.of();
 
     @Data
     @Builder
