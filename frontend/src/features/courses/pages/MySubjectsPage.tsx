@@ -41,17 +41,24 @@ function SubjectCard({
             fullName: string;
             email: string;
         } | null;
+        faculties?: { id: number; fullName: string; email: string }[];
     };
 }) {
 
+    const assignedFaculties = subject.faculties?.length
+        ? subject.faculties
+        : subject.faculty ? [subject.faculty] : [];
+    const hasFaculty = assignedFaculties.length > 0;
+
     return (
         <div
-            role="button"
-            tabIndex={0}
-            onClick={onClick}
-            onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onClick(); } }}
+            role={hasFaculty ? "button" : undefined}
+            tabIndex={hasFaculty ? 0 : undefined}
+            aria-disabled={!hasFaculty}
+            onClick={hasFaculty ? onClick : undefined}
+            onKeyDown={(event) => { if (hasFaculty && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onClick(); } }}
             className="
-                cursor-pointer
+                ${hasFaculty ? "cursor-pointer" : "cursor-default opacity-90"}
                 rounded-2xl
                 border
                 border-gray-200
@@ -59,9 +66,7 @@ function SubjectCard({
                 p-5
                 shadow-sm
                 transition
-                hover:-translate-y-0.5
-                hover:border-brand/30
-                hover:shadow-md
+                ${hasFaculty ? "hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-md" : ""}
             "
         >
 
@@ -212,136 +217,37 @@ function SubjectCard({
                 </div>
 
 
-                {subject.faculty ? (
-
-                    <div
-                        className="
-                            flex
-                            items-start
-                            gap-3
-                        "
-                    >
-
-                        <div
-                            className="
-                                flex
-                                h-8
-                                w-8
-                                shrink-0
-                                items-center
-                                justify-center
-                                rounded-full
-                                bg-gray-100
-                            "
-                        >
-
-                            <UserRound
-                                className="
-                                    h-4
-                                    w-4
-                                    text-gray-500
-                                "
-                            />
-
-                        </div>
-
-                        <div className="min-w-0">
-
-                            <p
-                                className="
-                                    text-sm
-                                    font-semibold
-                                    text-gray-800
-                                "
-                            >
-                                {subject.faculty.fullName}
-                            </p>
-
-                            <div
-                                className="
-                                    mt-0.5
-                                    flex
-                                    items-center
-                                    gap-1.5
-                                    text-xs
-                                    text-gray-500
-                                "
-                            >
-
-                                <Mail
-                                    className="
-                                        h-3
-                                        w-3
-                                        shrink-0
-                                    "
-                                />
-
-                                <span className="truncate">
-                                    {subject.faculty.email}
-                                </span>
-
+                {hasFaculty ? (
+                    <div className="space-y-3">
+                        {assignedFaculties.map((faculty) => (
+                            <div key={faculty.id} className="flex min-w-0 items-start gap-3">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100">
+                                    <UserRound className="h-4 w-4 text-gray-500" />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-sm font-semibold text-gray-800">{faculty.fullName}</p>
+                                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-gray-500">
+                                        <Mail className="h-3 w-3 shrink-0" />
+                                        <span className="truncate">{faculty.email}</span>
+                                    </div>
+                                </div>
                             </div>
-
-                        </div>
-
+                        ))}
                     </div>
-
                 ) : (
-
-                    <div
-                        className="
-                            flex
-                            items-center
-                            gap-3
-                            rounded-lg
-                            bg-gray-50
-                            px-3
-                            py-3
-                        "
-                    >
-
-                        <div
-                            className="
-                                flex
-                                h-8
-                                w-8
-                                shrink-0
-                                items-center
-                                justify-center
-                                rounded-full
-                                bg-gray-100
-                            "
-                        >
-
-                            <UserRound
-                                className="
-                                    h-4
-                                    w-4
-                                    text-gray-400
-                                "
-                            />
-
+                    <div className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-3">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100">
+                            <UserRound className="h-4 w-4 text-gray-400" />
                         </div>
-
-                        <p
-                            className="
-                                text-sm
-                                font-medium
-                                text-gray-500
-                            "
-                        >
-                            No faculty assigned
-                        </p>
-
+                        <p className="text-sm font-medium text-gray-500">No faculty assigned</p>
                     </div>
-
                 )}
 
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-brand">
-                <span>View Syllabus Progress</span>
-                <span aria-hidden="true">→</span>
+            <div className={`mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold ${hasFaculty ? "text-brand" : "text-slate-400"}`}>
+                <span>{hasFaculty ? "View Syllabus Progress" : "Syllabus unavailable until a faculty is assigned"}</span>
+                {hasFaculty && <span aria-hidden="true">→</span>}
             </div>
 
         </div>
@@ -625,11 +531,9 @@ export default function MySubjectsPage() {
 
             for (const subject of subjects) {
 
-                if (subject.faculty) {
-                    facultyIds.add(
-                        subject.faculty.id
-                    );
-                }
+                const assigned = subject.faculties?.length
+                    ? subject.faculties : subject.faculty ? [subject.faculty] : [];
+                assigned.forEach((faculty) => facultyIds.add(faculty.id));
 
             }
 
