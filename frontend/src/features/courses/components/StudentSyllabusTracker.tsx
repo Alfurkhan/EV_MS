@@ -124,7 +124,6 @@ export default function StudentSyllabusTracker({ subjectId, subjectName, onBack 
 
     const progress = syllabus && syllabus.totalTopics > 0
         ? Math.round(syllabus.completedTopics * 100 / syllabus.totalTopics) : 0;
-    const topicsById = useMemo(() => new Map((syllabus?.topics ?? []).map(topic => [topic.id, topic])), [syllabus]);
 
     if (loading) return <div className="space-y-4"><div className="h-28 animate-pulse rounded-2xl bg-slate-200" /><div className="h-64 animate-pulse rounded-2xl bg-slate-100" /></div>;
 
@@ -140,7 +139,6 @@ export default function StudentSyllabusTracker({ subjectId, subjectName, onBack 
         </section>
     );
 
-    const units = filteredTopics.filter(topic => topic.nodeType === "SECTION");
     const unitItems = (unit: SyllabusTopic) => syllabus.topics.filter(topic => topic.nodeType !== "SECTION"
         && topic.position > unit.position
         && !syllabus.topics.some(next => next.nodeType === "SECTION" && next.position > unit.position && next.position < topic.position));
