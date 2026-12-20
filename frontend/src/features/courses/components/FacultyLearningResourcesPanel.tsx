@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Download, Eye, FileText, Globe, Link2, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -295,16 +296,17 @@ export default function FacultyLearningResourcesPanel({ syllabusId, unitId, unit
                 </div>
             )}
 
-            {previewUrl && (
-                <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-3 sm:p-6" role="presentation">
-                    <section role="dialog" aria-modal="true" aria-label="Learning resource preview" className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-                        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+            {previewUrl && createPortal(
+                <div className="fixed inset-x-0 bottom-0 top-20 z-[10000] flex items-center justify-center bg-slate-950/60 p-3 sm:p-6" role="presentation">
+                    <section role="dialog" aria-modal="true" aria-label="Learning resource preview" className="flex h-full max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
                             <p className="truncate text-sm font-semibold text-slate-800">{previewName}</p>
                             <button type="button" onClick={() => { URL.revokeObjectURL(previewUrl); setPreviewUrl(null); }} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Close preview"><X size={18}/></button>
                         </div>
                         <iframe title={previewName} src={previewUrl} className="min-h-0 flex-1 bg-slate-100"/>
                     </section>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );
