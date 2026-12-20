@@ -114,7 +114,7 @@ public class SubjectCreationRequestService {
         subject.setUpdatedAt(Instant.now());
         subjectRepository.save(subject);
 
-        request.setAssignments(new ArrayList<>());
+        request.getAssignments().clear();
         selections.forEach(selection -> request.getAssignments().add(SubjectCreationRequestAssignment.builder()
                 .request(request).grade(selection.grade()).section(selection.section()).build()));
         request.setSubject(subject);
