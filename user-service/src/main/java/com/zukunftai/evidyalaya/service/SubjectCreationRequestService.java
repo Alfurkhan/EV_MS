@@ -25,12 +25,13 @@ public class SubjectCreationRequestService {
     private final SubjectRepository subjectRepository;
     private final FacultyGradeAssignmentRepository assignmentRepository;
     private final NotificationService notificationService;
+    private final StudentEnrollmentRepository studentEnrollmentRepository;
 
     public SubjectCreationRequestService(SubjectCreationRequestRepository requestRepository,
             UserRepository userRepository, AcademicYearRepository academicYearRepository,
             GradeRepository gradeRepository, SectionRepository sectionRepository,
             SubjectRepository subjectRepository, FacultyGradeAssignmentRepository assignmentRepository,
-            NotificationService notificationService) {
+            NotificationService notificationService, StudentEnrollmentRepository studentEnrollmentRepository) {
         this.requestRepository = requestRepository;
         this.userRepository = userRepository;
         this.academicYearRepository = academicYearRepository;
@@ -39,6 +40,7 @@ public class SubjectCreationRequestService {
         this.subjectRepository = subjectRepository;
         this.assignmentRepository = assignmentRepository;
         this.notificationService = notificationService;
+        this.studentEnrollmentRepository = studentEnrollmentRepository;
     }
 
     public SubjectCreationRequestResponse submit(SubjectCreationRequestCreate payload) {
@@ -134,6 +136,28 @@ public class SubjectCreationRequestService {
                 "SUBJECT_REQUEST", saved.getId(), "Subject request approved",
                 "Your request for " + saved.getSubjectName() + " has been approved and assigned.",
                 "ACADEMIC", "NORMAL", "/courses", "SUBJECT_REQUEST:" + saved.getId() + ":APPROVED"));
+
+        // Notify only active students in the Grade/Section combinations approved by Admin.
+        Map<Long, User> affectedStudents = new LinkedHashMap<>();
+        for (Selection selection : selections) {
+            studentEnrollmentRepository
+                    .findByAcademicYearAndGradeAndSectionAndActiveTrue(
+                            request.getAcademicYear(), selection.grade(), selection.section())
+                    .stream()
+                    .map(StudentEnrollment::getStudent)
+                    .filter(Objects::nonNull)
+                    .filter(student -> student.getId() != null)
+                    .forEach(student -> affectedStudents.putIfAbsent(student.getId(), student));
+        }
+        if (!affectedStudents.isEmpty()) {
+            notificationService.createForUsers(affectedStudents.values(),
+                    new com.zukunftai.evidyalaya.model.NotificationCommand(
+                            "SUBJECT", subject.getId(), "New subject added",
+                            subject.getName() + " (" + subject.getCode()
+                                    + ") has been added to your Grade/Section.",
+                            "SUBJECTS", "NORMAL", "/my-subjects",
+                            "SUBJECT_REQUEST:" + saved.getId() + ":STUDENTS_ADDED"));
+        }
         return toResponse(saved);
     }
 
