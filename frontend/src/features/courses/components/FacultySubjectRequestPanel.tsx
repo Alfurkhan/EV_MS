@@ -70,7 +70,6 @@ export default function FacultySubjectRequestPanel() {
     };
 
     const close = () => {
-        if (saving) return;
         setOpen(false);
         setName(""); setCode(""); setDescription(""); setSelected({});
     };
