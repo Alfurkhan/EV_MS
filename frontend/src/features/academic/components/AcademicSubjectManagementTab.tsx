@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Check, Loader2, Plus, Power, Trash2, X } from "lucide-react";
+import { BookOpen, Check, ChevronDown, ClipboardList, Loader2, Plus, Power, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 
 import {
@@ -28,6 +28,8 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
     const [assignedGrades, setAssignedGrades] = useState<Record<number, number[]>>({});
     const [loading, setLoading] = useState(true);
     const [formOpen, setFormOpen] = useState(false);
+    const [requestsOpen, setRequestsOpen] = useState(false);
+    const [pendingRequestCount, setPendingRequestCount] = useState(0);
     const [form, setForm] = useState<SubjectForm>(emptyForm);
     const [saving, setSaving] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -180,7 +182,15 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
                     <h2 className="text-xl font-bold text-slate-900">Subjects</h2>
                     <p className="mt-1 text-sm text-slate-500">Create subjects, manage their details and assign them to one or more Grades.</p>
                 </div>
-                <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover"><Plus size={16} /> Create Subject</button>
+                <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => setRequestsOpen((value) => !value)} aria-expanded={requestsOpen}
+                        className="relative inline-flex items-center gap-2 rounded-xl border border-brand/25 bg-white px-4 py-2.5 text-sm font-semibold text-brand shadow-sm transition hover:bg-brand-soft/50">
+                        <ClipboardList size={16} /> Requests
+                        {pendingRequestCount > 0 && <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold leading-4 text-white">{pendingRequestCount > 99 ? "99+" : pendingRequestCount}</span>}
+                        <ChevronDown size={15} className={`transition-transform ${requestsOpen ? "rotate-180" : ""}`} />
+                    </button>
+                    <button type="button" onClick={openCreate} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover"><Plus size={16} /> Create Subject</button>
+                </div>
             </div>
 
             {subjects.length === 0 ? (
@@ -222,7 +232,7 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
                 </div>
             )}
 
-            <SubjectCreationRequestsPanel />
+            <div className={requestsOpen ? "overflow-hidden rounded-2xl border border-slate-200 shadow-sm" : "hidden"}><SubjectCreationRequestsPanel onPendingCountChange={setPendingRequestCount} /></div>
 
             {formOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-4">
