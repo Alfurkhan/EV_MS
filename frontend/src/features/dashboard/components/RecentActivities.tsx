@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getRecentActivities } from "../services/activityFeedService";
 import type { ActivityFeedItem } from "../services/activityFeedService";
 
@@ -85,9 +86,9 @@ export default function RecentActivities() {
                             </>
                         );
                         return item.targetUrl ? (
-                            <a key={item.id} href={item.targetUrl} className="block border-l-2 border-brand/70 pl-4 transition hover:border-brand hover:bg-slate-50/70">
+                            <Link key={item.id} to={item.targetUrl} className="block border-l-2 border-brand/70 pl-4 transition hover:border-brand hover:bg-slate-50/70">
                                 {content}
-                            </a>
+                            </Link>
                         ) : (
                             <div key={item.id} className="border-l-2 border-brand/70 pl-4">
                                 {content}
