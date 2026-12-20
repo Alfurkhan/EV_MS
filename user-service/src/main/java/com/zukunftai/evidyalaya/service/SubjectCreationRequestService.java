@@ -24,11 +24,13 @@ public class SubjectCreationRequestService {
     private final SectionRepository sectionRepository;
     private final SubjectRepository subjectRepository;
     private final FacultyGradeAssignmentRepository assignmentRepository;
+    private final NotificationService notificationService;
 
     public SubjectCreationRequestService(SubjectCreationRequestRepository requestRepository,
             UserRepository userRepository, AcademicYearRepository academicYearRepository,
             GradeRepository gradeRepository, SectionRepository sectionRepository,
-            SubjectRepository subjectRepository, FacultyGradeAssignmentRepository assignmentRepository) {
+            SubjectRepository subjectRepository, FacultyGradeAssignmentRepository assignmentRepository,
+            NotificationService notificationService) {
         this.requestRepository = requestRepository;
         this.userRepository = userRepository;
         this.academicYearRepository = academicYearRepository;
@@ -36,6 +38,7 @@ public class SubjectCreationRequestService {
         this.sectionRepository = sectionRepository;
         this.subjectRepository = subjectRepository;
         this.assignmentRepository = assignmentRepository;
+        this.notificationService = notificationService;
     }
 
     public SubjectCreationRequestResponse submit(SubjectCreationRequestCreate payload) {
@@ -52,7 +55,12 @@ public class SubjectCreationRequestService {
                 .createdAt(Instant.now()).updatedAt(Instant.now()).build();
         selections.forEach(selection -> request.getAssignments().add(SubjectCreationRequestAssignment.builder()
                 .request(request).grade(selection.grade()).section(selection.section()).build()));
-        return toResponse(requestRepository.save(request));
+        SubjectCreationRequest saved = requestRepository.save(request);
+        notificationService.createForUsersAndAdmins(List.of(), new com.zukunftai.evidyalaya.model.NotificationCommand(
+                "SUBJECT_REQUEST", saved.getId(), "New subject request",
+                faculty.getFullName() + " submitted a request for " + saved.getSubjectName() + " (" + saved.getSubjectCode() + ").",
+                "ACADEMIC", "NORMAL", "/academic-management", "SUBJECT_REQUEST:" + saved.getId() + ":SUBMITTED"));
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -123,7 +131,12 @@ public class SubjectCreationRequestService {
         request.setReviewedAt(Instant.now());
         request.setUpdatedAt(Instant.now());
         request.setRejectionReason(null);
-        return toResponse(requestRepository.save(request));
+        SubjectCreationRequest saved = requestRepository.save(request);
+        notificationService.createForUsers(List.of(saved.getFaculty()), new com.zukunftai.evidyalaya.model.NotificationCommand(
+                "SUBJECT_REQUEST", saved.getId(), "Subject request approved",
+                "Your request for " + saved.getSubjectName() + " has been approved and assigned.",
+                "ACADEMIC", "NORMAL", "/courses", "SUBJECT_REQUEST:" + saved.getId() + ":APPROVED"));
+        return toResponse(saved);
     }
 
     public SubjectCreationRequestResponse reject(Long id, String reason) {
@@ -139,7 +152,12 @@ public class SubjectCreationRequestService {
         request.setRejectionReason(reason.trim());
         request.setReviewedAt(Instant.now());
         request.setUpdatedAt(Instant.now());
-        return toResponse(requestRepository.save(request));
+        SubjectCreationRequest saved = requestRepository.save(request);
+        notificationService.createForUsers(List.of(saved.getFaculty()), new com.zukunftai.evidyalaya.model.NotificationCommand(
+                "SUBJECT_REQUEST", saved.getId(), "Subject request rejected",
+                "Your request for " + saved.getSubjectName() + " was rejected. Reason: " + saved.getRejectionReason(),
+                "ACADEMIC", "NORMAL", "/courses", "SUBJECT_REQUEST:" + saved.getId() + ":REJECTED"));
+        return toResponse(saved);
     }
 
     private List<Selection> validateSelections(AcademicYear year, List<SubjectCreationRequestCreate.GradeSections> requested) {
