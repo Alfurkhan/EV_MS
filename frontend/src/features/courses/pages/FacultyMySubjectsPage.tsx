@@ -895,35 +895,35 @@ export default function FacultyMySubjectsPage() {
                                             <tbody className="divide-y divide-slate-100">
                                                 {filteredTopics.map((topic) => topic.nodeType === "SECTION" ? (
                                                     <tr key={topic.id} className="bg-brand-soft/60">
-                                                        <td colSpan={3} className="px-4 py-3 font-bold text-brand">
-                                                            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-                                                                {(() => {
-                                                                    const nextSection = syllabus.topics.find((item) => item.nodeType === "SECTION" && item.position > topic.position);
-                                                                    const unitItems = syllabus.topics.filter((item) => item.nodeType !== "SECTION" && item.position > topic.position
-                                                                        && (!nextSection || item.position < nextSection.position));
-                                                                    const unitCompleted = unitItems.filter((item) => item.completed).length;
-                                                                    const milestone = syllabus.milestones?.find((item) => item.key === getMilestoneKey(topic.numbering, topic.title));
-                                                                    return (
-                                                                        <>
-                                                                            <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                                                        <td colSpan={3} className="relative z-20 px-4 py-3 font-bold text-brand">
+                                                            {(() => {
+                                                                const nextSection = syllabus.topics.find((item) => item.nodeType === "SECTION" && item.position > topic.position);
+                                                                const unitItems = syllabus.topics.filter((item) => item.nodeType !== "SECTION" && item.position > topic.position
+                                                                    && (!nextSection || item.position < nextSection.position));
+                                                                const unitCompleted = unitItems.filter((item) => item.completed).length;
+                                                                const milestone = syllabus.milestones?.find((item) => item.key === getMilestoneKey(topic.numbering, topic.title));
+                                                                return (
+                                                                    <div className="flex min-w-0 flex-col gap-2">
+                                                                        <div className="flex min-w-0 items-start justify-between gap-4">
+                                                                            <div className="min-w-0 flex-1">
                                                                                 <span><span className="mr-2 text-xs uppercase tracking-wide">{topic.numbering}</span>{topic.title}</span>
-                                                                                <div className="w-full min-w-0">
-                                                                                    <FacultyLearningResourcesPanel
-                                                                                        syllabusId={syllabus.id}
-                                                                                        unitId={topic.id}
-                                                                                        unitTitle={topic.title}
-                                                                                        unitCompleted={unitItems.length > 0 && unitCompleted === unitItems.length}
-                                                                                    />
-                                                                                </div>
                                                                             </div>
                                                                             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 self-start text-[11px] font-medium">
                                                                                 {milestone && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/80 px-2.5 py-1 text-brand"><CalendarDays size={12}/>Target {formatScheduleDate(milestone.targetDate)}</span>}
                                                                                 <span className="whitespace-nowrap rounded-full bg-white/80 px-2.5 py-1 text-slate-600">{unitCompleted}/{unitItems.length} completed</span>
                                                                             </div>
-                                                                        </>
-                                                                    );
-                                                                })()}
-                                                            </div>
+                                                                        </div>
+                                                                        <div className="w-full min-w-0">
+                                                                            <FacultyLearningResourcesPanel
+                                                                                syllabusId={syllabus.id}
+                                                                                unitId={topic.id}
+                                                                                unitTitle={topic.title}
+                                                                                unitCompleted={unitItems.length > 0 && unitCompleted === unitItems.length}
+                                                                            />
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })()}
                                                         </td>
                                                     </tr>
                                                 ) : (
