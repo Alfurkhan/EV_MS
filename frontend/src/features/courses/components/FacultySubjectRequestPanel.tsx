@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, BookOpen, CheckCircle2, Clock3, Plus, Send, X } from "lucide-react";
+import { AlertCircle, BookOpen, CheckCircle2, ChevronDown, Clock3, Plus, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { getActiveAcademicYear, type AcademicYear } from "../../academic/services/academicYearService";
 import { getGradesByAcademicYear, type Grade } from "../../academic/services/gradeService";
@@ -24,6 +24,7 @@ export default function FacultySubjectRequestPanel() {
     const [grades, setGrades] = useState<GradeChoice[]>([]);
     const [existingSubjects, setExistingSubjects] = useState<Subject[]>([]);
     const [open, setOpen] = useState(false);
+    const [expanded, setExpanded] = useState(false);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [name, setName] = useState("");
@@ -102,22 +103,24 @@ export default function FacultySubjectRequestPanel() {
     };
 
     return (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand"><BookOpen size={19} /></div>
-                    <div>
-                        <h2 className="font-semibold text-slate-900">Subject Requests</h2>
-                        <p className="text-sm text-slate-500">Request a subject and proposed teaching sections for Admin approval.</p>
-                    </div>
+                    <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}
+                        className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
+                        <span><span className="block font-semibold text-slate-900">Subject Requests</span>
+                            <span className="mt-0.5 block text-sm text-slate-500">Create a subject request and track Admin decisions.</span></span>
+                        <ChevronDown size={18} className={`shrink-0 text-slate-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
+                    </button>
                 </div>
-                <button type="button" onClick={() => setOpen(true)} disabled={!year || loading}
+                <button type="button" onClick={() => { setExpanded(true); setOpen(true); }} disabled={!year || loading}
                     className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-50">
                     <Plus size={16} /> Create Subject
                 </button>
             </div>
 
-            <div className="mt-4">
+            {expanded && <div className="border-t border-slate-100 px-5 pb-5 pt-4">
                 {loading ? <div className="py-7 text-center text-sm text-slate-500">Loading your requests…</div>
                     : requests.length === 0 ? <div className="rounded-xl border border-dashed border-slate-200 py-7 text-center">
                         <Clock3 size={23} className="mx-auto text-slate-300" />
@@ -137,7 +140,7 @@ export default function FacultySubjectRequestPanel() {
                             </article>
                         ))}
                     </div>}
-            </div>
+            </div>}
 
             {open && (
                 <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-slate-950/45 p-4">
