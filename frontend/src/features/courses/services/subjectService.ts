@@ -22,8 +22,8 @@ export interface Subject {
  * the faculty actually teaching that subject for their
  * current Grade + Section + Academic Year.
  *
- * faculty can be null when the subject has not yet been
- * assigned to a faculty through the timetable.
+ * Faculty details are resolved from the student's exact section-specific
+ * Faculty Grade Assignments for the active academic year.
  */
 export interface StudentSubject {
     id: number;
@@ -32,6 +32,7 @@ export interface StudentSubject {
     description: string | null;
     active: boolean;
     faculty: FacultySummary | null;
+    faculties?: FacultySummary[];
 }
 
 export interface Faculty {
