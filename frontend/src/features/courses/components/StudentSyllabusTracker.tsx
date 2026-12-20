@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, BookOpen, CalendarDays, Check, Clock3, Download, ExternalLink, FileText, RefreshCw, Search } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarDays, Check, ChevronDown, Clock3, Download, ExternalLink, FileText, RefreshCw, Search } from "lucide-react";
 import { getStudentSyllabus, type Syllabus, type SyllabusTopic } from "../services/syllabusService";
 import { getStudentLearningResourceFile, getStudentLearningResources, type StudentLearningResource } from "../services/studentLearningResourceService";
 
@@ -22,33 +22,49 @@ function UnitResources({ resources, onOpenFile }: {
     resources: StudentLearningResource[];
     onOpenFile: (resource: StudentLearningResource) => void;
 }) {
-    if (!resources.length) {
-        return <p className="mt-2 text-xs font-normal text-slate-500">No published learning materials for this unit.</p>;
-    }
+    const [expanded, setExpanded] = useState(false);
+
+    // Keep the syllabus index uncluttered when a unit has no published materials.
+    if (!resources.length) return null;
+
     return (
-        <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-700">
-                <FileText size={14} className="text-brand" /> Published learning materials
-                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px] text-brand">{resources.length}</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-                {resources.map((resource) => (
-                    <div key={resource.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-                        <FileText size={14} className="shrink-0 text-slate-500" />
-                        <div className="min-w-0">
-                            <p className="max-w-[240px] truncate text-xs font-semibold text-slate-800" title={resource.title}>{resource.title}</p>
-                            <p className="text-[10px] text-slate-500">{resource.facultyName ? `Shared by ${resource.facultyName}` : "Published resource"}</p>
-                        </div>
-                        {resource.resourceType === "LINK" && resource.externalUrl ? (
-                            <a href={resource.externalUrl} target="_blank" rel="noreferrer" title="Open resource link"
-                                className="rounded-md p-1.5 text-brand hover:bg-brand-soft"><ExternalLink size={14} /></a>
-                        ) : (
-                            <button type="button" onClick={() => onOpenFile(resource)} title="Open or download resource"
-                                className="rounded-md p-1.5 text-brand hover:bg-brand-soft"><Download size={14} /></button>
-                        )}
+        <div className="mt-2 w-full min-w-0">
+            <button
+                type="button"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(value => !value)}
+                className="inline-flex max-w-full items-center gap-2 rounded-lg border border-brand/20 bg-white px-3 py-2 text-xs font-semibold text-brand shadow-sm transition hover:bg-brand-soft/40 focus:outline-none focus:ring-2 focus:ring-brand/20"
+            >
+                <FileText size={14} />
+                <span>Learning Resources</span>
+                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px]">{resources.length}</span>
+                <ChevronDown size={14} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+            </button>
+            {expanded && (
+                <div className="mt-2 w-full min-w-0 rounded-lg border border-slate-200 bg-white p-3">
+                    <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-700">
+                        <FileText size={14} className="text-brand" /> Published learning materials
                     </div>
-                ))}
-            </div>
+                    <div className="flex flex-wrap gap-2">
+                        {resources.map((resource) => (
+                            <div key={resource.id} className="flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                                <FileText size={14} className="shrink-0 text-slate-500" />
+                                <div className="min-w-0">
+                                    <p className="max-w-[240px] truncate text-xs font-semibold text-slate-800" title={resource.title}>{resource.title}</p>
+                                    <p className="text-[10px] text-slate-500">{resource.facultyName ? `Shared by ${resource.facultyName}` : "Published resource"}</p>
+                                </div>
+                                {resource.resourceType === "LINK" && resource.externalUrl ? (
+                                    <a href={resource.externalUrl} target="_blank" rel="noreferrer" title="Open resource link"
+                                        className="rounded-md p-1.5 text-brand hover:bg-brand-soft"><ExternalLink size={14} /></a>
+                                ) : (
+                                    <button type="button" onClick={() => onOpenFile(resource)} title="Open or download resource"
+                                        className="rounded-md p-1.5 text-brand hover:bg-brand-soft"><Download size={14} /></button>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
