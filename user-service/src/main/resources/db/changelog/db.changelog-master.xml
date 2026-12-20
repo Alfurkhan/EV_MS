@@ -888,5 +888,6 @@
     <include file="db/changelog/db.changelog-learning-resources.xml"/>
     <include file="db/changelog/db.changelog-faculty-grade-assignments.xml"/>
     <include file="db/changelog/db.changelog-subject-creation-requests.xml"/>
+    <include file="db/changelog/db.changelog-activity-feed.xml"/>
 
 </databaseChangeLog>
