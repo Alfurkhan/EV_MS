@@ -1,55 +1,53 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, Circle, Clock3, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, BookOpen, CalendarDays, Check, Clock3, Download, ExternalLink, FileText, RefreshCw, Search } from "lucide-react";
 import { getStudentSyllabus, type Syllabus, type SyllabusTopic } from "../services/syllabusService";
+import { getStudentLearningResourceFile, getStudentLearningResources, type StudentLearningResource } from "../services/studentLearningResourceService";
 
 type Props = { subjectId: number; subjectName: string; onBack: () => void };
+type StatusFilter = "ALL" | "PENDING" | "COMPLETED";
 
-function formatDate(value: string | null) {
+function formatDate(value: string | null | undefined) {
     if (!value) return "Not set";
-    return new Date(value + "T00:00:00").toLocaleDateString(undefined, {
-        day: "numeric", month: "short", year: "numeric",
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, {
+        weekday: "short", day: "numeric", month: "short", year: "numeric",
     });
 }
 
-function TopicBranch({ topic, topics }: { topic: SyllabusTopic; topics: SyllabusTopic[] }) {
-    const children = topics.filter((item) => item.parentId === topic.id).sort((a, b) => a.position - b.position);
-    return (
-        <TopicRow topic={topic}>
-            {children.length > 0 && (
-                <div className="mt-2 space-y-1 border-l border-slate-200 pl-4">
-                    {children.map((child) => <TopicBranch key={child.id} topic={child} topics={topics} />)}
-                </div>
-            )}
-        </TopicRow>
-    );
+function milestoneKey(numbering: string | null, title: string) {
+    return (numbering ?? "").trim().toLowerCase() + "|" + title.trim().toLowerCase().replace(/\\s+/g, " ");
 }
 
-function TopicRow({ topic, children }: { topic: SyllabusTopic; children?: React.ReactNode }) {
-    const section = topic.nodeType === "SECTION";
+function UnitResources({ resources, onOpenFile }: {
+    resources: StudentLearningResource[];
+    onOpenFile: (resource: StudentLearningResource) => void;
+}) {
+    if (!resources.length) {
+        return <p className="mt-2 text-xs font-normal text-slate-500">No published learning materials for this unit.</p>;
+    }
     return (
-        <div className={section ? "rounded-xl border border-slate-200 bg-white p-4" : "py-2"}>
-            <div className="flex items-start gap-3">
-                <span className={topic.completed ? "mt-0.5 text-emerald-600" : "mt-0.5 text-slate-300"}>
-                    {topic.completed ? <CheckCircle2 size={18} /> : <Circle size={18} />}
-                </span>
-                <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        {topic.numbering && <span className="text-xs font-semibold text-brand">{topic.numbering}</span>}
-                        <p className={section ? "font-semibold text-slate-900" : "text-sm font-medium text-slate-800"}>{topic.title}</p>
-                        {!section && (
-                            <span className={topic.completed
-                                ? "rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700"
-                                : "rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500"}>
-                                {topic.completed ? "Completed" : "Remaining"}
-                            </span>
+        <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <FileText size={14} className="text-brand" /> Published learning materials
+                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px] text-brand">{resources.length}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+                {resources.map((resource) => (
+                    <div key={resource.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                        <FileText size={14} className="shrink-0 text-slate-500" />
+                        <div className="min-w-0">
+                            <p className="max-w-[240px] truncate text-xs font-semibold text-slate-800" title={resource.title}>{resource.title}</p>
+                            <p className="text-[10px] text-slate-500">{resource.facultyName ? `Shared by ${resource.facultyName}` : "Published resource"}</p>
+                        </div>
+                        {resource.resourceType === "LINK" && resource.externalUrl ? (
+                            <a href={resource.externalUrl} target="_blank" rel="noreferrer" title="Open resource link"
+                                className="rounded-md p-1.5 text-brand hover:bg-brand-soft"><ExternalLink size={14} /></a>
+                        ) : (
+                            <button type="button" onClick={() => onOpenFile(resource)} title="Open or download resource"
+                                className="rounded-md p-1.5 text-brand hover:bg-brand-soft"><Download size={14} /></button>
                         )}
                     </div>
-                    {!section && topic.completedAt && (
-                        <p className="mt-1 text-xs text-slate-500">Completed on {formatDate(topic.completedAt.slice(0, 10))}</p>
-                    )}
-                    {topic.remarks && <p className="mt-1 text-xs text-slate-500">{topic.remarks}</p>}
-                    {children}
-                </div>
+                ))}
             </div>
         </div>
     );
@@ -57,47 +55,76 @@ function TopicRow({ topic, children }: { topic: SyllabusTopic; children?: React.
 
 export default function StudentSyllabusTracker({ subjectId, subjectName, onBack }: Props) {
     const [syllabus, setSyllabus] = useState<Syllabus | null>(null);
+    const [resources, setResources] = useState<StudentLearningResource[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [resourceError, setResourceError] = useState("");
+    const [search, setSearch] = useState("");
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+    const [openingResourceId, setOpeningResourceId] = useState<number | null>(null);
 
-    const load = async () => {
+    const load = useCallback(async () => {
         setLoading(true);
         setError("");
+        setResourceError("");
         try {
-            setSyllabus(await getStudentSyllabus(subjectId));
+            const data = await getStudentSyllabus(subjectId);
+            setSyllabus(data);
+            try {
+                setResources(await getStudentLearningResources(subjectId));
+            } catch (resourceLoadError) {
+                console.error("Unable to load published student learning resources", resourceLoadError);
+                setResources([]);
+                setResourceError("Published learning materials could not be loaded.");
+            }
         } catch (e: any) {
-            const message = e?.response?.data?.message || "Unable to load this subject's syllabus.";
-            setError(message);
+            setSyllabus(null);
+            setError(e?.response?.data?.message || "Unable to load this subject's syllabus.");
         } finally {
             setLoading(false);
         }
+    }, [subjectId]);
+
+    useEffect(() => { void load(); }, [load]);
+
+    const filteredTopics = useMemo(() => {
+        if (!syllabus) return [];
+        const query = search.trim().toLowerCase();
+        return syllabus.topics.filter((topic) => {
+            const matchesSearch = !query || topic.title.toLowerCase().includes(query)
+                || (topic.numbering ?? "").toLowerCase().includes(query);
+            const matchesStatus = topic.nodeType === "SECTION" || statusFilter === "ALL"
+                || (statusFilter === "COMPLETED" ? topic.completed : !topic.completed);
+            return matchesSearch && matchesStatus;
+        });
+    }, [syllabus, search, statusFilter]);
+
+    const openFile = async (resource: StudentLearningResource) => {
+        setOpeningResourceId(resource.id);
+        try {
+            const blob = await getStudentLearningResourceFile(resource.id);
+            const url = URL.createObjectURL(blob);
+            const opened = window.open(url, "_blank", "noopener,noreferrer");
+            if (!opened) {
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = resource.originalFileName || resource.title;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+            }
+            window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        } catch (e) {
+            console.error("Unable to open learning resource", e);
+            setResourceError("Unable to open this learning material. Please try again.");
+        } finally {
+            setOpeningResourceId(null);
+        }
     };
 
-    useEffect(() => { void load(); }, [subjectId]);
-
-    const sections = useMemo(() => {
-        if (!syllabus) return [];
-        const topics = syllabus.topics;
-        const childrenOf = (parentId: number | null) =>
-            topics.filter((topic) => topic.parentId === parentId).sort((a, b) => a.position - b.position);
-        const build = (parentId: number | null): SyllabusTopic[] => childrenOf(parentId);
-        return build(null).filter((node) => node.nodeType === "SECTION").map((unit) => {
-            const descendants: SyllabusTopic[] = [];
-            const collect = (parentId: number) => {
-                const children = childrenOf(parentId);
-                for (const child of children) {
-                    descendants.push(child);
-                    collect(child.id);
-                }
-            };
-            collect(unit.id);
-            const items = descendants.filter((item) => item.nodeType !== "SECTION");
-            return { unit, descendants, items, completed: items.filter((item) => item.completed).length };
-        });
-    }, [syllabus]);
-
     const progress = syllabus && syllabus.totalTopics > 0
-        ? Math.round((syllabus.completedTopics / syllabus.totalTopics) * 100) : 0;
+        ? Math.round(syllabus.completedTopics * 100 / syllabus.totalTopics) : 0;
+    const topicsById = useMemo(() => new Map((syllabus?.topics ?? []).map(topic => [topic.id, topic])), [syllabus]);
 
     if (loading) return <div className="space-y-4"><div className="h-28 animate-pulse rounded-2xl bg-slate-200" /><div className="h-64 animate-pulse rounded-2xl bg-slate-100" /></div>;
 
@@ -112,6 +139,11 @@ export default function StudentSyllabusTracker({ subjectId, subjectName, onBack 
             </div>
         </section>
     );
+
+    const units = filteredTopics.filter(topic => topic.nodeType === "SECTION");
+    const unitItems = (unit: SyllabusTopic) => syllabus.topics.filter(topic => topic.nodeType !== "SECTION"
+        && topic.position > unit.position
+        && !syllabus.topics.some(next => next.nodeType === "SECTION" && next.position > unit.position && next.position < topic.position));
 
     return (
         <div className="space-y-5">
@@ -128,46 +160,94 @@ export default function StudentSyllabusTracker({ subjectId, subjectName, onBack 
                     </div>
                     <span className="rounded-full bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{syllabus.totalTopics} learning items</span>
                 </div>
-                <div className="mt-6 flex items-end justify-between gap-3">
-                    <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Actual syllabus progress</p><p className="mt-1 text-3xl font-bold text-slate-900">{progress}%</p></div>
-                    <p className="text-sm text-slate-500">{syllabus.completedTopics} of {syllabus.totalTopics} completed</p>
+                <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+                    <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Syllabus Progress</p><p className="mt-1 text-3xl font-bold text-brand">{progress}%</p></div>
+                    <p className="text-sm text-slate-500">{syllabus.completedTopics} of {syllabus.totalTopics} topics and subtopics completed</p>
                 </div>
-                <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: progress + "%" }} /></div>
-                <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-1.5 text-emerald-700"><CheckCircle2 size={14} /> {syllabus.completedTopics} completed</span>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-brand-soft"><div className="h-full rounded-full bg-brand transition-all" style={{ width: progress + "%" }} /></div>
+                <div className="mt-4 flex flex-wrap gap-4 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1.5 text-emerald-700"><Check size={14} /> {syllabus.completedTopics} completed</span>
                     <span className="inline-flex items-center gap-1.5"><Clock3 size={14} /> {Math.max(0, syllabus.totalTopics - syllabus.completedTopics)} remaining</span>
+                    <span className="inline-flex items-center gap-1.5"><CalendarDays size={14} /> {formatDate(syllabus.startDate)} – {formatDate(syllabus.endDate)}</span>
                 </div>
             </section>
 
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center gap-3"><CalendarDays className="text-brand" size={19} /><div><h2 className="font-semibold text-slate-900">Syllabus Schedule</h2><p className="text-xs text-slate-500">Planned coverage period for this subject.</p></div></div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Start date</p><p className="mt-1 text-sm font-semibold text-slate-800">{formatDate(syllabus.startDate)}</p></div>
-                    <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">End date</p><p className="mt-1 text-sm font-semibold text-slate-800">{formatDate(syllabus.endDate)}</p></div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="text-lg font-semibold text-slate-900">Topic Index</h2>
+                    <div className="relative w-full sm:max-w-xs">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search topics…"
+                            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+                    </div>
                 </div>
-            </section>
-
-            <section className="space-y-3">
-                <div><h2 className="text-xl font-bold text-slate-900">Syllabus Tracker</h2><p className="mt-1 text-sm text-slate-500">Explore units, topics and their current completion status.</p></div>
-                {sections.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">No units have been added to this syllabus.</div>
-                ) : sections.map(({ unit, descendants, items, completed }) => {
-                    const pct = items.length ? Math.round(completed * 100 / items.length) : 0;
-                    return (
-                        <details key={unit.id} className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" open>
-                            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
-                                <div className="flex min-w-0 items-center gap-3"><BookOpen className="shrink-0 text-brand" size={19} /><div><p className="font-semibold text-slate-900">{unit.numbering ? unit.numbering + " · " : ""}{unit.title}</p><p className="mt-0.5 text-xs text-slate-500">{completed} of {items.length} topics completed</p></div></div>
-                                <div className="flex items-center gap-3"><span className="text-sm font-semibold text-slate-700">{pct}%</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{items.length > 0 && completed === items.length ? "Completed" : completed > 0 ? "In Progress" : "Not Started"}</span></div>
-                            </summary>
-                            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: pct + "%" }} /></div>
-                            <div className="mt-3 divide-y divide-slate-100">
-                                {descendants.filter((item) => item.parentId === unit.id).map((topic) => (
-                                    <TopicBranch key={topic.id} topic={topic} topics={descendants} />
+                <div className="mt-3 flex flex-wrap gap-2">
+                    {(["ALL", "PENDING", "COMPLETED"] as StatusFilter[]).map(filter => (
+                        <button key={filter} type="button" onClick={() => setStatusFilter(filter)}
+                            className={statusFilter === filter
+                                ? "rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white"
+                                : "rounded-full border border-brand/20 bg-brand-soft/50 px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand-soft"}>
+                            {filter === "ALL" ? "All topics" : filter === "PENDING" ? "Pending" : "Completed"}
+                        </button>
+                    ))}
+                </div>
+                {resourceError && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{resourceError}</p>}
+                <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[560px] text-left text-sm">
+                            <thead className="bg-brand-soft/60 text-xs uppercase tracking-wide text-brand">
+                                <tr><th className="w-16 px-4 py-3">S.No.</th><th className="px-4 py-3">Topic / Chapter</th><th className="w-52 px-4 py-3 text-right">Status</th></tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {filteredTopics.map(topic => topic.nodeType === "SECTION" ? (
+                                    <tr key={topic.id} className="bg-brand-soft/60">
+                                        <td colSpan={3} className="px-4 py-3 font-bold text-brand">
+                                            <div className="flex min-w-0 flex-col gap-2">
+                                                <div className="flex min-w-0 items-start justify-between gap-4">
+                                                    <div className="min-w-0 flex-1">
+                                                        <span><span className="mr-2 text-xs uppercase tracking-wide">{topic.numbering}</span>{topic.title}</span>
+                                                    </div>
+                                                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 self-start text-[11px] font-medium">
+                                                        {syllabus.milestones?.find(item => item.key === milestoneKey(topic.numbering, topic.title))?.targetDate
+                                                            && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/80 px-2.5 py-1 text-brand"><CalendarDays size={12} />Target {formatDate(syllabus.milestones.find(item => item.key === milestoneKey(topic.numbering, topic.title))?.targetDate)}</span>}
+                                                        <span className="whitespace-nowrap rounded-full bg-white/80 px-2.5 py-1 text-slate-600">
+                                                            {unitItems(topic).filter(item => item.completed).length}/{unitItems(topic).length} completed
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <UnitResources
+                                                    resources={resources.filter(resource => resource.unitTitle.trim().toLowerCase() === topic.title.trim().toLowerCase())}
+                                                    onOpenFile={openFile}
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    <tr key={topic.id} className="transition hover:bg-slate-50">
+                                        <td className="px-4 py-3 font-medium text-slate-400">{topic.numbering || topic.position}</td>
+                                        <td className={topic.nodeType === "SUBTOPIC" ? "px-4 py-3 pl-10 text-slate-700" : "px-4 py-3 font-medium text-slate-800"}>
+                                            {topic.nodeType === "SUBTOPIC" && <span className="mr-2 text-slate-400">↳</span>}
+                                            {topic.title}
+                                        </td>
+                                        <td className="px-4 py-3 text-right">
+                                            <div className="flex flex-col items-end gap-1.5">
+                                                {topic.completed ? (
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700"><Check size={12} />Completed</span>
+                                                ) : (
+                                                    <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500">Pending</span>
+                                                )}
+                                                {topic.completedAt && <span className="text-[11px] font-medium text-slate-500">{formatDate(topic.completedAt)}</span>}
+                                                {topic.remarks && <span className="max-w-[260px] text-right text-[11px] text-slate-500">{topic.remarks}</span>}
+                                            </div>
+                                        </td>
+                                    </tr>
                                 ))}
-                            </div>
-                        </details>
-                    );
-                })}
+                                {filteredTopics.length === 0 && <tr><td colSpan={3} className="px-4 py-10 text-center text-sm text-slate-500">No topics match this view.</td></tr>}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {openingResourceId !== null && <p className="mt-2 text-xs text-slate-500">Opening learning material…</p>}
             </section>
         </div>
     );
