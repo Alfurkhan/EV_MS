@@ -16,7 +16,6 @@ public interface SubjectCreationRequestRepository extends JpaRepository<SubjectC
     @EntityGraph(attributePaths = {"faculty", "academicYear", "reviewedBy", "subject", "assignments", "assignments.grade", "assignments.section"})
     List<SubjectCreationRequest> findAllByOrderByCreatedAtDesc();
 
-    @EntityGraph(attributePaths = {"faculty", "academicYear", "reviewedBy", "subject", "assignments", "assignments.grade", "assignments.section"})
     @Override
     @EntityGraph(attributePaths = {"faculty", "academicYear", "reviewedBy", "subject", "assignments", "assignments.grade", "assignments.section"})
     Optional<SubjectCreationRequest> findById(Long id);
