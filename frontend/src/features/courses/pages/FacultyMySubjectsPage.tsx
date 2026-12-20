@@ -907,7 +907,7 @@ export default function FacultyMySubjectsPage() {
                                                                         <>
                                                                             <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
                                                                                 <span><span className="mr-2 text-xs uppercase tracking-wide">{topic.numbering}</span>{topic.title}</span>
-                                                                                <div className="w-full max-w-2xl">
+                                                                                <div className="w-full min-w-0">
                                                                                     <FacultyLearningResourcesPanel
                                                                                         syllabusId={syllabus.id}
                                                                                         unitId={topic.id}
