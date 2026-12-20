@@ -183,7 +183,64 @@ public class SyllabusTrackerService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "Your assigned faculty has not uploaded a syllabus for this subject yet.");
         }
-        return toResponse(availableSyllabuses.get(0));
+        return toStudentResponse(availableSyllabuses);
+    }
+
+    /**
+     * Multiple faculty assignments share one student-facing syllabus tree.
+     * Keep each logical topic once and mark it complete when at least one
+     * assigned faculty has recorded completion for that same topic.
+     */
+    private SyllabusResponse toStudentResponse(List<Syllabus> syllabuses) {
+        Syllabus primary = syllabuses.get(0);
+        List<List<SyllabusTopic>> topicLists = syllabuses.stream()
+                .map(syllabus -> topicRepository.findBySyllabusIdOrderByPositionAsc(syllabus.getId()))
+                .toList();
+        List<Map<String, SyllabusTopic>> indexed = topicLists.stream().map(items -> {
+            Map<String, SyllabusTopic> map = new LinkedHashMap<>();
+            for (SyllabusTopic item : items) map.putIfAbsent(topicTreeIdentity(item), item);
+            return map;
+        }).toList();
+
+        List<TopicResponse> responses = new ArrayList<>();
+        int total = 0;
+        int completed = 0;
+        for (SyllabusTopic topic : topicLists.get(0)) {
+            List<SyllabusTopic> matches = indexed.stream()
+                    .map(map -> map.get(topicTreeIdentity(topic)))
+                    .filter(Objects::nonNull)
+                    .toList();
+            boolean isCompleted = matches.stream().anyMatch(SyllabusTopic::isCompleted);
+            Instant completedAt = matches.stream().filter(SyllabusTopic::isCompleted)
+                    .map(SyllabusTopic::getCompletedAt).filter(Objects::nonNull)
+                    .min(Instant::compareTo).orElse(null);
+            String remarks = matches.stream().filter(SyllabusTopic::isCompleted)
+                    .map(SyllabusTopic::getRemarks).filter(value -> value != null && !value.isBlank())
+                    .findFirst().orElse(null);
+            responses.add(new TopicResponse(topic.getId(), topic.getTitle(), topic.getPosition(),
+                    isCompleted, completedAt, remarks, topic.getNodeType(), topic.getDisplayNumber(),
+                    topic.getParent() == null ? null : topic.getParent().getId()));
+            if (!"SECTION".equals(topic.getNodeType())) {
+                total++;
+                if (isCompleted) completed++;
+            }
+        }
+        return new SyllabusResponse(primary.getId(), primary.getAcademicYear().getId(),
+                primary.getAcademicYear().getName(), primary.getGrade().getId(), primary.getGrade().getName(),
+                primary.getSection().getId(), primary.getSection().getName(), primary.getSubject().getId(),
+                primary.getSubject().getName(), primary.getSubject().getCode(), primary.getSourceName(),
+                primary.getSourceSize(), primary.getStartDate(), primary.getEndDate(),
+                total, completed, responses, readMilestones(primary));
+    }
+
+    private String topicTreeIdentity(SyllabusTopic topic) {
+        Deque<String> path = new ArrayDeque<>();
+        SyllabusTopic current = topic;
+        while (current != null) {
+            path.addFirst(topicIdentityKey(current.getNodeType(), current.getTitle()));
+            current = current.getParent();
+        }
+        return String.join("/", path);
     }
 
     @Transactional
