@@ -196,8 +196,14 @@ export default function FacultyLearningResourcesPanel({ syllabusId, unitId, unit
                                 <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} placeholder="Resource title"
                                     className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand"/>
                                 {resourceType === "FILE" ? (
-                                    <input type="file" accept=".pdf,.docx,.pptx,.jpg,.jpeg,.png,.txt" onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"/>
+                                    <label className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 transition hover:border-brand/40 hover:bg-brand-soft/30 focus-within:ring-2 focus-within:ring-brand/20">
+                                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 font-semibold text-white shadow-sm">
+                                            <Upload size={12}/> Choose File
+                                        </span>
+                                        <span className="min-w-0 truncate text-slate-500">{file?.name ?? "No file chosen"}</span>
+                                        <input type="file" accept=".pdf,.docx,.pptx,.jpg,.jpeg,.png,.txt" onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                                            className="sr-only"/>
+                                    </label>
                                 ) : (
                                     <input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://..."
                                         className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand"/>
