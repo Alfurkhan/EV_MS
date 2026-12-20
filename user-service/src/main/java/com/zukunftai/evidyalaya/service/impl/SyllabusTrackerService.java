@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zukunftai.evidyalaya.database.*;
 import com.zukunftai.evidyalaya.repository.*;
+import com.zukunftai.evidyalaya.service.ActivityFeedService;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -51,6 +52,7 @@ public class SyllabusTrackerService {
     private final TimetableRepository timetableRepository;
     private final ObjectMapper objectMapper;
     private final Path storageRoot;
+    private final ActivityFeedService activityFeedService;
 
     public SyllabusTrackerService(
             SyllabusRepository syllabusRepository,
@@ -65,6 +67,7 @@ public class SyllabusTrackerService {
             StudentEnrollmentRepository studentEnrollmentRepository,
             TimetableRepository timetableRepository,
             ObjectMapper objectMapper,
+            ActivityFeedService activityFeedService,
             @Value("${app.syllabus-storage-dir:uploads/syllabuses}") String storageDirectory) {
         this.syllabusRepository = syllabusRepository;
         this.topicRepository = topicRepository;
@@ -78,6 +81,7 @@ public class SyllabusTrackerService {
         this.studentEnrollmentRepository = studentEnrollmentRepository;
         this.timetableRepository = timetableRepository;
         this.objectMapper = objectMapper;
+        this.activityFeedService = activityFeedService;
         this.storageRoot = Paths.get(storageDirectory).toAbsolutePath().normalize();
     }
 
@@ -722,6 +726,11 @@ public class SyllabusTrackerService {
                     .newRemarks(topic.getRemarks())
                     .occurredAt(now)
                     .build());
+            activityFeedService.record("SYLLABUS_PROGRESS_UPDATED", "Syllabus progress updated",
+                    faculty.getFullName() + " " + actionType.toLowerCase().replace('_', ' ')
+                            + " \"" + topic.getTitle() + "\" in " + syllabus.getSubject().getName()
+                            + " · Grade " + syllabus.getGrade().getName() + " " + syllabus.getSection().getName() + ".",
+                    "/courses", List.of(faculty));
         }
         return toTopicResponse(saved);
     }
