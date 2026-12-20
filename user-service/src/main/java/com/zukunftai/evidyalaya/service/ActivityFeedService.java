@@ -65,6 +65,30 @@ public class ActivityFeedService {
         if (!links.isEmpty()) recipientRepository.saveAll(links);
     }
 
+    /**
+     * Records an event for a narrowly scoped audience without adding the actor
+     * or school administrators. Use this for personal records such as a
+     * student's own attendance result.
+     */
+    public void recordForUsers(String eventType, String title, String description,
+                               String targetUrl, Collection<User> audience) {
+        User actor = currentActor();
+        String actorName = actor == null || actor.getFullName() == null || actor.getFullName().isBlank()
+                ? "System" : actor.getFullName();
+        String actorRole = actor == null ? "SYSTEM" : actor.getRoles().stream()
+                .map(role -> role.getName().name()).sorted().findFirst().orElse("UNKNOWN");
+        ActivityEvent event = eventRepository.save(ActivityEvent.builder()
+                .eventType(eventType).actorName(actorName).actorRole(actorRole)
+                .title(title).description(description).targetUrl(targetUrl)
+                .occurredAt(Instant.now()).build());
+        if (audience == null || audience.isEmpty()) return;
+        Map<Long, User> recipients = new LinkedHashMap<>();
+        audience.stream().filter(Objects::nonNull).filter(user -> user.getId() != null)
+                .forEach(user -> recipients.putIfAbsent(user.getId(), user));
+        recipientRepository.saveAll(recipients.values().stream()
+                .map(user -> ActivityEventRecipient.builder().event(event).user(user).build()).toList());
+    }
+
     @Transactional(readOnly = true)
     public List<ActivityFeedItemResponse> getRecentForCurrentUser() {
         User user = currentActor();
