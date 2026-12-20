@@ -155,9 +155,12 @@ public class SubjectCreationRequestService {
                     .filter(student -> student.getId() != null)
                     .forEach(student -> affectedStudents.putIfAbsent(student.getId(), student));
         }
+        List<User> activityAudience = new ArrayList<>();
+        activityAudience.add(saved.getFaculty());
+        activityAudience.addAll(affectedStudents.values());
         activityFeedService.record("SUBJECT_ADDED", "New subject added",
                 subject.getName() + " was added for the approved Grade/Section assignments.",
-                "/my-subjects", new ArrayList<User>() {{ add(saved.getFaculty()); addAll(affectedStudents.values()); }});
+                "/my-subjects", activityAudience);
         if (!affectedStudents.isEmpty()) {
             notificationService.createForUsers(affectedStudents.values(),
                     new com.zukunftai.evidyalaya.model.NotificationCommand(
