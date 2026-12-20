@@ -98,11 +98,16 @@ export default function StudentSyllabusTracker({ subjectId, subjectName, onBack 
         } catch (e: any) {
             setSyllabus(null);
             const status = e?.response?.status;
-            const message = e?.response?.data?.message || "";
-            if (status === 404 && /has not uploaded a syllabus/i.test(message)) {
+            // Spring ProblemDetail responses expose the human-readable message as
+            // "detail", while other API errors may use "message".
+            const responseMessage = e?.response?.data?.detail
+                || e?.response?.data?.message
+                || e?.response?.data?.title
+                || "";
+            if (status === 404 && /has not uploaded a syllabus/i.test(responseMessage)) {
                 setSyllabusNotPublished(true);
             } else {
-                setError(message || "We couldn't load this subject's syllabus. Please try again.");
+                setError(responseMessage || "We couldn't load this subject's syllabus. Please try again.");
             }
         } finally {
             setLoading(false);
