@@ -216,7 +216,9 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
                         </div>
                         {pendingRequestCount > 0 && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">{pendingRequestCount} pending</span>}
                     </div>
-                    <SubjectCreationRequestsPanel onPendingCountChange={setPendingRequestCount} />
+                    <div className="max-h-[min(65vh,34rem)] overflow-y-auto overscroll-contain">
+                        <SubjectCreationRequestsPanel onPendingCountChange={setPendingRequestCount} />
+                    </div>
                 </section>
             )}
 
