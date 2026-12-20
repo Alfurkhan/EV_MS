@@ -31,6 +31,7 @@ import com.zukunftai.evidyalaya.model.FacultyClassAttendanceSummary;
 import com.zukunftai.evidyalaya.model.FacultyWeeklyClassAttendanceResponse;
 import com.zukunftai.evidyalaya.model.NotificationCommand;
 import com.zukunftai.evidyalaya.service.NotificationService;
+import com.zukunftai.evidyalaya.service.ActivityFeedService;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -55,19 +56,22 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final StudentEnrollmentRepository studentEnrollmentRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final ActivityFeedService activityFeedService;
 
     public AttendanceServiceImpl(
             AttendanceRepository attendanceRepository,
             ClassSessionRepository classSessionRepository,
             StudentEnrollmentRepository studentEnrollmentRepository,
             UserRepository userRepository,
-            NotificationService notificationService
+            NotificationService notificationService,
+            ActivityFeedService activityFeedService
     ) {
         this.attendanceRepository = attendanceRepository;
         this.classSessionRepository = classSessionRepository;
         this.studentEnrollmentRepository = studentEnrollmentRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.activityFeedService = activityFeedService;
     }
 
     @Override
@@ -319,6 +323,11 @@ public class AttendanceServiceImpl implements AttendanceService {
                                     + ":BATCH:" + eventId + ":ADMIN_SUMMARY"
                     )
             );
+            List<User> activityAudience = new ArrayList<>();
+            activityAudience.add(faculty);
+            notificationCandidates.stream().map(Attendance::getStudent).forEach(activityAudience::add);
+            activityFeedService.record("ATTENDANCE_SUBMITTED", "Attendance submitted",
+                    summary.toString(), "/attendance", activityAudience);
         }
 
         return attendanceRepository
