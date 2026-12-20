@@ -15,6 +15,7 @@ import {
 import { getAcademicYears, type AcademicYear } from "../services/academicYearService";
 import { getGradesByAcademicYear, type Grade } from "../services/gradeService";
 import SubjectCreationRequestsPanel from "./SubjectCreationRequestsPanel";
+import { getSubjectCreationRequests } from "../../courses/services/subjectCreationRequestService";
 
 type GradeOption = Grade & { academicYearName: string };
 type SubjectForm = { id: number | null; name: string; code: string; description: string; active: boolean; gradeIds: number[] };
@@ -35,6 +36,19 @@ export default function AcademicSubjectManagementTab({ refreshKey = 0 }: { refre
     const [deleting, setDeleting] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<Subject | null>(null);
     const lastRefreshKey = useRef(refreshKey);
+
+    // Load the pending count on page entry, without requiring the dropdown to be opened.
+    useEffect(() => {
+        let cancelled = false;
+        getSubjectCreationRequests()
+            .then((requests) => {
+                if (!cancelled) setPendingRequestCount(requests.filter((request) => request.status === "PENDING").length);
+            })
+            .catch(() => {
+                // The dropdown retains its own error toast and retry behavior.
+            });
+        return () => { cancelled = true; };
+    }, []);
 
     const loadData = async (refresh = false) => {
         if (!refresh) setLoading(true);
