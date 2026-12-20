@@ -896,8 +896,7 @@ export default function FacultyMySubjectsPage() {
                                                 {filteredTopics.map((topic) => topic.nodeType === "SECTION" ? (
                                                     <tr key={topic.id} className="bg-brand-soft/60">
                                                         <td colSpan={3} className="px-4 py-3 font-bold text-brand">
-                                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                <span><span className="mr-2 text-xs uppercase tracking-wide">{topic.numbering}</span>{topic.title}</span>
+                                                            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
                                                                 {(() => {
                                                                     const nextSection = syllabus.topics.find((item) => item.nodeType === "SECTION" && item.position > topic.position);
                                                                     const unitItems = syllabus.topics.filter((item) => item.nodeType !== "SECTION" && item.position > topic.position
@@ -905,18 +904,23 @@ export default function FacultyMySubjectsPage() {
                                                                     const unitCompleted = unitItems.filter((item) => item.completed).length;
                                                                     const milestone = syllabus.milestones?.find((item) => item.key === getMilestoneKey(topic.numbering, topic.title));
                                                                     return (
-                                                                        <div className="flex flex-wrap items-center justify-end gap-2">
-                                                                            <span className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-                                                                                {milestone && <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-brand"><CalendarDays size={12}/>Target {formatScheduleDate(milestone.targetDate)}</span>}
-                                                                                <span className="rounded-full bg-white/80 px-2.5 py-1 text-slate-600">{unitCompleted}/{unitItems.length} completed</span>
-                                                                            </span>
-                                                                            <FacultyLearningResourcesPanel
-                                                                                syllabusId={syllabus.id}
-                                                                                unitId={topic.id}
-                                                                                unitTitle={topic.title}
-                                                                                unitCompleted={unitItems.length > 0 && unitCompleted === unitItems.length}
-                                                                            />
-                                                                        </div>
+                                                                        <>
+                                                                            <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                                                                                <span><span className="mr-2 text-xs uppercase tracking-wide">{topic.numbering}</span>{topic.title}</span>
+                                                                                <div className="w-full max-w-2xl">
+                                                                                    <FacultyLearningResourcesPanel
+                                                                                        syllabusId={syllabus.id}
+                                                                                        unitId={topic.id}
+                                                                                        unitTitle={topic.title}
+                                                                                        unitCompleted={unitItems.length > 0 && unitCompleted === unitItems.length}
+                                                                                    />
+                                                                                </div>
+                                                                            </div>
+                                                                            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 self-start text-[11px] font-medium">
+                                                                                {milestone && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/80 px-2.5 py-1 text-brand"><CalendarDays size={12}/>Target {formatScheduleDate(milestone.targetDate)}</span>}
+                                                                                <span className="whitespace-nowrap rounded-full bg-white/80 px-2.5 py-1 text-slate-600">{unitCompleted}/{unitItems.length} completed</span>
+                                                                            </div>
+                                                                        </>
                                                                     );
                                                                 })()}
                                                             </div>
