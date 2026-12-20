@@ -10,6 +10,7 @@ import com.zukunftai.evidyalaya.model.EmailAttachmentSource;
 import com.zukunftai.evidyalaya.repository.*;
 import com.zukunftai.evidyalaya.service.AssignmentService;
 import com.zukunftai.evidyalaya.service.NotificationService;
+import com.zukunftai.evidyalaya.service.ActivityFeedService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -42,6 +43,7 @@ public class AssignmentServiceImpl implements AssignmentService {
     private final StudentEnrollmentRepository enrollmentRepository;
     private final TimetableRepository timetableRepository;
     private final NotificationService notificationService;
+    private final ActivityFeedService activityFeedService;
 
     @Value("${app.assignment-storage-dir:uploads/assignments}")
     private String storageDirectory;
@@ -59,7 +61,8 @@ public class AssignmentServiceImpl implements AssignmentService {
             UserRepository userRepository,
             StudentEnrollmentRepository enrollmentRepository,
             TimetableRepository timetableRepository,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            ActivityFeedService activityFeedService) {
         this.assignmentRepository = assignmentRepository;
         this.submissionRepository = submissionRepository;
         this.academicYearRepository = academicYearRepository;
@@ -70,6 +73,7 @@ public class AssignmentServiceImpl implements AssignmentService {
         this.enrollmentRepository = enrollmentRepository;
         this.timetableRepository = timetableRepository;
         this.notificationService = notificationService;
+        this.activityFeedService = activityFeedService;
     }
 
     @Override
@@ -181,6 +185,12 @@ public class AssignmentServiceImpl implements AssignmentService {
                                 assignment.getAttachmentName(), assignment.getAttachmentContentType())),
                 Map.of("facultyName", assignment.getFaculty().getFullName(),
                         "facultyDesignation", "Faculty · " + assignment.getSubject().getName())));
+        List<User> activityAudience = new ArrayList<>(students);
+        activityAudience.add(assignment.getFaculty());
+        activityFeedService.record("ASSIGNMENT_PUBLISHED", "New assignment published",
+                assignment.getTitle() + " was published for Grade " + assignment.getGrade().getName()
+                        + " - " + assignment.getSection().getName() + ".",
+                "/my-assignments", activityAudience);
         return published;
     }
 
@@ -253,7 +263,11 @@ public class AssignmentServiceImpl implements AssignmentService {
         submission.setMaxMarks(null);
         submission.setFeedback(null);
         submission.setGradedAt(null);
-        return submissionRepository.save(submission);
+        AssignmentSubmission saved = submissionRepository.save(submission);
+        activityFeedService.record("ASSIGNMENT_SUBMITTED", "Student submitted an assignment",
+                student.getFullName() + " submitted " + assignment.getTitle() + ".",
+                "/faculty-assignments", List.of(assignment.getFaculty()));
+        return saved;
     }
 
     @Override
