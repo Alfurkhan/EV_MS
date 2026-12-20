@@ -28,17 +28,23 @@ public class LearningResourceService {
     private final UserRepository userRepository;
     private final FacultyGradeAssignmentRepository assignmentRepository;
     private final LearningResourceStorageService storageService;
+    private final AcademicYearRepository academicYearRepository;
+    private final StudentEnrollmentRepository studentEnrollmentRepository;
 
     public LearningResourceService(LearningResourceRepository resourceRepository,
             SyllabusRepository syllabusRepository, SyllabusTopicRepository topicRepository,
             UserRepository userRepository, FacultyGradeAssignmentRepository assignmentRepository,
-            LearningResourceStorageService storageService) {
+            LearningResourceStorageService storageService,
+            AcademicYearRepository academicYearRepository,
+            StudentEnrollmentRepository studentEnrollmentRepository) {
         this.resourceRepository = resourceRepository;
         this.syllabusRepository = syllabusRepository;
         this.topicRepository = topicRepository;
         this.userRepository = userRepository;
         this.assignmentRepository = assignmentRepository;
         this.storageService = storageService;
+        this.academicYearRepository = academicYearRepository;
+        this.studentEnrollmentRepository = studentEnrollmentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -152,6 +158,63 @@ public class LearningResourceService {
         resourceRepository.delete(resource);
         if (path != null) storageService.deleteAfterCommit(path);
     }
+
+    @Transactional(readOnly = true)
+    public List<StudentResourceResponse> listPublishedForStudent(Long subjectId) {
+        StudentScope scope = currentStudentScope(subjectId);
+        return resourceRepository
+                .findBySyllabusAcademicYearIdAndSyllabusGradeIdAndSyllabusSectionIdAndSyllabusSubjectIdAndStatusOrderByPublishedAtDesc(
+                        scope.academicYear().getId(), scope.grade().getId(), scope.section().getId(),
+                        subjectId, "PUBLISHED")
+                .stream().map(resource -> new StudentResourceResponse(resource.getId(),
+                        resource.getUnitTitle(), resource.getTitle(), resource.getDescription(),
+                        resource.getResourceType(), resource.getOriginalFileName(), resource.getContentType(),
+                        resource.getExternalUrl(), resource.getFaculty().getFullName(), resource.getPublishedAt()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public FileDownload getFileForStudent(Long resourceId) {
+        LearningResource resource = resourceRepository.findById(resourceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Learning resource not found."));
+        currentStudentScope(resource.getSyllabus().getSubject().getId());
+        if (!"PUBLISHED".equalsIgnoreCase(resource.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Published learning resource not found.");
+        }
+        if (!"FILE".equalsIgnoreCase(resource.getResourceType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This learning resource is an external link.");
+        }
+        Path path = storageService.resolve(resource.getFilePath());
+        return new FileDownload(path, resource.getOriginalFileName(), resource.getContentType());
+    }
+
+    private StudentScope currentStudentScope(Long subjectId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication is required.");
+        }
+        User student = userRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated account not found."));
+        boolean isStudent = student.getRoles() != null && student.getRoles().stream()
+                .anyMatch(role -> role.getName() == RoleName.ROLE_STUDENT);
+        if (!isStudent) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only students can access published learning resources.");
+        AcademicYear year = academicYearRepository.findByActiveTrue()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No active academic year found."));
+        StudentEnrollment enrollment = studentEnrollmentRepository
+                .findByStudentAndAcademicYearAndActiveTrue(student, year)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Active student enrollment not found."));
+        if (enrollment.getGrade().getSubjects() == null || enrollment.getGrade().getSubjects().stream()
+                .noneMatch(subject -> subject.getId().equals(subjectId))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This subject is not part of your active enrollment.");
+        }
+        return new StudentScope(year, enrollment.getGrade(), enrollment.getSection());
+    }
+
+    private record StudentScope(AcademicYear academicYear, Grade grade, Section section) {}
+
+    public record StudentResourceResponse(Long id, String unitTitle, String title, String description,
+            String resourceType, String originalFileName, String contentType, String externalUrl,
+            String facultyName, Instant publishedAt) {}
 
     private boolean isDescendantOf(SyllabusTopic candidate, SyllabusTopic unit) {
         SyllabusTopic parent = candidate.getParent();
