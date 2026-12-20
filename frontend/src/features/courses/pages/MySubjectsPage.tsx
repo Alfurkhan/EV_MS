@@ -57,17 +57,11 @@ function SubjectCard({
             aria-disabled={!hasFaculty}
             onClick={hasFaculty ? onClick : undefined}
             onKeyDown={(event) => { if (hasFaculty && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onClick(); } }}
-            className="
+            className={`
                 ${hasFaculty ? "cursor-pointer" : "cursor-default opacity-90"}
-                rounded-2xl
-                border
-                border-gray-200
-                bg-white
-                p-5
-                shadow-sm
-                transition
+                rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition
                 ${hasFaculty ? "hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-md" : ""}
-            "
+            `}
         >
 
             {/* =================================================
