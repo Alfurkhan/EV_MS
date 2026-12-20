@@ -2,6 +2,7 @@ import { useState } from "react";
 import WelcomeBanner from "../features/dashboard/components/WelcomeBanner";
 import StatsGrid from "../features/dashboard/components/StatsGrid";
 import AttendanceChart from "../features/dashboard/components/AttendanceChart";
+import AdministrativeAttention from "../features/dashboard/components/AdministrativeAttention";
 import RecentActivities from "../features/dashboard/components/RecentActivities";
 import QuickActions from "../features/dashboard/components/QuickActions";
 import MyAcademicDetails from "../features/dashboard/components/MyAcademicDetails";
@@ -13,6 +14,7 @@ export default function Dashboard() {
     const { user } = useAuth();
     const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0);
 
+    const isAdmin = user?.roles.includes("ROLE_ADMIN");
     const isStudent = user?.roles.includes("ROLE_STUDENT");
     const isFaculty = user?.roles.includes("ROLE_FACULTY");
 
@@ -20,6 +22,7 @@ export default function Dashboard() {
         <div className="space-y-8">
             <WelcomeBanner />
             <StatsGrid key={dashboardRefreshKey} />
+            {isAdmin && <AdministrativeAttention />}
 
             {isStudent && <MyAcademicDetails />}
             {isFaculty && <FacultyTodayClasses />}
