@@ -4,6 +4,7 @@ import com.zukunftai.evidyalaya.database.*;
 import com.zukunftai.evidyalaya.model.*;
 import com.zukunftai.evidyalaya.repository.*;
 import com.zukunftai.evidyalaya.service.NotificationService;
+import com.zukunftai.evidyalaya.service.ActivityFeedService;
 import jakarta.transaction.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,16 +28,18 @@ public class AnnouncementServiceImpl {
     private final SectionRepository sections;
     private final AnnouncementAttachmentRepository attachmentRepository;
     private final AnnouncementAttachmentStorageService attachmentStorage;
+    private final ActivityFeedService activityFeedService;
 
     public AnnouncementServiceImpl(AnnouncementRepository announcements, AnnouncementRecipientRepository recipients,
             UserRepository users, StudentEnrollmentRepository enrollments,
             TimetableRepository timetables, AcademicYearRepository years, GradeRepository grades, SectionRepository sections,
             NotificationService notificationService, AnnouncementAttachmentRepository attachmentRepository,
-            AnnouncementAttachmentStorageService attachmentStorage) {
+            AnnouncementAttachmentStorageService attachmentStorage, ActivityFeedService activityFeedService) {
         this.announcements=announcements; this.recipients=recipients; this.users=users;
         this.notificationService=notificationService;
         this.enrollments=enrollments; this.timetables=timetables; this.years=years; this.grades=grades; this.sections=sections;
         this.attachmentRepository=attachmentRepository; this.attachmentStorage=attachmentStorage;
+        this.activityFeedService=activityFeedService;
     }
 
     public List<AnnouncementResponse> list() {
@@ -302,6 +305,9 @@ public class AnnouncementServiceImpl {
                 recipients.save(AnnouncementRecipient.builder().announcement(a).user(target).deliveredAt(now).build());
             }
             notifyPublicationRecipients(a, targets, hasRole(a.getCreatedBy(), RoleName.ROLE_FACULTY));
+            activityFeedService.record("ANNOUNCEMENT_PUBLISHED", "Scheduled announcement published",
+                    a.getTitle() + " was published to " + targets.size() + " recipient(s).",
+                    "/announcements", targets);
         }
         for(Announcement a:announcements.findByStatusAndExpiresAtLessThanEqual(AnnouncementStatus.PUBLISHED,now)) {
             a.setStatus(AnnouncementStatus.ARCHIVED); a.setArchivedAt(now); a.setUpdatedAt(Instant.now());
