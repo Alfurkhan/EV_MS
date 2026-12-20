@@ -26,12 +26,14 @@ public class SubjectCreationRequestService {
     private final FacultyGradeAssignmentRepository assignmentRepository;
     private final NotificationService notificationService;
     private final StudentEnrollmentRepository studentEnrollmentRepository;
+    private final ActivityFeedService activityFeedService;
 
     public SubjectCreationRequestService(SubjectCreationRequestRepository requestRepository,
             UserRepository userRepository, AcademicYearRepository academicYearRepository,
             GradeRepository gradeRepository, SectionRepository sectionRepository,
             SubjectRepository subjectRepository, FacultyGradeAssignmentRepository assignmentRepository,
-            NotificationService notificationService, StudentEnrollmentRepository studentEnrollmentRepository) {
+            NotificationService notificationService, StudentEnrollmentRepository studentEnrollmentRepository,
+            ActivityFeedService activityFeedService) {
         this.requestRepository = requestRepository;
         this.userRepository = userRepository;
         this.academicYearRepository = academicYearRepository;
@@ -41,6 +43,7 @@ public class SubjectCreationRequestService {
         this.assignmentRepository = assignmentRepository;
         this.notificationService = notificationService;
         this.studentEnrollmentRepository = studentEnrollmentRepository;
+        this.activityFeedService = activityFeedService;
     }
 
     public SubjectCreationRequestResponse submit(SubjectCreationRequestCreate payload) {
@@ -62,6 +65,9 @@ public class SubjectCreationRequestService {
                 "SUBJECT_REQUEST", saved.getId(), "New subject request",
                 faculty.getFullName() + " submitted a request for " + saved.getSubjectName() + " (" + saved.getSubjectCode() + ").",
                 "ACADEMIC", "NORMAL", "/academic-management", "SUBJECT_REQUEST:" + saved.getId() + ":SUBMITTED"));
+        activityFeedService.record("SUBJECT_REQUEST_SUBMITTED", "Faculty submitted a subject request",
+                faculty.getFullName() + " requested " + saved.getSubjectName() + " (" + saved.getSubjectCode() + ").",
+                "/academic-management?tab=subjects", List.of(faculty));
         return toResponse(saved);
     }
 
@@ -149,6 +155,9 @@ public class SubjectCreationRequestService {
                     .filter(student -> student.getId() != null)
                     .forEach(student -> affectedStudents.putIfAbsent(student.getId(), student));
         }
+        activityFeedService.record("SUBJECT_ADDED", "New subject added",
+                subject.getName() + " was added for the approved Grade/Section assignments.",
+                "/my-subjects", new ArrayList<User>() {{ add(saved.getFaculty()); addAll(affectedStudents.values()); }});
         if (!affectedStudents.isEmpty()) {
             notificationService.createForUsers(affectedStudents.values(),
                     new com.zukunftai.evidyalaya.model.NotificationCommand(
@@ -179,6 +188,8 @@ public class SubjectCreationRequestService {
                 "SUBJECT_REQUEST", saved.getId(), "Subject request rejected",
                 "Your request for " + saved.getSubjectName() + " was rejected. Reason: " + saved.getRejectionReason(),
                 "ACADEMIC", "NORMAL", "/courses", "SUBJECT_REQUEST:" + saved.getId() + ":REJECTED"));
+        activityFeedService.record("SUBJECT_REQUEST_REJECTED", "Subject request rejected",
+                "The request for " + saved.getSubjectName() + " was rejected.", "/courses", List.of(saved.getFaculty()));
         return toResponse(saved);
     }
 
