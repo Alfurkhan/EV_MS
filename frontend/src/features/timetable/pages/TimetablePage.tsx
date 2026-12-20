@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useTimetable } from "../hooks/useTimetable";
 
@@ -40,6 +41,7 @@ type ViewMode = "timetable" | "list";
 type ClassTypeFilter = "ALL" | "ONLINE" | "OFFLINE";
 
 export default function TimetablePage() {
+    const [searchParams] = useSearchParams();
     const {
         timetables,
         loading,
@@ -93,7 +95,7 @@ export default function TimetablePage() {
         message: string;
     } | null>(null);
     const [pendingRequests, setPendingRequests] = useState<Timetable[]>([]);
-    const [requestsOpen, setRequestsOpen] = useState(false);
+    const [requestsOpen, setRequestsOpen] = useState(() => searchParams.get("requests") === "open");
     const [requestsLoading, setRequestsLoading] = useState(false);
     const [rejectCandidate, setRejectCandidate] = useState<Timetable | null>(null);
     const [rejectionReason, setRejectionReason] = useState("");
