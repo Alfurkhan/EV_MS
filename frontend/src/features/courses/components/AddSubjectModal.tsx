@@ -91,7 +91,7 @@ export default function AddSubjectModal({ onClose, onCreated }: Props) {
             toast.error("Select a Grade and at least one Section when assigning a Faculty member.");
             return;
         }
-        if (!academicYear) {
+        if ((gradeId || facultyId) && !academicYear) {
             toast.error("An active academic year is required to create class assignments.");
             return;
         }
