@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Maximize2, Minimize2 } from "lucide-react";
 import { getRecentActivities } from "../services/activityFeedService";
 import type { ActivityFeedItem } from "../services/activityFeedService";
 
@@ -17,7 +18,7 @@ function formatTimeAgo(value: string): string {
 export default function RecentActivities() {
     const [activities, setActivities] = useState<ActivityFeedItem[]>([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(false);
+    const [error, setError] = useState(false);\n    const [expanded, setExpanded] = useState(false);
 
     const loadActivities = useCallback(async () => {
         setLoading(true);
