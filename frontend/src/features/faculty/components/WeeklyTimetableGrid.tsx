@@ -131,7 +131,10 @@ function ClassTile({ item, today, now, busy, onStart, onEnd }: {
                 <button type="button" onClick={() => navigate(`/attendance?sessionId=${item.sessionId}`)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-brand/30 bg-brand-soft px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand-soft/70"><ClipboardCheck size={13}/> Attendance</button>
                 <button type="button" disabled={busy} onClick={() => onEnd(item)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-red-600 px-2 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"><Square size={12}/> End</button>
             </div>}
-            {canStart && <button type="button" disabled={busy} onClick={() => onStart(item)} className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand px-2 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"><PlayCircle size={14}/> Start Class</button>}
+            {item.status === "NOT_STARTED" && <div className="mt-2 space-y-1.5">
+                <button type="button" disabled={!canStart || busy} onClick={() => onStart(item)} className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand px-2 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none"><PlayCircle size={14}/> Start Class</button>
+                {!canStart && <p className="text-center text-[10px] leading-4 text-slate-500">{!isScheduledToday ? `Available on ${item.dayOfWeek?.toLowerCase() ?? "the scheduled day"}` : isTooEarly ? `Available from ${formatMinute(allowedStartMinutes)}` : "Start window has closed"}</p>}
+            </div>}
         </article>
         {viewer}
     </>;
