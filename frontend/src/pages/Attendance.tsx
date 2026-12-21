@@ -95,9 +95,9 @@ function FacultyAttendance() {
     const [activeSessionsLoading, setActiveSessionsLoading] = useState(true);
     const [activeSessionsError, setActiveSessionsError] = useState<string | null>(null);
 
-    const loadActiveSessions = useCallback(async () => {
+    const loadActiveSessions = useCallback(async (silent = false) => {
         try {
-            setActiveSessionsLoading(true);
+            if (!silent) setActiveSessionsLoading(true);
             setActiveSessionsError(null);
             const sessions = await getMySessions();
             const active = sessions
@@ -111,12 +111,33 @@ function FacultyAttendance() {
             console.error("Failed to load active class sessions:", loadError);
             setActiveSessionsError(loadError?.response?.data?.message || "Unable to load your active class sessions.");
         } finally {
-            setActiveSessionsLoading(false);
+            if (!silent) setActiveSessionsLoading(false);
         }
     }, [sessionId, setSearchParams]);
 
     useEffect(() => {
         void loadActiveSessions();
+
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState === "visible") {
+                void loadActiveSessions(true);
+            }
+        }, 15000);
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible") {
+                void loadActiveSessions(true);
+            }
+        };
+
+        window.addEventListener("focus", handleVisibilityChange);
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+
+        return () => {
+            window.clearInterval(intervalId);
+            window.removeEventListener("focus", handleVisibilityChange);
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
+        };
     }, [loadActiveSessions]);
 
     const [history, setHistory] =
