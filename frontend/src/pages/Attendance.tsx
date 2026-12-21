@@ -80,7 +80,7 @@ export default function Attendance() {
 /* ============================================================= */
 
 function FacultyAttendance() {
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     const sessionIdParam = searchParams.get("sessionId");
 
@@ -90,6 +90,34 @@ function FacultyAttendance() {
 
     const [view, setView] =
         useState<"TAKE" | "HISTORY">("TAKE");
+
+    const [activeSessions, setActiveSessions] = useState<ClassSessionResponse[]>([]);
+    const [activeSessionsLoading, setActiveSessionsLoading] = useState(true);
+    const [activeSessionsError, setActiveSessionsError] = useState<string | null>(null);
+
+    const loadActiveSessions = async () => {
+        try {
+            setActiveSessionsLoading(true);
+            setActiveSessionsError(null);
+            const sessions = await getMySessions();
+            const active = sessions
+                .filter((session) => session.status === "IN_PROGRESS")
+                .sort((a, b) => b.sessionDate.localeCompare(a.sessionDate));
+            setActiveSessions(active);
+            if (!sessionId && active.length === 1) {
+                setSearchParams({ sessionId: String(active[0].id) }, { replace: true });
+            }
+        } catch (loadError: any) {
+            console.error("Failed to load active class sessions:", loadError);
+            setActiveSessionsError(loadError?.response?.data?.message || "Unable to load your active class sessions.");
+        } finally {
+            setActiveSessionsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        void loadActiveSessions();
+    }, []);
 
     const [history, setHistory] =
         useState<ClassSessionResponse[]>([]);
@@ -604,6 +632,42 @@ ${
 
             {view === "TAKE" && (
                 <>
+                    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <h2 className="text-base font-semibold text-slate-800">Active class sessions</h2>
+                                <p className="mt-1 text-sm text-slate-500">Choose a class that you have started to mark its attendance.</p>
+                            </div>
+                            <button type="button" onClick={() => void loadActiveSessions()} disabled={activeSessionsLoading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-60">
+                                <Loader2 size={15} className={activeSessionsLoading ? "animate-spin" : ""} /> Refresh sessions
+                            </button>
+                        </div>
+                        {activeSessionsLoading ? (
+                            <div className="mt-4 flex items-center gap-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-500"><Loader2 size={16} className="animate-spin text-brand" /> Loading your active classes…</div>
+                        ) : activeSessionsError ? (
+                            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{activeSessionsError}</div>
+                        ) : activeSessions.length === 0 ? (
+                            <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800">
+                                <AlertCircle size={19} className="mt-0.5 shrink-0" />
+                                <div><p className="font-semibold">No classes are currently in progress</p><p className="mt-1 text-sm">Start one of today’s scheduled classes from My Classes or your Dashboard. It will appear here after you refresh.</p></div>
+                            </div>
+                        ) : (
+                            <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                                {activeSessions.map((session) => {
+                                    const selected = sessionId === session.id;
+                                    return (
+                                        <button key={session.id} type="button" onClick={() => setSearchParams({ sessionId: String(session.id) })} className={selected ? "rounded-xl border border-brand bg-brand-soft p-4 text-left ring-2 ring-brand/15" : "rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-brand/40 hover:bg-slate-50"}>
+                                            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-semibold text-slate-800">{session.subjectName}</p><p className="mt-1 text-xs text-slate-500">{session.subjectCode}</p></div><span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">In progress</span></div>
+                                            <p className="mt-3 text-sm text-slate-600">Grade {session.gradeName} · Section {session.sectionName}</p>
+                                            <p className="mt-1 text-xs text-slate-500">Started {session.startedAt ? new Date(session.startedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "—"}</p>
+                                            <p className={selected ? "mt-3 text-xs font-semibold text-brand" : "mt-3 text-xs font-semibold text-slate-500"}>{selected ? "Selected for attendance" : "Select this class"}</p>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </section>
+
                     {(!sessionId ||
                         Number.isNaN(sessionId)) && (
                         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
@@ -619,9 +683,7 @@ ${
                                     </p>
 
                                     <p className="mt-1 text-sm">
-                                        Open an active class from
-                                        My Classes and click
-                                        Take Attendance.
+                                        Select an active class above. If none are listed, start one of today's scheduled classes from My Classes or the Dashboard, then refresh active sessions.
                                     </p>
                                 </div>
                             </div>
