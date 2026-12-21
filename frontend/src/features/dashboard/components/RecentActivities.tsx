@@ -21,8 +21,8 @@ export default function RecentActivities() {
     const [error, setError] = useState(false);
     const [expanded, setExpanded] = useState(false);
 
-    const loadActivities = useCallback(async () => {
-        setLoading(true);
+    const loadActivities = useCallback(async (silent = false) => {
+        if (!silent) setLoading(true);
         setError(false);
         try {
             setActivities(await getRecentActivities());
@@ -40,13 +40,13 @@ export default function RecentActivities() {
         // lightweight polling and refresh immediately when the tab returns.
         const intervalId = window.setInterval(() => {
             if (document.visibilityState === "visible") {
-                void loadActivities();
+                void loadActivities(true);
             }
         }, 15000);
 
         const handleVisibilityChange = () => {
             if (document.visibilityState === "visible") {
-                void loadActivities();
+                void loadActivities(true);
             }
         };
 
