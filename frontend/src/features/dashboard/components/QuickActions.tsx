@@ -71,7 +71,7 @@ export default function QuickActions({ onDataChanged }: QuickActionsProps) {
                     <div className="relative flex items-center">
                         {expanded && (
                             <div
-                                className="mr-2 flex w-52 flex-col gap-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl"
+                                className="mr-2 flex max-h-[calc(100vh-2rem)] w-52 flex-col gap-2 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl"
                                 aria-label="Admin quick actions"
                             >
                                 <div className="rounded-xl bg-brand px-4 py-3 text-white shadow-sm">
