@@ -23,6 +23,7 @@ import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
@@ -30,6 +31,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -56,6 +58,46 @@ public class ClassSessionServiceImpl implements ClassSessionService {
         this.userRepository = userRepository;
         this.studentEnrollmentRepository = studentEnrollmentRepository;
         this.notificationService = notificationService;
+    }
+
+    /**
+     * Closes sessions automatically after their timetable end time, even when
+     * no faculty member currently has the Attendance page open.
+     */
+    @Scheduled(fixedDelayString = "${app.class-session.auto-complete-interval-ms:30000}")
+    public void autoCompleteExpiredSessions() {
+        LocalDateTime now = LocalDateTime.now();
+
+        List<ClassSession> inProgressSessions =
+                classSessionRepository.findByStatus(ClassSessionStatus.IN_PROGRESS);
+
+        for (ClassSession session : inProgressSessions) {
+            Timetable timetable = session.getTimetable();
+            if (timetable == null || session.getSessionDate() == null || timetable.getEndTime() == null) {
+                continue;
+            }
+
+            LocalDateTime scheduledEnd = LocalDateTime.of(
+                    session.getSessionDate(),
+                    timetable.getEndTime()
+            );
+
+            if (!now.isBefore(scheduledEnd)) {
+                completeSession(session, Instant.now());
+            }
+        }
+    }
+
+    private ClassSession completeSession(ClassSession session, Instant endedAt) {
+        long durationSeconds = session.getStartedAt() == null
+                ? 0
+                : Duration.between(session.getStartedAt(), endedAt).getSeconds();
+
+        session.setEndedAt(endedAt);
+        session.setDurationMinutes((int) Math.max(0, durationSeconds / 60));
+        session.setStatus(ClassSessionStatus.COMPLETED);
+        session.setUpdatedAt(endedAt);
+        return classSessionRepository.save(session);
     }
 
     @Override
@@ -612,15 +654,7 @@ public class ClassSessionServiceImpl implements ClassSessionService {
             if (session != null
                     && session.getStatus() == ClassSessionStatus.IN_PROGRESS
                     && !LocalTime.now().isBefore(timetable.getEndTime())) {
-                Instant endedAt = Instant.now();
-                long elapsedSeconds = session.getStartedAt() == null
-                        ? 0
-                        : Duration.between(session.getStartedAt(), endedAt).getSeconds();
-                session.setEndedAt(endedAt);
-                session.setDurationMinutes((int) Math.max(0, elapsedSeconds / 60));
-                session.setStatus(ClassSessionStatus.COMPLETED);
-                session.setUpdatedAt(endedAt);
-                session = classSessionRepository.save(session);
+                session = completeSession(session, Instant.now());
             }
 
             FacultyMyClassResponse.FacultyMyClassResponseBuilder response =
