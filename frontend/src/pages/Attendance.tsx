@@ -121,9 +121,12 @@ function FacultyAttendance() {
         try {
             setStartingTimetableId(classItem.timetableId);
             const session = await startClass(classItem.timetableId);
+            if (session.sessionId === null) {
+                throw new Error("The class started, but the server did not return its session ID. Refresh the class list and try selecting it again.");
+            }
             toast.success("Class started. You can now mark attendance.");
             await loadActiveSessions(true);
-            setSearchParams({ sessionId: String(session.id) });
+            setSearchParams({ sessionId: String(session.sessionId) });
         } catch (startError: any) {
             console.error("Failed to start class from Attendance:", startError);
             toast.error(startError?.response?.data?.message || "Unable to start this class.");
