@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Maximize2, Minimize2 } from "lucide-react";
 import {
     LineChart,
     Line,
@@ -23,7 +24,7 @@ export default function AttendanceChart() {
     const isFaculty = hasRole("ROLE_FACULTY");
     const isStudent = hasRole("ROLE_STUDENT");
 
-    const [data, setData] = useState<AttendanceChartPoint[]>([]);
+    const [data, setData] = useState<AttendanceChartPoint[]>([]);\n    const [expanded, setExpanded] = useState(false);
     const [loading, setLoading] = useState(true);
     const [classAttendanceOpen, setClassAttendanceOpen] = useState(false);
     const [classAttendance, setClassAttendance] = useState<FacultyWeeklyClassAttendanceResponse | null>(null);
@@ -78,10 +79,10 @@ export default function AttendanceChart() {
                         <h2 className="text-xl font-semibold text-slate-800">{title}</h2>
                         <p className="mt-1 text-sm text-slate-500">{description}</p>
                     </div>
-                    <span className="text-sm text-slate-500">This Week</span>
+                    <div className="flex items-center gap-2">\n                        <span className="text-sm text-slate-500">This Week</span>\n                        <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Collapse attendance chart" : "Expand attendance chart"} title={expanded ? "Collapse" : "Expand"} className="rounded-lg p-2 text-slate-500 transition hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">\n                            {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}\n                        </button>\n                    </div>
                 </div>
 
-                <div className="h-[300px]">
+                <div className={expanded ? "h-[min(68vh,680px)]" : "h-[300px]"}>
                     {loading ? (
                         <div className="flex h-full items-center justify-center text-sm text-slate-500">Loading attendance...</div>
                     ) : data.length === 0 ? (
