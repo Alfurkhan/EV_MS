@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     UserPlus,
@@ -33,6 +33,27 @@ export default function QuickActions({ onDataChanged }: QuickActionsProps) {
     const [expanded, setExpanded] = useState(false);
     const [addStudentOpen, setAddStudentOpen] = useState(false);
     const [addFacultyOpen, setAddFacultyOpen] = useState(false);
+    const railRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!expanded || !isAdmin) return;
+
+        const handlePointerDown = (event: PointerEvent) => {
+            if (event.target instanceof Node && !railRef.current?.contains(event.target)) {
+                setExpanded(false);
+            }
+        };
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setExpanded(false);
+        };
+
+        document.addEventListener("pointerdown", handlePointerDown);
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.removeEventListener("pointerdown", handlePointerDown);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [expanded, isAdmin]);
 
     if (isAdmin) {
         const actions = [
@@ -46,28 +67,34 @@ export default function QuickActions({ onDataChanged }: QuickActionsProps) {
 
         return (
             <>
-                <div className="fixed right-0 top-1/2 z-40 -translate-y-1/2">
+                <div ref={railRef} className="fixed right-0 top-1/2 z-40 -translate-y-1/2">
                     <div className="relative flex items-center">
                         {expanded && (
                             <div
-                                className="mr-2 flex w-[76px] flex-col items-center gap-2 rounded-l-2xl border border-r-0 border-slate-200 bg-white/95 px-2 py-3 shadow-xl backdrop-blur-md"
+                                className="mr-2 flex w-52 flex-col gap-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl"
                                 aria-label="Admin quick actions"
                             >
-                                <span className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 [writing-mode:vertical-rl]">
-                                    Quick actions
-                                </span>
+                                <div className="rounded-xl bg-brand px-4 py-3 text-white shadow-sm">
+                                    <h2 className="text-sm font-bold leading-tight">Quick</h2>
+                                    <h2 className="text-sm font-bold leading-tight">Actions</h2>
+                                </div>
                                 {actions.map((action) => {
                                     const Icon = action.icon;
                                     return (
                                         <button
                                             key={action.title}
                                             type="button"
-                                            onClick={action.run}
-                                            title={action.title}
+                                            onClick={() => {
+                                                action.run();
+                                                setExpanded(false);
+                                            }}
                                             aria-label={action.title}
-                                            className="group flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 transition hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                                            className="flex w-full items-center gap-3 rounded-xl border border-slate-100 bg-white p-2.5 text-left text-slate-700 shadow-sm transition hover:border-brand/30 hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                                         >
-                                            <Icon size={19} />
+                                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
+                                                <Icon size={18} />
+                                            </span>
+                                            <span className="text-xs font-semibold leading-snug">{action.title}</span>
                                         </button>
                                     );
                                 })}
@@ -79,7 +106,7 @@ export default function QuickActions({ onDataChanged }: QuickActionsProps) {
                             aria-label={expanded ? "Collapse quick actions" : "Expand quick actions"}
                             aria-expanded={expanded}
                             title={expanded ? "Collapse quick actions" : "Quick actions"}
-                            className="flex h-14 w-7 items-center justify-center rounded-l-xl border border-r-0 border-slate-200 bg-white text-slate-600 shadow-lg transition hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                            className="flex h-14 w-8 items-center justify-center rounded-l-xl border border-r-0 border-slate-200 bg-white text-slate-600 shadow-lg transition hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                         >
                             {expanded ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
                         </button>
