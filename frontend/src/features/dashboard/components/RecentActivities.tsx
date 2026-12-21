@@ -18,7 +18,8 @@ function formatTimeAgo(value: string): string {
 export default function RecentActivities() {
     const [activities, setActivities] = useState<ActivityFeedItem[]>([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(false);\n    const [expanded, setExpanded] = useState(false);
+    const [error, setError] = useState(false);
+    const [expanded, setExpanded] = useState(false);
 
     const loadActivities = useCallback(async () => {
         setLoading(true);
@@ -37,12 +38,18 @@ export default function RecentActivities() {
     }, [loadActivities]);
 
     return (
-        <section className="h-full rounded-2xl bg-white p-6 shadow-sm">
+        <>
+        {expanded && <button type="button" aria-label="Close expanded recent activities" onClick={() => setExpanded(false)} className="fixed inset-0 z-50 cursor-default bg-slate-950/40 backdrop-blur-sm" />}
+        <section className={expanded ? "fixed inset-4 z-[60] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl md:inset-8" : "h-full rounded-2xl bg-white p-6 shadow-sm"}>
             <div className="mb-6 flex items-start justify-between gap-3">
                 <div>
                     <h2 className="text-xl font-semibold text-slate-800">Recent Activities</h2>
                     <p className="mt-1 text-sm text-slate-500">Meaningful updates across your school workspace.</p>
                 </div>
+                <div className="flex items-center gap-1">
+                <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Collapse recent activities" : "Expand recent activities"} title={expanded ? "Collapse" : "Expand"} className="rounded-lg p-2 text-slate-500 transition hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                    {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+                </button>
                 <button
                     type="button"
                     onClick={() => void loadActivities()}
@@ -51,6 +58,7 @@ export default function RecentActivities() {
                 >
                     Refresh
                 </button>
+                </div>
             </div>
 
             {loading ? (
@@ -99,5 +107,6 @@ export default function RecentActivities() {
                 </div>
             )}
         </section>
+        </>
     );
 }
