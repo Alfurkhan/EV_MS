@@ -24,7 +24,7 @@ import {
     getMyAttendance,
     getAdminAttendance,
     getMySessions,
-    getMyAssignedClasses,
+    getMyClassesToday,
     startClass,
     markAttendance,
 } from "../features/faculty/services/facultyService";
@@ -103,7 +103,7 @@ function FacultyAttendance() {
         try {
             if (!silent) setActiveSessionsLoading(true);
             setActiveSessionsError(null);
-            const classes = await getMyAssignedClasses();
+            const classes = await getMyClassesToday();
             setTodayClasses(classes);
             const active = classes.filter((item) => item.status === "IN_PROGRESS" && item.sessionId !== null);
             if (!sessionId && active.length === 1) {
@@ -691,10 +691,10 @@ ${
                         ) : todayClasses.length === 0 ? (
                             <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800">
                                 <AlertCircle size={19} className="mt-0.5 shrink-0" />
-                                <div><p className="font-semibold">No approved classes assigned</p><p className="mt-1 text-sm">Approved timetable entries assigned to your Faculty account will appear here.</p></div>
+                                <div><p className="font-semibold">No classes scheduled for today</p><p className="mt-1 text-sm">Your approved timetable does not contain any active classes for today.</p></div>
                             </div>
                         ) : (
-                            <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                            <div className="mt-4 space-y-3">
                                 {todayClasses.map((item) => {
                                     const selected = item.sessionId !== null && sessionId === item.sessionId;
                                     const live = item.status === "IN_PROGRESS" && item.sessionId !== null;
@@ -705,27 +705,38 @@ ${
                                     const nowMinutes = now.getHours() * 60 + now.getMinutes();
                                     const startMinutes = startHour * 60 + startMinute;
                                     const endMinutes = endHour * 60 + endMinute;
-                                    const todayKey = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"][now.getDay()];
-                                    const todayDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-                                    const isScheduledToday = item.dayOfWeek === todayKey && todayDate >= item.startDate && todayDate <= item.endDate;
-                                    const canStart = isScheduledToday && item.status === "NOT_STARTED" && nowMinutes >= startMinutes - 15 && nowMinutes < endMinutes;
-                                    const startLabel = !isScheduledToday ? `Scheduled for ${item.dayOfWeek?.toLowerCase() ?? "another day"}` : nowMinutes < startMinutes - 15 ? "Available 15 minutes before the scheduled start" : nowMinutes >= endMinutes ? "Start window has closed" : "Ready to start";
+                                    const canStart = item.status === "NOT_STARTED" && nowMinutes >= startMinutes - 15 && nowMinutes < endMinutes;
+                                    const upcoming = item.status === "NOT_STARTED" && nowMinutes < startMinutes - 15;
+                                    const startTimeLabel = item.scheduledStartTime.slice(0, 5);
+                                    const endTimeLabel = item.scheduledEndTime.slice(0, 5);
                                     return (
-                                        <div key={item.timetableId} className={selected ? "rounded-xl border border-brand bg-brand-soft p-4 ring-2 ring-brand/15" : "rounded-xl border border-slate-200 bg-white p-4"}>
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div className="min-w-0"><p className="truncate font-semibold text-slate-800">{item.subjectName}</p><p className="mt-1 text-xs text-slate-500">{item.subjectCode}</p></div>
-                                                <span className={live ? "shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700" : completed ? "shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600" : "shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700"}>{live ? "In progress" : completed ? "Completed" : "Scheduled"}</span>
-                                            </div>
-                                            <p className="mt-3 text-sm text-slate-600">Grade {item.gradeName} · Section {item.sectionName}</p>
-                                            <p className="mt-1 text-xs text-slate-500">{item.scheduledStartTime.slice(0,5)} – {item.scheduledEndTime.slice(0,5)}</p>
-                                            {live ? (
-                                                <button type="button" onClick={() => setSearchParams({ sessionId: String(item.sessionId) })} className="mt-3 w-full rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-hover">{selected ? "Selected for attendance" : "Take Attendance"}</button>
-                                            ) : item.status === "NOT_STARTED" ? (
-                                                <div className="mt-3">
-                                                    <button type="button" disabled={!canStart || startingTimetableId === item.timetableId} onClick={() => void handleStartClass(item)} className="w-full rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">{startingTimetableId === item.timetableId ? "Starting class…" : "Start Class"}</button>
-                                                    <p className="mt-1.5 text-center text-xs text-slate-500">{startLabel}</p>
+                                        <div key={item.timetableId} className={selected ? "flex flex-col gap-4 rounded-xl border border-brand bg-brand-soft p-4 ring-2 ring-brand/15 sm:flex-row sm:items-center sm:justify-between" : "flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 sm:flex-row sm:items-center sm:justify-between"}>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h3 className="font-semibold text-slate-800">{item.subjectName}</h3>
+                                                    <span className="text-xs text-slate-500">{item.subjectCode}</span>
+                                                    <span className={live ? "rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700" : completed ? "rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600" : upcoming ? "rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700" : canStart ? "rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700" : "rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600"}>{live ? "In progress" : completed ? "Completed" : upcoming ? "Upcoming" : canStart ? "Ready to start" : "Start window ended"}</span>
                                                 </div>
-                                            ) : <p className="mt-3 text-xs text-slate-500">This class session has already been completed.</p>}
+                                                <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-slate-600">
+                                                    <span>Grade {item.gradeName} · Section {item.sectionName}</span>
+                                                    <span>{startTimeLabel} – {endTimeLabel}</span>
+                                                    {item.room && <span>Room {item.room}</span>}
+                                                </div>
+                                            </div>
+                                            <div className="flex shrink-0 flex-col items-stretch gap-1 sm:min-w-48 sm:items-end">
+                                                {live ? (
+                                                    <button type="button" onClick={() => setSearchParams({ sessionId: String(item.sessionId) })} className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">{selected ? "Attendance selected" : "Take Attendance"}</button>
+                                                ) : canStart ? (
+                                                    <button type="button" disabled={startingTimetableId === item.timetableId} onClick={() => void handleStartClass(item)} className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:cursor-wait disabled:opacity-60">{startingTimetableId === item.timetableId ? "Starting class…" : "Start Class"}</button>
+                                                ) : upcoming ? (
+                                                    <span className="rounded-lg bg-blue-50 px-4 py-2.5 text-center text-sm font-semibold text-blue-700">Starts at {startTimeLabel}</span>
+                                                ) : completed ? (
+                                                    <span className="px-4 py-2.5 text-sm font-medium text-slate-500">Session completed</span>
+                                                ) : (
+                                                    <span className="px-4 py-2.5 text-sm font-medium text-slate-500">Start window ended</span>
+                                                )}
+                                                {selected && <span className="text-xs font-medium text-brand">Selected for attendance below</span>}
+                                            </div>
                                         </div>
                                     );
                                 })}
