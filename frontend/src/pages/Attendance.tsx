@@ -12,7 +12,7 @@ import {
     UserCheck,
     Users,
     Filter,
-    ChevronDown,
+    X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -732,17 +732,36 @@ ${
                     )}
 
                     {sessionId && !Number.isNaN(sessionId) && attendanceFormOpen && (
-                        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                                <div>
-                                    <h2 className="font-semibold text-slate-800">Mark class attendance</h2>
-                                    <p className="mt-0.5 text-sm text-slate-500">{todayClasses.find((item) => item.sessionId === sessionId)?.subjectName ?? "Selected class"} · Review each student's status below.</p>
+                        <div
+                            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-3 backdrop-blur-[2px] sm:p-6"
+                            onMouseDown={(event) => {
+                                if (event.target === event.currentTarget) {
+                                    setAttendanceFormOpen(false);
+                                }
+                            }}
+                        >
+                            <section
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="attendance-dialog-title"
+                                className="flex h-[min(88vh,850px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+                            >
+                            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
+                                <div className="min-w-0">
+                                    <h2 id="attendance-dialog-title" className="font-semibold text-slate-800">Mark class attendance</h2>
+                                    <p className="mt-0.5 truncate text-sm text-slate-500">{todayClasses.find((item) => item.sessionId === sessionId)?.subjectName ?? "Selected class"} · Review each student's status below.</p>
                                 </div>
-                                <button type="button" onClick={() => setAttendanceFormOpen(false)} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
-                                    <ChevronDown size={16} className={attendanceFormOpen ? "rotate-180" : ""}/> Collapse form
+                                <button
+                                    type="button"
+                                    aria-label="Close attendance form"
+                                    title="Close"
+                                    onClick={() => setAttendanceFormOpen(false)}
+                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800"
+                                >
+                                    <X size={18}/>
                                 </button>
                             </header>
-                            <div className="space-y-5 p-5">
+                            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
                     {error && (
                             <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">
                                 <AlertCircle
@@ -961,14 +980,15 @@ ${
                             </div>
                         )}
                             </div>
-                            <footer className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                            <footer className="flex shrink-0 flex-col gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                                 <p className="text-sm text-slate-500">{summary.unmarked === 0 ? "All student records are marked." : `${summary.unmarked} student${summary.unmarked === 1 ? "" : "s"} still need marking.`}</p>
                                 <button type="button" onClick={handleSave} disabled={saving || loading || students.length === 0 || summary.unmarked > 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
                                     {saving ? <Loader2 size={17} className="animate-spin"/> : <Save size={17}/>}
                                     {saving ? "Saving…" : "Save Attendance"}
                                 </button>
                             </footer>
-                        </section>
+                            </section>
+                        </div>
                     )}
                 </>
             )}
