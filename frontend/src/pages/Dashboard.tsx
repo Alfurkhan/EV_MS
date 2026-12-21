@@ -4,6 +4,7 @@ import StatsGrid from "../features/dashboard/components/StatsGrid";
 import AttendanceChart from "../features/dashboard/components/AttendanceChart";
 import AdministrativeAttention from "../features/dashboard/components/AdministrativeAttention";
 import RecentActivities from "../features/dashboard/components/RecentActivities";
+import Announcements from "../features/dashboard/components/Announcements";
 import QuickActions from "../features/dashboard/components/QuickActions";
 import MyAcademicDetails from "../features/dashboard/components/MyAcademicDetails";
 import FacultyTodayClasses from "../features/dashboard/components/FacultyTodayClasses";
@@ -31,8 +32,9 @@ export default function Dashboard() {
                 <div className="xl:col-span-2">
                     <AttendanceChart />
                 </div>
-                <div>
+                <div className="space-y-8">
                     <RecentActivities />
+                    <Announcements />
                 </div>
             </div>
 
