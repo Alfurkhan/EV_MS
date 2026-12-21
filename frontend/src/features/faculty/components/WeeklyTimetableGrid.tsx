@@ -1,14 +1,10 @@
-import { useNavigate } from "react-router-dom";
-import { BookOpen, CalendarDays, CheckCircle2, Clock3, ExternalLink, Monitor, PlayCircle, Square, ClipboardCheck, DoorOpen } from "lucide-react";
+import { BookOpen, CalendarDays, CheckCircle2, Clock3, ExternalLink, Monitor, DoorOpen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { FacultyClass } from "../types/facultyClass";
 
 interface Props {
     classes: FacultyClass[];
-    actionLoading: number | null;
-    onStart: (item: FacultyClass) => void;
-    onEnd: (item: FacultyClass) => void;
 }
 
 const DAYS = [
@@ -37,11 +33,9 @@ function formatMinute(value: number) {
     return timeLabel(String(Math.floor(normalized / 60)).padStart(2, "0") + ":" + String(normalized % 60).padStart(2, "0"));
 }
 
-function ClassTile({ item, today, now, busy, onStart, onEnd }: {
-    item: FacultyClass; today: string; now: Date; busy: boolean;
-    onStart: (item: FacultyClass) => void; onEnd: (item: FacultyClass) => void;
+function ClassTile({ item, today, now }: {
+    item: FacultyClass; today: string; now: Date;
 }) {
-    const navigate = useNavigate();
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [position, setPosition] = useState({ top: 0, left: 0 });
     const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -127,20 +121,13 @@ function ClassTile({ item, today, now, busy, onStart, onEnd }: {
                 </div>
                 {live ? <span className="shrink-0 rounded-full bg-red-100 px-2 py-1 text-[10px] font-semibold text-red-700">Live</span> : done ? <CheckCircle2 size={15} className="shrink-0 text-emerald-600"/> : canStart ? <span className="shrink-0 rounded-full bg-brand-soft px-2 py-1 text-[10px] font-semibold text-brand">Ready</span> : isTooEarly ? <span className="shrink-0 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">Opens {formatMinute(allowedStartMinutes)}</span> : isStartWindowClosed ? <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500">Closed</span> : null}
             </div>
-            {live && <div className="mt-2 flex gap-1.5">
-                <button type="button" onClick={() => navigate(`/attendance?sessionId=${item.sessionId}`)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-brand/30 bg-brand-soft px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand-soft/70"><ClipboardCheck size={13}/> Attendance</button>
-                <button type="button" disabled={busy} onClick={() => onEnd(item)} className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-red-600 px-2 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"><Square size={12}/> End</button>
-            </div>}
-            {item.status === "NOT_STARTED" && <div className="mt-2 space-y-1.5">
-                <button type="button" disabled={!canStart || busy} onClick={() => onStart(item)} className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand px-2 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none"><PlayCircle size={14}/> Start Class</button>
-                {!canStart && <p className="text-center text-[10px] leading-4 text-slate-500">{!isScheduledToday ? `Available on ${item.dayOfWeek?.toLowerCase() ?? "the scheduled day"}` : isTooEarly ? `Available from ${formatMinute(allowedStartMinutes)}` : "Start window has closed"}</p>}
-            </div>}
+
         </article>
         {viewer}
     </>;
 }
 
-export default function WeeklyTimetableGrid({ classes, actionLoading, onStart, onEnd }: Props) {
+export default function WeeklyTimetableGrid({ classes }: Props) {
     const [now, setNow] = useState(() => new Date());
     useEffect(() => {
         const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -171,7 +158,7 @@ export default function WeeklyTimetableGrid({ classes, actionLoading, onStart, o
                 {DAYS.map(([key]) => {
                     const items = classes.filter(item => item.dayOfWeek === key && item.scheduledStartTime.slice(0,5) === slot).sort((a,b) => a.scheduledStartTime.localeCompare(b.scheduledStartTime));
                     return <div key={key} className={`min-h-28 border-r border-slate-100 p-2 last:border-r-0 ${key === todayKey ? "bg-brand-soft/30" : ""}`}>
-                        <div className="space-y-1.5">{items.map(item => <ClassTile key={item.timetableId} item={item} today={today} now={now} busy={actionLoading === item.timetableId || (item.sessionId !== null && actionLoading === item.sessionId)} onStart={onStart} onEnd={onEnd}/>)}</div>
+                        <div className="space-y-1.5">{items.map(item => <ClassTile key={item.timetableId} item={item} today={today} now={now}/>)}</div>
                     </div>;
                 })}
             </div>)}
