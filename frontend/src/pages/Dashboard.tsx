@@ -5,6 +5,7 @@ import AttendanceChart from "../features/dashboard/components/AttendanceChart";
 import AdministrativeAttention from "../features/dashboard/components/AdministrativeAttention";
 import RecentActivities from "../features/dashboard/components/RecentActivities";
 import Announcements from "../features/dashboard/components/Announcements";
+import AssessmentOverview from "../features/dashboard/components/AssessmentOverview";
 import QuickActions from "../features/dashboard/components/QuickActions";
 import MyAcademicDetails from "../features/dashboard/components/MyAcademicDetails";
 import FacultyTodayClasses from "../features/dashboard/components/FacultyTodayClasses";
@@ -34,7 +35,7 @@ export default function Dashboard() {
                         <AttendanceChart />
                         <RecentActivities />
                     </div>
-                    <Announcements />
+                    <AssessmentOverview />
                 </>
             ) : (
                 <div className="grid grid-cols-1 gap-8 xl:grid-cols-3">
