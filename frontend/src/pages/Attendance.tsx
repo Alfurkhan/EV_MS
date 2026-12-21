@@ -98,6 +98,7 @@ function FacultyAttendance() {
     const [activeSessionsLoading, setActiveSessionsLoading] = useState(true);
     const [activeSessionsError, setActiveSessionsError] = useState<string | null>(null);
     const [startingTimetableId, setStartingTimetableId] = useState<number | null>(null);
+    const [attendanceFormOpen, setAttendanceFormOpen] = useState(Boolean(sessionId));
 
     const loadActiveSessions = useCallback(async (silent = false) => {
         try {
@@ -105,10 +106,6 @@ function FacultyAttendance() {
             setActiveSessionsError(null);
             const classes = await getMyClassesToday();
             setTodayClasses(classes);
-            const active = classes.filter((item) => item.status === "IN_PROGRESS" && item.sessionId !== null);
-            if (!sessionId && active.length === 1) {
-                setSearchParams({ sessionId: String(active[0].sessionId) }, { replace: true });
-            }
         } catch (loadError: any) {
             console.error("Failed to load today's scheduled classes:", loadError);
             setActiveSessionsError(loadError?.response?.data?.message || "Unable to load today's scheduled classes.");
@@ -116,6 +113,10 @@ function FacultyAttendance() {
             if (!silent) setActiveSessionsLoading(false);
         }
     }, [sessionId, setSearchParams]);
+
+    useEffect(() => {
+        setAttendanceFormOpen(Boolean(sessionId && !Number.isNaN(sessionId)));
+    }, [sessionId]);
 
     const handleStartClass = async (classItem: FacultyClass) => {
         try {
@@ -125,6 +126,7 @@ function FacultyAttendance() {
                 throw new Error("The class started, but the server did not return its session ID. Refresh the class list and try selecting it again.");
             }
             toast.success("Class started. You can now mark attendance.");
+            setAttendanceFormOpen(true);
             await loadActiveSessions(true);
             setSearchParams({ sessionId: String(session.sessionId) });
         } catch (startError: any) {
@@ -587,44 +589,7 @@ function FacultyAttendance() {
                     </p>
                 </div>
 
-                {view === "TAKE" &&
-                    sessionId &&
-                    !Number.isNaN(sessionId) && (
-                        <button
-                            type="button"
-                            onClick={handleSave}
-                            disabled={
-                                saving ||
-                                loading ||
-                                students.length === 0 ||
-                                summary.unmarked > 0
-                            }
-                            className="
-                                inline-flex items-center
-                                justify-center gap-2
-                                rounded-xl bg-brand
-                                px-5 py-2.5
-                                text-sm font-semibold text-white
-                                shadow-sm transition
-                                hover:bg-brand-hover
-                                disabled:cursor-not-allowed
-                                disabled:opacity-50
-                            "
-                        >
-                            {saving ? (
-                                <Loader2
-                                    size={17}
-                                    className="animate-spin"
-                                />
-                            ) : (
-                                <Save size={17} />
-                            )}
 
-                            {saving
-                                ? "Saving..."
-                                : "Save Attendance"}
-                        </button>
-                    )}
             </div>
 
             {/* VIEW SWITCHER */}
@@ -725,7 +690,7 @@ ${
                                             </div>
                                             <div className="flex shrink-0 flex-col items-stretch gap-1 sm:min-w-48 sm:items-end">
                                                 {live ? (
-                                                    <button type="button" onClick={() => setSearchParams({ sessionId: String(item.sessionId) })} className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">{selected ? "Attendance selected" : "Take Attendance"}</button>
+                                                    <button type="button" onClick={() => { setAttendanceFormOpen(true); setSearchParams({ sessionId: String(item.sessionId) }); }} className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">{selected && attendanceFormOpen ? "Attendance open" : "Take Attendance"}</button>
                                                 ) : canStart ? (
                                                     <button type="button" disabled={startingTimetableId === item.timetableId} onClick={() => void handleStartClass(item)} className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:cursor-wait disabled:opacity-60">{startingTimetableId === item.timetableId ? "Starting class…" : "Start Class"}</button>
                                                 ) : upcoming ? (
@@ -766,9 +731,19 @@ ${
                         </div>
                     )}
 
-                    {sessionId &&
-                        !Number.isNaN(sessionId) &&
-                        error && (
+                    {sessionId && !Number.isNaN(sessionId) && attendanceFormOpen && (
+                        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                                <div>
+                                    <h2 className="font-semibold text-slate-800">Mark class attendance</h2>
+                                    <p className="mt-0.5 text-sm text-slate-500">{todayClasses.find((item) => item.sessionId === sessionId)?.subjectName ?? "Selected class"} · Review each student's status below.</p>
+                                </div>
+                                <button type="button" onClick={() => setAttendanceFormOpen(false)} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                                    <ChevronDown size={16} className={attendanceFormOpen ? "rotate-180" : ""}/> Collapse form
+                                </button>
+                            </header>
+                            <div className="space-y-5 p-5">
+                    {error && (
                             <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">
                                 <AlertCircle
                                     size={20}
@@ -985,6 +960,16 @@ ${
                                 </span>
                             </div>
                         )}
+                            </div>
+                            <footer className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="text-sm text-slate-500">{summary.unmarked === 0 ? "All student records are marked." : `${summary.unmarked} student${summary.unmarked === 1 ? "" : "s"} still need marking.`}</p>
+                                <button type="button" onClick={handleSave} disabled={saving || loading || students.length === 0 || summary.unmarked > 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
+                                    {saving ? <Loader2 size={17} className="animate-spin"/> : <Save size={17}/>}
+                                    {saving ? "Saving…" : "Save Attendance"}
+                                </button>
+                            </footer>
+                        </section>
+                    )}
                 </>
             )}
 
