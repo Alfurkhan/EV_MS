@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertCircle, ClipboardCheck, Clock3, RefreshCw, Users } from "lucide-react";
+import { AlertCircle, ArrowUpRight, ClipboardCheck, Clock3, RefreshCw, Users } from "lucide-react";
 import { getAdminAssessments } from "../../assessments/services/adminAssessmentService";
 import type { AdminAssessmentItem } from "../../assessments/types/adminAssessment";
 
@@ -32,10 +32,10 @@ export default function AssessmentOverview() {
     }), [items]);
 
     const cards = [
-        { label: "Total assessments", value: summary.total, icon: ClipboardCheck, tone: "bg-brand/10 text-brand" },
-        { label: "Published", value: summary.published, icon: Clock3, tone: "bg-emerald-50 text-emerald-700" },
-        { label: "Pending evaluation", value: summary.pending, icon: AlertCircle, tone: "bg-amber-50 text-amber-700" },
-        { label: "Ongoing attempts", value: summary.active, icon: Users, tone: "bg-sky-50 text-sky-700" },
+        { label: "Total assessments", value: summary.total, icon: ClipboardCheck, tone: "bg-brand/10 text-brand", to: "/admin-assessments", hint: "View all assessments" },
+        { label: "Published", value: summary.published, icon: Clock3, tone: "bg-emerald-50 text-emerald-700", to: "/admin-assessments?status=PUBLISHED", hint: "View published assessments" },
+        { label: "Pending evaluation", value: summary.pending, icon: AlertCircle, tone: "bg-amber-50 text-amber-700", to: "/admin-assessments?attention=pending-evaluation", hint: "View assessments awaiting evaluation" },
+        { label: "Ongoing attempts", value: summary.active, icon: Users, tone: "bg-sky-50 text-sky-700", to: "/admin-assessments?attention=ongoing-attempts", hint: "View assessments with active attempts" },
     ];
 
     return (
@@ -50,13 +50,20 @@ export default function AssessmentOverview() {
             {error ? (
                 <div className="rounded-xl bg-rose-50 px-4 py-6 text-center"><p className="text-sm text-rose-700">Assessment data couldn't be loaded.</p><button type="button" onClick={() => void load()} className="mt-2 text-sm font-semibold text-rose-700 hover:underline">Try again</button></div>
             ) : (
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {cards.map((card) => {
                         const Icon = card.icon;
-                        return <div key={card.label} className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-                            <div className="flex items-center justify-between gap-2"><span className="text-xs font-medium text-slate-500">{card.label}</span><span className={`flex h-9 w-9 items-center justify-center rounded-lg ${card.tone}`}><Icon size={17}/></span></div>
-                            <p className="mt-3 text-2xl font-bold tabular-nums text-slate-900">{loading ? "—" : card.value}</p>
-                        </div>;
+                        return (
+                            <Link key={card.label} to={card.to} aria-label={`${card.hint}: ${loading ? "loading" : card.value}`}
+                                className="group flex min-h-[104px] items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-brand/30 hover:bg-brand-soft/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${card.tone}`}><Icon size={20}/></span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-xs font-medium leading-snug text-slate-500">{card.label}</span>
+                                    <span className="mt-1 block text-2xl font-bold tabular-nums text-slate-900">{loading ? "—" : card.value}</span>
+                                </span>
+                                <ArrowUpRight size={16} className="shrink-0 text-slate-300 transition group-hover:text-brand"/>
+                            </Link>
+                        );
                     })}
                 </div>
             )}
