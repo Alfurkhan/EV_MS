@@ -608,6 +608,21 @@ public class ClassSessionServiceImpl implements ClassSessionService {
                     .findByTimetableAndSessionDate(timetable, today)
                     .orElse(null);
 
+            // Automatically complete a running session once its scheduled end time has passed.
+            if (session != null
+                    && session.getStatus() == ClassSessionStatus.IN_PROGRESS
+                    && !LocalTime.now().isBefore(timetable.getEndTime())) {
+                Instant endedAt = Instant.now();
+                long elapsedSeconds = session.getStartedAt() == null
+                        ? 0
+                        : Duration.between(session.getStartedAt(), endedAt).getSeconds();
+                session.setEndedAt(endedAt);
+                session.setDurationMinutes((int) Math.max(0, elapsedSeconds / 60));
+                session.setStatus(ClassSessionStatus.COMPLETED);
+                session.setUpdatedAt(endedAt);
+                session = classSessionRepository.save(session);
+            }
+
             FacultyMyClassResponse.FacultyMyClassResponseBuilder response =
                     FacultyMyClassResponse.builder()
                             .timetableId(timetable.getId())
@@ -655,7 +670,6 @@ public class ClassSessionServiceImpl implements ClassSessionService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<FacultyMyClassResponse> getMyClassesToday() {
 
         User faculty = getCurrentFaculty();
