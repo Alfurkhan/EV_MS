@@ -24,7 +24,7 @@ import {
     getMyAttendance,
     getAdminAttendance,
     getMySessions,
-    getMyClassesToday,
+    getMyAssignedClasses,
     startClass,
     markAttendance,
 } from "../features/faculty/services/facultyService";
@@ -103,7 +103,7 @@ function FacultyAttendance() {
         try {
             if (!silent) setActiveSessionsLoading(true);
             setActiveSessionsError(null);
-            const classes = await getMyClassesToday();
+            const classes = await getMyAssignedClasses();
             setTodayClasses(classes);
             const active = classes.filter((item) => item.status === "IN_PROGRESS" && item.sessionId !== null);
             if (!sessionId && active.length === 1) {
@@ -688,7 +688,7 @@ ${
                         ) : todayClasses.length === 0 ? (
                             <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800">
                                 <AlertCircle size={19} className="mt-0.5 shrink-0" />
-                                <div><p className="font-semibold">No classes scheduled for today</p><p className="mt-1 text-sm">Only approved, active timetable entries scheduled for today appear here. Check My Classes for upcoming classes.</p></div>
+                                <div><p className="font-semibold">No approved classes assigned</p><p className="mt-1 text-sm">Approved timetable entries assigned to your Faculty account will appear here.</p></div>
                             </div>
                         ) : (
                             <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -702,8 +702,11 @@ ${
                                     const nowMinutes = now.getHours() * 60 + now.getMinutes();
                                     const startMinutes = startHour * 60 + startMinute;
                                     const endMinutes = endHour * 60 + endMinute;
-                                    const canStart = item.status === "NOT_STARTED" && nowMinutes >= startMinutes - 15 && nowMinutes < endMinutes;
-                                    const startLabel = nowMinutes < startMinutes - 15 ? "Available 15 minutes before the scheduled start" : nowMinutes >= endMinutes ? "Start window has closed" : "Ready to start";
+                                    const todayKey = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"][now.getDay()];
+                                    const todayDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+                                    const isScheduledToday = item.dayOfWeek === todayKey && todayDate >= item.startDate && todayDate <= item.endDate;
+                                    const canStart = isScheduledToday && item.status === "NOT_STARTED" && nowMinutes >= startMinutes - 15 && nowMinutes < endMinutes;
+                                    const startLabel = !isScheduledToday ? `Scheduled for ${item.dayOfWeek?.toLowerCase() ?? "another day"}` : nowMinutes < startMinutes - 15 ? "Available 15 minutes before the scheduled start" : nowMinutes >= endMinutes ? "Start window has closed" : "Ready to start";
                                     return (
                                         <div key={item.timetableId} className={selected ? "rounded-xl border border-brand bg-brand-soft p-4 ring-2 ring-brand/15" : "rounded-xl border border-slate-200 bg-white p-4"}>
                                             <div className="flex items-start justify-between gap-3">
