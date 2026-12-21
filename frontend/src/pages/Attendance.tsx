@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
     ArrowLeft,
@@ -95,7 +95,7 @@ function FacultyAttendance() {
     const [activeSessionsLoading, setActiveSessionsLoading] = useState(true);
     const [activeSessionsError, setActiveSessionsError] = useState<string | null>(null);
 
-    const loadActiveSessions = async () => {
+    const loadActiveSessions = useCallback(async () => {
         try {
             setActiveSessionsLoading(true);
             setActiveSessionsError(null);
@@ -113,11 +113,11 @@ function FacultyAttendance() {
         } finally {
             setActiveSessionsLoading(false);
         }
-    };
+    }, [sessionId, setSearchParams]);
 
     useEffect(() => {
         void loadActiveSessions();
-    }, []);
+    }, [loadActiveSessions]);
 
     const [history, setHistory] =
         useState<ClassSessionResponse[]>([]);
