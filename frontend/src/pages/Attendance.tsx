@@ -27,6 +27,7 @@ import {
     getMySessions,
     getMyClassesToday,
     startClass,
+    endClass,
     markAttendance,
 } from "../features/faculty/services/facultyService";
 
@@ -99,6 +100,7 @@ function FacultyAttendance() {
     const [activeSessionsLoading, setActiveSessionsLoading] = useState(true);
     const [activeSessionsError, setActiveSessionsError] = useState<string | null>(null);
     const [startingTimetableId, setStartingTimetableId] = useState<number | null>(null);
+    const [endingSessionId, setEndingSessionId] = useState<number | null>(null);
     const [attendanceFormOpen, setAttendanceFormOpen] = useState(Boolean(sessionId));
 
     const loadActiveSessions = useCallback(async (silent = false) => {
@@ -136,6 +138,27 @@ function FacultyAttendance() {
             await loadActiveSessions(true);
         } finally {
             setStartingTimetableId(null);
+        }
+    };
+
+    const handleEndClass = async (classItem: FacultyClass) => {
+        if (classItem.sessionId === null) return;
+
+        try {
+            setEndingSessionId(classItem.sessionId);
+            await endClass(classItem.sessionId);
+            toast.success("Class ended and marked as completed.");
+            if (sessionId === classItem.sessionId) {
+                setAttendanceFormOpen(false);
+                setSearchParams({}, { replace: true });
+            }
+            await loadActiveSessions(true);
+        } catch (endError: any) {
+            console.error("Failed to end class from Attendance:", endError);
+            toast.error(endError?.response?.data?.message || "Unable to end this class.");
+            await loadActiveSessions(true);
+        } finally {
+            setEndingSessionId(null);
         }
     };
 
@@ -691,7 +714,10 @@ ${
                                             </div>
                                             <div className="flex shrink-0 flex-col items-stretch gap-1 sm:min-w-48 sm:items-end">
                                                 {live ? (
-                                                    <button type="button" onClick={() => { setAttendanceFormOpen(true); setSearchParams({ sessionId: String(item.sessionId) }); }} className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">{selected && attendanceFormOpen ? "Attendance open" : "Take Attendance"}</button>
+                                                    <>
+                                                        <button type="button" onClick={() => { setAttendanceFormOpen(true); setSearchParams({ sessionId: String(item.sessionId) }); }} className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">{selected && attendanceFormOpen ? "Attendance open" : "Take Attendance"}</button>
+                                                        <button type="button" disabled={endingSessionId === item.sessionId} onClick={() => void handleEndClass(item)} className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-wait disabled:opacity-60">{endingSessionId === item.sessionId ? "Ending class…" : "End Class"}</button>
+                                                    </>
                                                 ) : canStart ? (
                                                     <button type="button" disabled={startingTimetableId === item.timetableId} onClick={() => void handleStartClass(item)} className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:cursor-wait disabled:opacity-60">{startingTimetableId === item.timetableId ? "Starting class…" : "Start Class"}</button>
                                                 ) : upcoming ? (
@@ -709,28 +735,6 @@ ${
                             </div>
                         )}
                     </section>
-
-                    {(!sessionId ||
-                        Number.isNaN(sessionId)) && (
-                        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
-                            <div className="flex items-start gap-3 text-amber-700">
-                                <AlertCircle
-                                    size={20}
-                                    className="mt-0.5 shrink-0"
-                                />
-
-                                <div>
-                                    <p className="font-semibold">
-                                        No class session selected
-                                    </p>
-
-                                    <p className="mt-1 text-sm">
-                                        Choose a class from Today's classes above. You can start it here when its start window opens.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    )}
 
                     {sessionId && !Number.isNaN(sessionId) && attendanceFormOpen && (
                         <div
