@@ -8,17 +8,10 @@ import {
     Filter,
     ChevronDown,
 } from "lucide-react";
-import toast from "react-hot-toast";
 
 import WeeklyTimetableGrid from "../components/WeeklyTimetableGrid";
 import FacultyTimetableDraftPage from "../../timetable/pages/FacultyTimetableDraftPage";
 import { useMyClasses } from "../hooks/useMyClasses";
-import {
-    startClass,
-    endClass,
-} from "../services/facultyService";
-
-import type { FacultyClass } from "../types/facultyClass";
 import ContextualReportButton from "../../reports/components/ContextualReportButton";
 
 export default function MyClassesPage() {
@@ -28,9 +21,6 @@ export default function MyClassesPage() {
         error,
         refresh,
     } = useMyClasses();
-
-    const [actionLoading, setActionLoading] =
-        useState<number | null>(null);
 
     const [activeView, setActiveView] =
         useState<"classes" | "create" | "drafts">("classes");
@@ -70,66 +60,6 @@ export default function MyClassesPage() {
         setSubjectFilter("ALL");
         setStatusFilter("ALL");
         setTypeFilter("ALL");
-    };
-
-    const handleStart = async (
-        classItem: FacultyClass
-    ) => {
-        try {
-            setActionLoading(classItem.timetableId);
-
-            await startClass(classItem.timetableId);
-
-            toast.success("Class started successfully.");
-
-            await refresh();
-        } catch (error: any) {
-            console.error(
-                "Failed to start class:",
-                error
-            );
-
-            toast.error(
-                error?.response?.data?.message ||
-                "Unable to start the class."
-            );
-        } finally {
-            setActionLoading(null);
-        }
-    };
-
-    const handleEnd = async (
-        classItem: FacultyClass
-    ) => {
-        if (classItem.sessionId === null) {
-            toast.error(
-                "No active class session was found."
-            );
-
-            return;
-        }
-
-        try {
-            setActionLoading(classItem.sessionId);
-
-            await endClass(classItem.sessionId);
-
-            toast.success("Class ended successfully.");
-
-            await refresh();
-        } catch (error: any) {
-            console.error(
-                "Failed to end class:",
-                error
-            );
-
-            toast.error(
-                error?.response?.data?.message ||
-                "Unable to end the class."
-            );
-        } finally {
-            setActionLoading(null);
-        }
     };
 
     return (
@@ -363,7 +293,7 @@ export default function MyClassesPage() {
             ) : (
                 /* CLASS LIST */
                 filteredClasses.length > 0 ? (
-                    <WeeklyTimetableGrid classes={filteredClasses} actionLoading={actionLoading} onStart={handleStart} onEnd={handleEnd} />
+                    <WeeklyTimetableGrid classes={filteredClasses} />
                 ) : (
                     <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
                         <SearchX size={28} className="mx-auto text-slate-400" />
