@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import {
     CalendarDays,
     Clock3,
@@ -476,6 +477,7 @@ export default function AddScheduleModal({
 
         if (validationError) {
             setError(validationError);
+            toast.error(validationError);
             return;
         }
 
@@ -509,6 +511,7 @@ export default function AddScheduleModal({
 
             await createTimetable(data);
 
+            toast.success("Timetable schedule created successfully.");
             resetForm();
             onSuccess();
         } catch (err) {
@@ -517,7 +520,9 @@ export default function AddScheduleModal({
                 err
             );
 
-            setError(getErrorMessage(err));
+            const message = getErrorMessage(err);
+            setError(message);
+            toast.error(message);
         } finally {
             setSaving(false);
         }
