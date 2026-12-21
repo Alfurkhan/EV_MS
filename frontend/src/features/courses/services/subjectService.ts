@@ -155,3 +155,15 @@ export async function removeFaculty(
         `/subject/${subjectId}/faculty/${facultyId}`
     );
 }
+export async function assignSubjectToGrade(subjectId: number, gradeId: number): Promise<void> {
+    await api.post(`/subject/${subjectId}/grade/${gradeId}`);
+}
+
+export async function assignFacultyToGradeSections(data: {
+    academicYearId: number;
+    facultyId: number;
+    subjectId: number;
+    gradeAssignments: { gradeId: number; sectionIds: number[] }[];
+}): Promise<void> {
+    await api.post("/faculty-grade-assignments/batch", data);
+}
