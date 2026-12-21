@@ -108,7 +108,7 @@ export default function AddSubjectModal({ onClose, onCreated }: Props) {
             if (gradeId) {
                 await assignSubjectToGrade(createdSubject.id, Number(gradeId));
             }
-            if (facultyId && gradeId && sectionIds.length > 0) {
+            if (facultyId && gradeId && sectionIds.length > 0 && academicYear) {
                 await assignFacultyToGradeSections({
                     academicYearId: academicYear.id,
                     facultyId: Number(facultyId),
