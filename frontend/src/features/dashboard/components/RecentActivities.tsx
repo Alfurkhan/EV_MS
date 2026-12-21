@@ -35,6 +35,29 @@ export default function RecentActivities() {
 
     useEffect(() => {
         void loadActivities();
+
+        // Activity feed has no push channel yet, so keep it fresh with
+        // lightweight polling and refresh immediately when the tab returns.
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState === "visible") {
+                void loadActivities();
+            }
+        }, 15000);
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible") {
+                void loadActivities();
+            }
+        };
+
+        window.addEventListener("focus", handleVisibilityChange);
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+
+        return () => {
+            window.clearInterval(intervalId);
+            window.removeEventListener("focus", handleVisibilityChange);
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
+        };
     }, [loadActivities]);
 
     return (
