@@ -727,7 +727,7 @@ ${
                                     );
                                 })}
                             </div>
-                        )
+                        )}
                     </section>
 
                     {(!sessionId ||
