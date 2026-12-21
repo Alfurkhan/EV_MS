@@ -32,7 +32,7 @@ export default function AssessmentOverview() {
     }), [items]);
 
     const cards = [
-        { label: "Active assessments", value: summary.total, icon: ClipboardCheck, tone: "bg-brand/10 text-brand" },
+        { label: "Total assessments", value: summary.total, icon: ClipboardCheck, tone: "bg-brand/10 text-brand" },
         { label: "Published", value: summary.published, icon: Clock3, tone: "bg-emerald-50 text-emerald-700" },
         { label: "Pending evaluation", value: summary.pending, icon: AlertCircle, tone: "bg-amber-50 text-amber-700" },
         { label: "Ongoing attempts", value: summary.active, icon: Users, tone: "bg-sky-50 text-sky-700" },
