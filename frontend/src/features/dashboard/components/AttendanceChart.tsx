@@ -24,7 +24,8 @@ export default function AttendanceChart() {
     const isFaculty = hasRole("ROLE_FACULTY");
     const isStudent = hasRole("ROLE_STUDENT");
 
-    const [data, setData] = useState<AttendanceChartPoint[]>([]);\n    const [expanded, setExpanded] = useState(false);
+    const [data, setData] = useState<AttendanceChartPoint[]>([]);
+    const [expanded, setExpanded] = useState(false);
     const [loading, setLoading] = useState(true);
     const [classAttendanceOpen, setClassAttendanceOpen] = useState(false);
     const [classAttendance, setClassAttendance] = useState<FacultyWeeklyClassAttendanceResponse | null>(null);
@@ -73,13 +74,19 @@ export default function AttendanceChart() {
 
     return (
         <>
-            <div className="rounded-2xl bg-white p-6 shadow-sm">
+            {expanded && <button type="button" aria-label="Close expanded attendance" onClick={() => setExpanded(false)} className="fixed inset-0 z-50 cursor-default bg-slate-950/40 backdrop-blur-sm" />}
+            <div className={expanded ? "fixed inset-4 z-[60] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl md:inset-8" : "h-full rounded-2xl bg-white p-6 shadow-sm"}>
                 <div className="mb-6 flex items-center justify-between">
                     <div>
                         <h2 className="text-xl font-semibold text-slate-800">{title}</h2>
                         <p className="mt-1 text-sm text-slate-500">{description}</p>
                     </div>
-                    <div className="flex items-center gap-2">\n                        <span className="text-sm text-slate-500">This Week</span>\n                        <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Collapse attendance chart" : "Expand attendance chart"} title={expanded ? "Collapse" : "Expand"} className="rounded-lg p-2 text-slate-500 transition hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">\n                            {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}\n                        </button>\n                    </div>
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm text-slate-500">This Week</span>
+                        <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Collapse attendance chart" : "Expand attendance chart"} title={expanded ? "Collapse" : "Expand"} className="rounded-lg p-2 text-slate-500 transition hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                            {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+                        </button>
+                    </div>
                 </div>
 
                 <div className={expanded ? "h-[min(68vh,680px)]" : "h-[300px]"}>
