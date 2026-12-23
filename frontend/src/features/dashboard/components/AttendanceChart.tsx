@@ -6,6 +6,7 @@ import { getAttendanceDashboard, getFacultyWeeklyClassAttendance, type Attendanc
 import type { FacultyWeeklyClassAttendanceResponse } from "../../faculty/types/attendance";
 import FacultyClassAttendanceModal from "./FacultyClassAttendanceModal";
 import AdminAttendanceOverviewModal from "./AdminAttendanceOverviewModal";
+import StudentAttendanceOverviewModal from "./StudentAttendanceOverviewModal";
 
 export default function AttendanceChart() {
     const { hasRole } = useAuth();
@@ -19,15 +20,18 @@ export default function AttendanceChart() {
     const [classAttendance, setClassAttendance] = useState<FacultyWeeklyClassAttendanceResponse | null>(null);
     const [classAttendanceLoading, setClassAttendanceLoading] = useState(false);
     const [adminAttendanceOpen, setAdminAttendanceOpen] = useState(false);
+    const [studentAttendanceOpen, setStudentAttendanceOpen] = useState(false);
 
     useEffect(() => {
+        let active = true;
         getAttendanceDashboard()
-            .then((response) => setData(response.chart))
+            .then((response) => { if (active) setData(response.chart); })
             .catch((error) => {
                 console.error("Failed to load attendance chart:", error);
-                setData([]);
+                if (active) setData([]);
             })
-            .finally(() => setLoading(false));
+            .finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
     }, []);
 
     const handleViewClassAttendance = async () => {
@@ -56,9 +60,6 @@ export default function AttendanceChart() {
     } else if (isFaculty) {
         title = "Class Attendance";
         description = "Attendance across your assigned classes.";
-    } else if (isStudent) {
-        title = "My Attendance";
-        description = "Your attendance this week.";
     }
 
     return (
@@ -99,7 +100,7 @@ export default function AttendanceChart() {
                     )}
                 </div>
 
-                {(isFaculty || isAdmin) && (
+                {(isFaculty || isAdmin || isStudent) && (
                     <div className="mt-3 flex shrink-0 justify-end">
                         {isFaculty && (
                             <button type="button" onClick={handleViewClassAttendance} disabled={classAttendanceLoading} className="rounded-lg border border-brand/30 px-4 py-2 text-sm font-medium text-brand transition hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60">
@@ -109,6 +110,11 @@ export default function AttendanceChart() {
                         {isAdmin && (
                             <button type="button" onClick={() => setAdminAttendanceOpen(true)} className="rounded-lg border border-brand/30 px-4 py-2 text-sm font-medium text-brand transition hover:bg-brand-soft">
                                 View Attendance Breakdown
+                            </button>
+                        )}
+                        {isStudent && (
+                            <button type="button" onClick={() => setStudentAttendanceOpen(true)} className="rounded-lg border border-brand/30 px-4 py-2 text-sm font-medium text-brand transition hover:bg-brand-soft">
+                                View My Attendance
                             </button>
                         )}
                     </div>
@@ -127,6 +133,7 @@ export default function AttendanceChart() {
                 />
             )}
             {isAdmin && <AdminAttendanceOverviewModal open={adminAttendanceOpen} onClose={() => setAdminAttendanceOpen(false)} />}
+            {isStudent && <StudentAttendanceOverviewModal open={studentAttendanceOpen} onClose={() => setStudentAttendanceOpen(false)} />}
         </>
     );
 }
