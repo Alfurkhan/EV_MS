@@ -58,6 +58,9 @@ public class User {
     @Column(name = "profile_image_path", length = 100)
     private String profileImagePath;
 
+    @Column(name = "profile_banner_path", length = 100)
+    private String profileBannerPath;
+
     private Long rootId;
 
     @Enumerated(EnumType.STRING)
