@@ -87,7 +87,6 @@ export default function ProfilePage() {
         } catch (error) {
             const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
             setToast({ type: "error", message: message || "Could not upload your profile picture. Please try again." });
-            throw error;
         } finally {
             setPhotoUploading(false);
         }
