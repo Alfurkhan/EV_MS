@@ -10,7 +10,7 @@ import ProfileCard from "../components/ProfileCard";
 import ProfileInfo from "../components/ProfileInfo";
 
 import { getProfile } from "../services/profileService";
-import { uploadProfilePhoto, removeProfilePhoto } from "../../auth/services/profileService";
+import { uploadProfilePhoto, removeProfilePhoto, uploadProfileBanner, removeProfileBanner } from "../../auth/services/profileService";
 
 import type { Profile } from "../types/profile";
 
@@ -93,6 +93,37 @@ export default function ProfilePage() {
         }
     };
 
+    const handleUploadBanner = async (file: File) => {
+        try {
+            setPhotoUploading(true);
+            await uploadProfileBanner(file);
+            await refreshProfile();
+            setProfile(await getProfile());
+            setToast({ type: "success", message: "Your profile banner has been updated." });
+        } catch (error) {
+            const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+            setToast({ type: "error", message: message || "Could not upload your profile banner. Please try again." });
+            throw error;
+        } finally {
+            setPhotoUploading(false);
+        }
+    };
+
+    const handleRemoveBanner = async () => {
+        try {
+            setPhotoUploading(true);
+            await removeProfileBanner();
+            await refreshProfile();
+            setProfile(await getProfile());
+            setToast({ type: "success", message: "Your profile banner has been removed." });
+        } catch {
+            setToast({ type: "error", message: "Could not remove your profile banner. Please try again." });
+            throw new Error("Could not remove profile banner.");
+        } finally {
+            setPhotoUploading(false);
+        }
+    };
+
     const handleRemovePhoto = async () => {
         try {
             setPhotoUploading(true);
@@ -120,9 +151,12 @@ export default function ProfilePage() {
             <ProfileCard
                 profile={profile}
                 profileImageSrc={sharedProfile?.profileImageSrc}
+                profileBannerSrc={sharedProfile?.profileBannerSrc}
                 onEdit={() => setOpen(true)}
                 onUpload={handleUploadPhoto}
                 onRemovePhoto={handleRemovePhoto}
+                onUploadBanner={handleUploadBanner}
+                onRemoveBanner={handleRemoveBanner}
                 onValidationError={(message) => setToast({ type: "error", message })}
                 uploading={photoUploading}
             />
