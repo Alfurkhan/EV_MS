@@ -28,4 +28,6 @@ export interface Profile {
     termPolicyViewed: boolean;
 
     role: string | null;
+
+    profileImageUrl?: string | null;
 }
