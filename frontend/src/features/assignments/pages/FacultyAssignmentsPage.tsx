@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import ContextualReportButton from "../../reports/components/ContextualReportButton";
 import toast from "react-hot-toast";
 import {
@@ -61,6 +62,7 @@ const fieldClass = (invalid?: boolean) =>
     `w-full rounded-lg border px-3 py-2.5 text-sm font-normal outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft ${invalid ? "border-rose-400 bg-rose-50/40" : "border-slate-300"}`;
 
 export default function FacultyAssignmentsPage() {
+    const [searchParams, setSearchParams] = useSearchParams();
     const [view, setView] = useState<FacultyView>("subjects");
     const [assignments, setAssignments] = useState<Assignment[]>([]);
     const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
@@ -96,6 +98,7 @@ export default function FacultyAssignmentsPage() {
     const [assignmentSectionFilter, setAssignmentSectionFilter] = useState("");
     const [saving, setSaving] = useState(false);
     const [panelLoading, setPanelLoading] = useState(false);
+    const [academicDataLoading, setAcademicDataLoading] = useState(true);
     const formRef = useRef<HTMLFormElement>(null);
 
     const refresh = async () => {
@@ -130,7 +133,8 @@ export default function FacultyAssignmentsPage() {
                     error?.response?.data?.message ??
                     "Could not load academic years, subjects, or teaching assignments."
                 )
-            );
+            )
+            .finally(() => setAcademicDataLoading(false));
     }, []);
 
     useEffect(() => () => {
@@ -221,6 +225,27 @@ export default function FacultyAssignmentsPage() {
         setSections([]);
         setShowForm(true);
     };
+
+    useEffect(() => {
+        if (searchParams.get("action") !== "create" || academicDataLoading) return;
+        const firstAssignedSubject = subjects.find((subject) =>
+            teachingAssignments.some((entry) => entry.subjectId === subject.id)
+        );
+        if (!firstAssignedSubject) {
+            toast.error("No approved teaching assignment is available for creating an assignment.");
+        } else {
+            setSelectedSubjectId(firstAssignedSubject.id);
+            setView("subject");
+            setEditingId(null);
+            setForm({ ...blankForm, subjectId: firstAssignedSubject.id });
+            setErrors({});
+            setFile(null);
+            setGrades([]);
+            setSections([]);
+            setShowForm(true);
+        }
+        setSearchParams({}, { replace: true });
+    }, [searchParams, academicDataLoading, subjects, teachingAssignments, setSearchParams]);
 
     const save = async (publishAfterSave: boolean) => {
         const nextErrors: FormErrors = {};
