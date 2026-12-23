@@ -12,6 +12,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/attendance")
@@ -79,6 +80,17 @@ public class AttendanceController {
 
         return ResponseEntity.ok(
                 attendanceService.getAdminAttendance()
+        );
+    }
+
+    @GetMapping("/admin/range")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<AttendanceResponse>> getAdminAttendanceBetween(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate
+    ) {
+        return ResponseEntity.ok(
+                attendanceService.getAdminAttendanceBetween(startDate, endDate)
         );
     }
 
