@@ -116,9 +116,9 @@ export default function ProfilePage() {
             await refreshProfile();
             setProfile(await getProfile());
             setToast({ type: "success", message: "Your profile banner has been removed." });
-        } catch {
+        } catch (error) {
             setToast({ type: "error", message: "Could not remove your profile banner. Please try again." });
-            throw new Error("Could not remove profile banner.");
+            throw error;
         } finally {
             setPhotoUploading(false);
         }
@@ -131,8 +131,9 @@ export default function ProfilePage() {
             await refreshProfile();
             setProfile(await getProfile());
             setToast({ type: "success", message: "Your profile picture has been removed." });
-        } catch {
+        } catch (error) {
             setToast({ type: "error", message: "Could not remove your profile picture. Please try again." });
+            throw error;
         } finally {
             setPhotoUploading(false);
         }
