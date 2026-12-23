@@ -42,3 +42,21 @@ export const getProfilePhoto = async (): Promise<Blob> => {
     });
     return response.data as Blob;
 };
+
+export const uploadProfileBanner = async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await api.post("/user/profile/banner", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+};
+
+export const removeProfileBanner = async () => {
+    await api.delete("/user/profile/banner");
+};
+
+export const getProfileBanner = async (): Promise<Blob> => {
+    const response = await api.get("/user/profile/banner", { responseType: "blob" });
+    return response.data as Blob;
+};
