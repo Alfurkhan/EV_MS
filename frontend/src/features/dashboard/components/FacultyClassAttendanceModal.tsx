@@ -76,9 +76,11 @@ export default function FacultyClassAttendanceModal({
         [classSummaries, grade, section, subject],
     );
 
-    const average = filteredSummaries.length
-        ? filteredSummaries.reduce((sum, item) => sum + (item.attendance ?? 0), 0) /
-            filteredSummaries.filter((item) => item.attendance !== null).length
+    const availableAverages = filteredSummaries
+        .map((item) => item.attendance)
+        .filter((value): value is number => value !== null);
+    const average = availableAverages.length
+        ? availableAverages.reduce((sum, value) => sum + value, 0) / availableAverages.length
         : null;
 
     const groupedByDate = useMemo(() => filteredDaily.reduce<Record<string, FacultyClassAttendancePoint[]>>(
