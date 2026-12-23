@@ -36,6 +36,7 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
             ActivityFeedService activityFeedService) {
         this.assessments = assessments; this.questions = questions; this.attempts = attempts;
         this.answers = answers; this.enrollments = enrollments; this.users = users; this.objectiveGrader = objectiveGrader;
+        this.activityFeedService = activityFeedService;
     }
 
     @Override @Transactional(readOnly = true)
