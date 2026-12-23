@@ -31,6 +31,8 @@ public interface AttendanceService {
 
     AttendanceDashboardResponse getDashboardAttendance();
 
+    AttendanceDashboardResponse getDashboardAttendance(String period);
+
     FacultyWeeklyClassAttendanceResponse
     getFacultyWeeklyClassAttendance();
 }
