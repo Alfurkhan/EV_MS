@@ -66,7 +66,7 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
     };
 
     const imageStyle = {
-        transform: `translate(${panX * 8}%, ${panY * 8}%) scale(${zoom})`,
+        transform: `translate(${panX * (zoom - 1) * 50}%, ${panY * (zoom - 1) * 50}%) scale(${zoom})`,
     };
 
     return (
