@@ -18,6 +18,7 @@ type Props = {
     onUpload: (file: File) => Promise<void>;
     onRemovePhoto: () => Promise<void>;
     uploading?: boolean;
+    onValidationError: (message: string) => void;
 };
 
 export default function ProfileCard({
@@ -27,6 +28,7 @@ export default function ProfileCard({
     onUpload,
     onRemovePhoto,
     uploading = false,
+    onValidationError,
 }: Props) {
     const inputRef = useRef<HTMLInputElement>(null);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -39,11 +41,11 @@ export default function ProfileCard({
     const handleFileChange = (file?: File) => {
         if (!file) return;
         if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-            window.alert("Choose a PNG, JPG, JPEG or WebP image.");
+            onValidationError("Choose a PNG, JPG, JPEG or WebP image.");
             return;
         }
         if (file.size > 2 * 1024 * 1024) {
-            window.alert("The profile picture must be 2 MB or smaller.");
+            onValidationError("The profile picture must be 2 MB or smaller.");
             return;
         }
         setSelectedFile(file);
