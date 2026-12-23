@@ -6,7 +6,8 @@ import {
     type ReactNode,
 } from "react";
 
-import { getProfile } from "../features/auth/services/profileService";
+import { getProfile, getProfilePhoto } from "../features/auth/services/profileService";
+import { useRef } from "react";
 import { useAuth } from "./AuthContext";
 
 type Profile = {
@@ -21,6 +22,8 @@ type Profile = {
     lastLoginAt: string;
     accountEnabled: boolean;
     termPolicyViewed: boolean;
+    profileImageUrl?: string | null;
+    profileImageSrc?: string | null;
 };
 
 type ProfileContextType = {
@@ -38,11 +41,14 @@ export function ProfileProvider({
 }) {
     const [profile, setProfile] = useState<Profile | null>(null);
     const [loading, setLoading] = useState(true);
+    const imageObjectUrl = useRef<string | null>(null);
     const { isAuthenticated, loading: authLoading } = useAuth();
 
     const refreshProfile = async () => {
         if (!isAuthenticated) {
             setProfile(null);
+            if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
+            imageObjectUrl.current = null;
             setLoading(false);
             return;
         }
@@ -50,7 +56,18 @@ export function ProfileProvider({
         try {
             setLoading(true);
             const data = await getProfile();
-            setProfile(data);
+            let profileImageSrc: string | null = null;
+            if (data.profileImageUrl) {
+                try {
+                    const imageBlob = await getProfilePhoto();
+                    profileImageSrc = URL.createObjectURL(imageBlob);
+                } catch (imageError) {
+                    console.warn("Could not load profile image.", imageError);
+                }
+            }
+            if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
+            imageObjectUrl.current = profileImageSrc;
+            setProfile({ ...data, profileImageSrc });
         } catch (error) {
             console.error(error);
             setProfile(null);
@@ -69,6 +86,10 @@ export function ProfileProvider({
             setLoading(false);
         }
     }, [isAuthenticated, authLoading]);
+
+    useEffect(() => () => {
+        if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
+    }, []);
 
     return (
         <ProfileContext.Provider
