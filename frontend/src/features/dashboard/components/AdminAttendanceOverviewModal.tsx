@@ -113,7 +113,7 @@ export default function AdminAttendanceOverviewModal({
     const sections = useMemo(
         () => [...new Set(weekRecords
             .filter((record) => grade === "ALL" || record.gradeName === grade)
-            .map((record) => record.sectionName)
+            .map((record) => `${record.gradeName} · ${record.sectionName}`)
             .filter(Boolean))].sort(),
         [weekRecords, grade]
     );
@@ -129,7 +129,7 @@ export default function AdminAttendanceOverviewModal({
     const filteredRecords = useMemo(
         () => weekRecords.filter((record) =>
             (grade === "ALL" || record.gradeName === grade)
-            && (section === "ALL" || record.sectionName === section)
+            && (section === "ALL" || `${record.gradeName} · ${record.sectionName}` === section)
             && (subject === "ALL" || record.subjectName === subject)
             && (selectedDate === "ALL" || record.sessionDate === selectedDate)
         ),
@@ -198,12 +198,13 @@ export default function AdminAttendanceOverviewModal({
                 </header>
 
                 <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
                         {[
                             { label: "Students recorded", value: totals.total, tone: "text-slate-800" },
                             { label: "Present", value: totals.present, tone: "text-emerald-700" },
                             { label: "Absent", value: totals.absent, tone: "text-rose-700" },
                             { label: "Late", value: totals.late, tone: "text-amber-700" },
+                            { label: "Excused", value: totals.excused, tone: "text-sky-700" },
                             { label: "Attendance", value: formatPercentage(totals.percentage), tone: "text-brand" },
                         ].map((item) => (
                             <div key={item.label} className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-3">
