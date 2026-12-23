@@ -91,16 +91,16 @@ export default function ProfileCard({
         }
     };
 
-    const menuClass = "absolute right-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl";
+    const menuClass = "absolute right-0 top-full z-[90] mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl";
     const menuAction = "flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-brand-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-40";
 
     return (
         <>
-            <div className="overflow-hidden rounded-2xl bg-white shadow-md">
-                <div className="relative h-40 bg-gradient-to-r from-brand via-brand-hover to-accent sm:h-44"
+            <div className="relative z-20 rounded-2xl bg-white shadow-md">
+                <div className="relative h-40 rounded-t-2xl bg-gradient-to-r from-brand via-brand-hover to-accent sm:h-44"
                     style={profileBannerSrc ? { backgroundImage: `url(${profileBannerSrc})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
-                    <div className="absolute inset-0 bg-slate-950/5" />
-                    <div className="absolute bottom-5 right-5" ref={bannerMenuRef}>
+                    <div className="absolute inset-0 rounded-t-2xl bg-slate-950/5" />
+                    <div className="absolute bottom-5 right-5 z-[80]" ref={bannerMenuRef}>
                         <button type="button" onClick={() => setBannerMenuOpen(value => !value)} disabled={uploading}
                             aria-label="Profile banner options" aria-expanded={bannerMenuOpen}
                             className="relative z-10 rounded-full bg-white/95 p-3 text-brand shadow-lg backdrop-blur transition hover:scale-105 hover:bg-white disabled:opacity-60">
@@ -124,15 +124,15 @@ export default function ProfileCard({
 
                 <div className="px-6 pb-7 sm:px-8">
                     <div className="-mt-10 flex flex-wrap items-end gap-5">
-                        <div className="relative z-20">
+                        <div className="relative z-[80]">
                             <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-brand text-4xl font-bold text-white shadow-xl ring-4 ring-white">
                                 {profileImageSrc ? <img src={profileImageSrc} alt="Profile" className="h-full w-full object-cover" /> : profile.fullName?.charAt(0).toUpperCase() || "U"}
                             </div>
                             <div className="absolute bottom-0 right-0" ref={photoMenuRef}>
                                 <button type="button" onClick={() => setPhotoMenuOpen(value => !value)} disabled={uploading}
                                     aria-label="Profile picture options" aria-expanded={photoMenuOpen}
-                                    className="flex size-9 items-center justify-center rounded-full border-[3px] border-white bg-brand text-white shadow-md transition hover:bg-brand-hover disabled:opacity-60">
-                                    <Camera size={15}/>
+                                    className="flex size-10 items-center justify-center rounded-full border-[3px] border-white bg-white/95 text-brand shadow-lg backdrop-blur transition hover:scale-105 hover:bg-white disabled:opacity-60">
+                                    <Camera size={18}/>
                                 </button>
                                 {photoMenuOpen && (
                                     <div className={menuClass}>
