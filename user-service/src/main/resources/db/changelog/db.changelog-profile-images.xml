@@ -17,4 +17,17 @@
         </addColumn>
     </changeSet>
 
+
+    <changeSet id="23122026-002" author="Furkhan">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="user" columnName="profile_banner_path"/>
+            </not>
+        </preConditions>
+        <comment>Add a managed profile banner reference to user accounts</comment>
+        <addColumn tableName="user">
+            <column name="profile_banner_path" type="VARCHAR(100)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>
