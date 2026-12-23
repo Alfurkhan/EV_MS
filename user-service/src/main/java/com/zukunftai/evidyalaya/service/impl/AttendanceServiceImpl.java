@@ -393,6 +393,32 @@ public class AttendanceServiceImpl implements AttendanceService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<AttendanceResponse> getAdminAttendanceBetween(
+            LocalDate startDate,
+            LocalDate endDate
+    ) {
+        if (startDate == null || endDate == null || startDate.isAfter(endDate)) {
+            throw new APIException(
+                    "A valid attendance date range is required.",
+                    HttpStatus.BAD_REQUEST,
+                    "ATTENDANCE_DATE_RANGE_INVALID"
+            );
+        }
+
+        return attendanceRepository
+                .findByClassSessionSessionDateBetween(startDate, endDate)
+                .stream()
+                .sorted(
+                        java.util.Comparator.comparing(
+                                (Attendance record) -> record.getClassSession().getSessionDate()
+                        ).reversed()
+                )
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public AttendanceDashboardResponse getDashboardAttendance() {
 
         User currentUser = getCurrentUser();
