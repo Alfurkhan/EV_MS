@@ -30,4 +30,5 @@ export interface Profile {
     role: string | null;
 
     profileImageUrl?: string | null;
+    profileBannerUrl?: string | null;
 }
