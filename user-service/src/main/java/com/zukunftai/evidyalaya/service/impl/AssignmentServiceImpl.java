@@ -267,6 +267,8 @@ public class AssignmentServiceImpl implements AssignmentService {
         activityFeedService.record("ASSIGNMENT_SUBMITTED", "Student submitted an assignment",
                 student.getFullName() + " submitted " + assignment.getTitle() + ".",
                 "/faculty-assignments", List.of(assignment.getFaculty()));
+        activityFeedService.recordForUsers("STUDENT_ASSIGNMENT_SUBMITTED", "Assignment submitted",
+                "You submitted " + assignment.getTitle() + ".", "/my-assignments", List.of(student));
         return saved;
     }
 
