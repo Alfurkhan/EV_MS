@@ -30,10 +30,14 @@ public class ProfileImageStorageService {
     }
 
     public StoredImage store(MultipartFile file) {
-        if (file == null || file.isEmpty()) throw badRequest("Choose a profile picture to upload.");
-        if (file.getSize() > MAX_FILE_BYTES) {
+        return store(file, MAX_FILE_BYTES, "profile picture", "2 MB");
+    }
+
+    public StoredImage store(MultipartFile file, long maxBytes, String imageLabel, String sizeLabel) {
+        if (file == null || file.isEmpty()) throw badRequest("Choose a " + imageLabel + " to upload.");
+        if (file.getSize() > maxBytes) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
-                    "The profile picture must be 2 MB or smaller.");
+                    "The " + imageLabel + " must be " + sizeLabel + " or smaller.");
         }
 
         String originalName = file.getOriginalFilename();
