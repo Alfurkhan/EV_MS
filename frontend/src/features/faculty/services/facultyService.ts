@@ -160,6 +160,16 @@ export async function getAdminAttendance(): Promise<AttendanceResponse[]> {
     return response.data;
 }
 
+export async function getAdminAttendanceBetween(
+    startDate: string,
+    endDate: string
+): Promise<AttendanceResponse[]> {
+    const response = await api.get<AttendanceResponse[]>("/attendance/admin/range", {
+        params: { startDate, endDate },
+    });
+    return response.data;
+}
+
 export interface AttendanceChartPoint {
     day: string;
     attendance: number | null;
