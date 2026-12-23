@@ -18,7 +18,7 @@ const statusStyle: Record<SubjectCreationRequest["status"], string> = {
     REJECTED: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
-export default function FacultySubjectRequestPanel() {
+export default function FacultySubjectRequestPanel({ openCreateRequest = false }: { openCreateRequest?: boolean }) {
     const [requests, setRequests] = useState<SubjectCreationRequest[]>([]);
     const [year, setYear] = useState<AcademicYear | null>(null);
     const [grades, setGrades] = useState<GradeChoice[]>([]);
@@ -56,6 +56,13 @@ export default function FacultySubjectRequestPanel() {
     }, []);
 
     useEffect(() => { void load(); }, [load]);
+
+    useEffect(() => {
+        if (openCreateRequest && !loading && year) {
+            setExpanded(true);
+            setOpen(true);
+        }
+    }, [openCreateRequest, loading, year]);
 
     const duplicate = useMemo(() => existingSubjects.find((subject) =>
         subject.name.trim().toLowerCase() === name.trim().toLowerCase()
