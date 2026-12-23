@@ -5,6 +5,7 @@ import {
     BookOpen,
     CalendarCheck,
     ClipboardList,
+    ClipboardCheck,
     School,
 } from "lucide-react";
 
