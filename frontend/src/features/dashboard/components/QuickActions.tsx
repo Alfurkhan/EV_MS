@@ -92,7 +92,7 @@ export default function QuickActions({ onDataChanged }: QuickActionsProps) {
     const railRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (!expanded || !isAdmin) return;
+        if (!expanded || (!isAdmin && !isFaculty)) return;
         const handlePointerDown = (event: PointerEvent) => {
             if (event.target instanceof Node && !railRef.current?.contains(event.target)) setExpanded(false);
         };
@@ -103,7 +103,7 @@ export default function QuickActions({ onDataChanged }: QuickActionsProps) {
             document.removeEventListener("pointerdown", handlePointerDown);
             document.removeEventListener("keydown", handleKeyDown);
         };
-    }, [expanded, isAdmin]);
+    }, [expanded, isAdmin, isFaculty]);
 
     if (isAdmin) {
         const actions = [
@@ -121,8 +121,8 @@ export default function QuickActions({ onDataChanged }: QuickActionsProps) {
                 <div ref={railRef} className="fixed right-0 top-1/2 z-40 -translate-y-1/2">
                     <div className="relative flex items-center">
                         {expanded && (
-                            <div className="mr-2 flex max-h-[calc(100vh-2rem)] w-52 flex-col gap-2 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl" aria-label="Admin quick actions">
-                                <div className="rounded-xl bg-brand px-3 py-3 text-center text-sm font-bold text-white shadow-sm">Quick Actions</div>
+                            <div className="mr-2 flex max-h-[calc(100vh-2rem)] w-56 flex-col gap-2 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl" aria-label={isAdmin ? "Admin quick actions" : "Faculty quick actions"}>
+                                <div className="whitespace-nowrap rounded-xl bg-brand px-3 py-3 text-center text-sm font-bold text-white shadow-sm">Quick Actions</div>
                                 {actions.map((action) => {
                                     const Icon = action.icon;
                                     return (
@@ -149,6 +149,41 @@ export default function QuickActions({ onDataChanged }: QuickActionsProps) {
                 {announcementOpen && <CreateAnnouncementModal onClose={() => setAnnouncementOpen(false)} onCreated={refresh}/>}
                 {assessmentOpen && <AdminAssessmentManagementPage onBack={() => { setAssessmentOpen(false); refresh(); }}/>}
             </>
+        );
+    }
+
+    if (isFaculty) {
+        const facultyActions = [
+            { title: "Take Attendance", icon: ClipboardCheck, path: "/attendance" },
+            { title: "Create Assignment", icon: ClipboardList, path: "/faculty-assignments" },
+            { title: "Create Assessment", icon: BookOpen, path: "/faculty-assessments?action=create" },
+            { title: "My Students", icon: Users, path: "/my-students" },
+        ];
+        return (
+            <div ref={railRef} className="fixed right-0 top-1/2 z-40 -translate-y-1/2">
+                <div className="relative flex items-center">
+                    {expanded && (
+                        <div className="mr-2 flex max-h-[calc(100vh-2rem)] w-56 flex-col gap-2 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl" aria-label="Faculty quick actions">
+                            <div className="whitespace-nowrap rounded-xl bg-brand px-3 py-3 text-center text-sm font-bold text-white shadow-sm">Quick Actions</div>
+                            {facultyActions.map((action) => {
+                                const Icon = action.icon;
+                                return (
+                                    <button key={action.title} type="button" onClick={() => { navigate(action.path); setExpanded(false); }} aria-label={action.title}
+                                        className="flex w-full items-center gap-3 rounded-xl border border-slate-100 bg-white p-2.5 text-left text-slate-700 shadow-sm transition hover:border-brand/30 hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand"><Icon size={18}/></span>
+                                        <span className="text-xs font-semibold leading-snug">{action.title}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                    <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Collapse quick actions" : "Expand quick actions"} aria-expanded={expanded}
+                        title={expanded ? "Collapse quick actions" : "Quick actions"}
+                        className="flex h-14 w-9 items-center justify-center rounded-l-xl border border-r-0 border-brand bg-brand text-white shadow-lg transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                        {expanded ? <ChevronRight size={18}/> : <ChevronLeft size={18}/>}
+                    </button>
+                </div>
+            </div>
         );
     }
 
