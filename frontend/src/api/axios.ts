@@ -18,5 +18,14 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
+api.interceptors.response.use((response) => {
+    const method = response.config.method?.toLowerCase();
+    if (method && method !== "get" && typeof window !== "undefined") {
+        // Domain activity events are persisted as part of the successful mutation.
+        // Notify mounted dashboard feeds immediately instead of waiting for polling.
+        window.dispatchEvent(new Event("ev:activity-feed-refresh"));
+    }
+    return response;
+});
 
 export default api;
