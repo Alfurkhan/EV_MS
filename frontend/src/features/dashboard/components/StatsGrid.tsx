@@ -6,7 +6,6 @@ import {
     CalendarCheck,
     ClipboardList,
     School,
-    Bell,
 } from "lucide-react";
 
 import StatsCard from "./StatsCard";
@@ -28,7 +27,7 @@ import {
     getStudentAssignments,
     getStudentAssignmentSubmissions,
 } from "../../assignments/services/assignmentService";
-import { getUnreadNotificationCount } from "../../notifications/services/notificationService";
+import { getStudentAssessments } from "../../assessments/services/studentAssessmentService";
 
 export default function StatsGrid() {
     const { hasRole } = useAuth();
@@ -44,7 +43,7 @@ export default function StatsGrid() {
     const [facultyCourseCount, setFacultyCourseCount] = useState<number | null>(null);
     const [studentSubjectCount, setStudentSubjectCount] = useState<number | null>(null);
     const [studentAssignmentCount, setStudentAssignmentCount] = useState<number | null>(null);
-    const [unreadNotificationCount, setUnreadNotificationCount] = useState<number | null>(null);
+    const [studentAssessmentCount, setStudentAssessmentCount] = useState<number | null>(null);
     const [attendancePercentage, setAttendancePercentage] = useState<number | null>(null);
     const [attendancePeriod, setAttendancePeriod] = useState<AttendancePeriod>("ALL_TIME");
     const [attendancePeriodLabel, setAttendancePeriodLabel] = useState("All Time");
@@ -110,11 +109,11 @@ export default function StatsGrid() {
             }
 
             if (isStudent && !isAdmin) {
-                const [subjects, assignments, submissions, unreadCount] = await Promise.allSettled([
+                const [subjects, assignments, submissions, assessments] = await Promise.allSettled([
                     getMyStudentSubjects(),
                     getStudentAssignments(),
                     getStudentAssignmentSubmissions(),
-                    getUnreadNotificationCount(),
+                    getStudentAssessments(),
                 ]);
 
                 if (subjects.status === "fulfilled") {
@@ -133,10 +132,10 @@ export default function StatsGrid() {
                     console.error("Failed to load pending assignment count:", assignments.status === "rejected" ? assignments.reason : submissions.status === "rejected" ? submissions.reason : undefined);
                 }
 
-                if (unreadCount.status === "fulfilled") {
-                    update(setUnreadNotificationCount, unreadCount.value);
+                if (assessments.status === "fulfilled") {
+                    update(setStudentAssessmentCount, assessments.value.length);
                 } else {
-                    console.error("Failed to load unread notification count:", unreadCount.reason);
+                    console.error("Failed to load student assessment count:", assessments.reason);
                 }
             }
 
@@ -234,7 +233,7 @@ export default function StatsGrid() {
                     <StatsCard title="My Subjects" value={display(studentSubjectCount)} subtitle="Active subjects in your enrollment" icon={BookOpen} color="text-brand" bg="bg-brand-soft" border="border-brand" />
                     <StatsCard title="My Attendance" value={attendancePercentage === null ? "—" : `${attendancePercentage}%`} subtitle="Overall attendance" icon={CalendarCheck} color="text-green-600" bg="bg-green-100" border="border-green-600" />
                     <StatsCard title="Assignments" value={display(studentAssignmentCount)} subtitle="Published and not yet submitted" icon={ClipboardList} color="text-orange-600" bg="bg-orange-100" border="border-orange-600" />
-                    <StatsCard title="Notifications" value={display(unreadNotificationCount)} subtitle="Unread notifications" icon={Bell} color="text-purple-600" bg="bg-purple-100" border="border-purple-600" />
+                    <StatsCard title="Assessments" value={display(studentAssessmentCount)} subtitle="Assigned quizzes and exams" icon={ClipboardCheck} color="text-purple-600" bg="bg-purple-100" border="border-purple-600" />
                 </>
             )}
         </div>
