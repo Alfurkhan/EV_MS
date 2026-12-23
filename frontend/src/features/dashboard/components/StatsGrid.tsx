@@ -16,6 +16,7 @@ import {
     getAttendanceDashboard,
     getFaculties,
 } from "../../faculty/services/facultyService";
+import type { AttendancePeriod } from "../../faculty/services/facultyService";
 import { getMyStudentsCount } from "../../academic/services/studentEnrollmentService";
 import {
     getMySubjects,
@@ -45,6 +46,8 @@ export default function StatsGrid() {
     const [studentAssignmentCount, setStudentAssignmentCount] = useState<number | null>(null);
     const [unreadNotificationCount, setUnreadNotificationCount] = useState<number | null>(null);
     const [attendancePercentage, setAttendancePercentage] = useState<number | null>(null);
+    const [attendancePeriod, setAttendancePeriod] = useState<AttendancePeriod>("ALL_TIME");
+    const [attendancePeriodLabel, setAttendancePeriodLabel] = useState("All Time");
 
     useEffect(() => {
         let cancelled = false;
@@ -137,17 +140,6 @@ export default function StatsGrid() {
                 }
             }
 
-            try {
-                const attendance = await getAttendanceDashboard();
-                const percentage = isAdmin || isStudent
-                    ? attendance.overallPercentage
-                    : attendance.todayPercentage;
-                if (percentage !== null) {
-                    update(setAttendancePercentage, percentage);
-                }
-            } catch (error) {
-                console.error("Failed to load dashboard attendance:", error);
-            }
         };
 
         void load();
@@ -155,6 +147,40 @@ export default function StatsGrid() {
             cancelled = true;
         };
     }, [isAdmin, isFaculty, isStudent]);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        const loadAttendance = async () => {
+            try {
+                const attendance = await getAttendanceDashboard(
+                    isAdmin ? attendancePeriod : undefined
+                );
+                if (cancelled) return;
+
+                const percentage = isAdmin
+                    ? attendance.periodPercentage
+                    : isStudent
+                        ? attendance.overallPercentage
+                        : attendance.todayPercentage;
+
+                setAttendancePercentage(percentage);
+                if (isAdmin) {
+                    setAttendancePeriodLabel(attendance.periodLabel);
+                }
+            } catch (error) {
+                if (!cancelled) {
+                    console.error("Failed to load dashboard attendance:", error);
+                    setAttendancePercentage(null);
+                }
+            }
+        };
+
+        void loadAttendance();
+        return () => {
+            cancelled = true;
+        };
+    }, [isAdmin, isFaculty, isStudent, attendancePeriod]);
 
     const display = (value: number | null) => value === null ? "—" : value.toLocaleString();
 
@@ -165,7 +191,32 @@ export default function StatsGrid() {
                     <StatsCard title="Active Students" value={display(adminStudentCount)} subtitle="Enabled student accounts" icon={Users} color="text-brand" bg="bg-brand-soft" border="border-brand" />
                     <StatsCard title="Active Faculty" value={display(adminFacultyCount)} subtitle="Enabled faculty accounts" icon={GraduationCap} color="text-green-600" bg="bg-green-100" border="border-green-600" />
                     <StatsCard title="Active Subjects" value={display(adminSubjectCount)} subtitle="Available across the school" icon={BookOpen} color="text-orange-600" bg="bg-orange-100" border="border-orange-600" />
-                    <StatsCard title="Attendance" value={attendancePercentage === null ? "—" : `${attendancePercentage}%`} subtitle="Overall attendance" icon={CalendarCheck} color="text-purple-600" bg="bg-purple-100" border="border-purple-600" />
+                    <div className="rounded-2xl border-t-4 bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-lg" style={{ borderTopColor: "var(--ev-primary)" }}>
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-sm text-gray-500">Attendance</p>
+                                <h2 className="mt-2 text-3xl font-bold">{attendancePercentage === null ? "—" : `${attendancePercentage}%`}</h2>
+                                <p className="mt-2 text-sm text-gray-400">{attendancePeriodLabel}</p>
+                            </div>
+                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: "var(--ev-primary-soft)" }}>
+                                <CalendarCheck className="h-7 w-7" style={{ color: "var(--ev-primary)" }} />
+                            </div>
+                        </div>
+                        <label className="mt-4 block">
+                            <span className="sr-only">Attendance reporting period</span>
+                            <select
+                                value={attendancePeriod}
+                                onChange={(event) => setAttendancePeriod(event.target.value as AttendancePeriod)}
+                                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-[var(--ev-primary)] focus:ring-2 focus:ring-[var(--ev-primary-soft)]"
+                            >
+                                <option value="TODAY">Today</option>
+                                <option value="THIS_WEEK">This Week</option>
+                                <option value="THIS_MONTH">This Month</option>
+                                <option value="ACADEMIC_YEAR">This Academic Year</option>
+                                <option value="ALL_TIME">All Time</option>
+                            </select>
+                        </label>
+                    </div>
                 </>
             )}
 
