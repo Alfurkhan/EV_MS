@@ -135,7 +135,7 @@ export default function ProfileCard({
                                     <Camera size={18}/>
                                 </button>
                                 {photoMenuOpen && (
-                                    <div className={menuClass}>
+                                    <div className="absolute left-full top-0 z-[90] ml-2 w-60 max-w-[calc(100vw-7rem)] overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl">
                                         <p className="px-3.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Profile picture</p>
                                         <button type="button" className={menuAction} onClick={() => { setPhotoMenuOpen(false); photoInputRef.current?.click(); }}><Upload size={16}/> Upload profile pic</button>
                                         <button type="button" className={menuAction} disabled={!profileImageSrc} onClick={() => openExistingEditor("photo")}><SlidersHorizontal size={16}/> Adjust or edit profile pic</button>
