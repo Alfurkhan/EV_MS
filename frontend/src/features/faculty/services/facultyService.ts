@@ -175,15 +175,25 @@ export interface AttendanceChartPoint {
     attendance: number | null;
 }
 
+export type AttendancePeriod = "TODAY" | "THIS_WEEK" | "THIS_MONTH" | "ACADEMIC_YEAR" | "ALL_TIME";
+
 export interface AttendanceDashboardResponse {
     overallPercentage: number | null;
     todayPercentage: number | null;
+    periodPercentage: number | null;
+    period: AttendancePeriod;
+    periodLabel: string;
+    periodStartDate: string | null;
+    periodEndDate: string | null;
     chart: AttendanceChartPoint[];
 }
 
-export async function getAttendanceDashboard(): Promise<AttendanceDashboardResponse> {
+export async function getAttendanceDashboard(
+    period?: AttendancePeriod
+): Promise<AttendanceDashboardResponse> {
     const response = await api.get<AttendanceDashboardResponse>(
-        "/attendance/dashboard"
+        "/attendance/dashboard",
+        { params: period ? { period } : undefined }
     );
 
     return response.data;
