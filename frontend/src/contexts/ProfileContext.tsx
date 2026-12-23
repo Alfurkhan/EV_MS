@@ -7,7 +7,7 @@ import {
     type ReactNode,
 } from "react";
 
-import { getProfile, getProfilePhoto } from "../features/auth/services/profileService";
+import { getProfile, getProfilePhoto, getProfileBanner } from "../features/auth/services/profileService";
 import { useAuth } from "./AuthContext";
 
 type Profile = {
@@ -24,6 +24,8 @@ type Profile = {
     termPolicyViewed: boolean;
     profileImageUrl?: string | null;
     profileImageSrc?: string | null;
+    profileBannerUrl?: string | null;
+    profileBannerSrc?: string | null;
 };
 
 type ProfileContextType = {
@@ -42,13 +44,16 @@ export function ProfileProvider({
     const [profile, setProfile] = useState<Profile | null>(null);
     const [loading, setLoading] = useState(true);
     const imageObjectUrl = useRef<string | null>(null);
+    const bannerObjectUrl = useRef<string | null>(null);
     const { isAuthenticated, loading: authLoading } = useAuth();
 
     const refreshProfile = async () => {
         if (!isAuthenticated) {
             setProfile(null);
             if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
+            if (bannerObjectUrl.current) URL.revokeObjectURL(bannerObjectUrl.current);
             imageObjectUrl.current = null;
+            bannerObjectUrl.current = null;
             setLoading(false);
             return;
         }
@@ -57,6 +62,7 @@ export function ProfileProvider({
             setLoading(true);
             const data = await getProfile();
             let profileImageSrc: string | null = null;
+            let profileBannerSrc: string | null = null;
             if (data.profileImageUrl) {
                 try {
                     const imageBlob = await getProfilePhoto();
@@ -65,9 +71,19 @@ export function ProfileProvider({
                     console.warn("Could not load profile image.", imageError);
                 }
             }
+            if (data.profileBannerUrl) {
+                try {
+                    const bannerBlob = await getProfileBanner();
+                    profileBannerSrc = URL.createObjectURL(bannerBlob);
+                } catch (bannerError) {
+                    console.warn("Could not load profile banner.", bannerError);
+                }
+            }
             if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
+            if (bannerObjectUrl.current) URL.revokeObjectURL(bannerObjectUrl.current);
             imageObjectUrl.current = profileImageSrc;
-            setProfile({ ...data, profileImageSrc });
+            bannerObjectUrl.current = profileBannerSrc;
+            setProfile({ ...data, profileImageSrc, profileBannerSrc });
         } catch (error) {
             console.error(error);
             setProfile(null);
@@ -84,13 +100,16 @@ export function ProfileProvider({
         } else {
             setProfile(null);
             if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
+            if (bannerObjectUrl.current) URL.revokeObjectURL(bannerObjectUrl.current);
             imageObjectUrl.current = null;
+            bannerObjectUrl.current = null;
             setLoading(false);
         }
     }, [isAuthenticated, authLoading]);
 
     useEffect(() => () => {
         if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
+        if (bannerObjectUrl.current) URL.revokeObjectURL(bannerObjectUrl.current);
     }, []);
 
     return (
