@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertCircle, ArrowUpRight, ClipboardCheck, Clock3, FileText, RefreshCw, Users } from "lucide-react";
+import { AlertCircle, ArrowUpRight, ClipboardCheck, Clock3, FileText, RefreshCw, Users, CheckCircle2, CalendarClock } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { getAdminAssessments } from "../../assessments/services/adminAssessmentService";
 import { getFacultyAssessments } from "../../assessments/services/assessmentService";
+import { getStudentAssessments } from "../../assessments/services/studentAssessmentService";
 import type { AdminAssessmentItem } from "../../assessments/types/adminAssessment";
 import type { Assessment } from "../../assessments/types/assessment";
+import type { StudentAssessment } from "../../assessments/types/studentAssessment";
 
 type OverviewCard = { label: string; value: number; icon: typeof ClipboardCheck; tone: string; to: string; hint: string };
 
@@ -13,8 +15,10 @@ export default function AssessmentOverview() {
     const { hasRole } = useAuth();
     const isAdmin = hasRole("ROLE_ADMIN");
     const isFaculty = hasRole("ROLE_FACULTY");
+    const isStudent = hasRole("ROLE_STUDENT");
     const [adminItems, setAdminItems] = useState<AdminAssessmentItem[]>([]);
     const [facultyItems, setFacultyItems] = useState<Assessment[]>([]);
+    const [studentItems, setStudentItems] = useState<StudentAssessment[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
 
@@ -24,13 +28,14 @@ export default function AssessmentOverview() {
         try {
             if (isAdmin) setAdminItems(await getAdminAssessments());
             else if (isFaculty) setFacultyItems(await getFacultyAssessments());
+            else if (isStudent) setStudentItems(await getStudentAssessments());
         } catch (err) {
             console.error("Failed to load dashboard assessment overview:", err);
             setError(true);
         } finally {
             setLoading(false);
         }
-    }, [isAdmin, isFaculty]);
+    }, [isAdmin, isFaculty, isStudent]);
 
     useEffect(() => { void load(); }, [load]);
 
@@ -50,23 +55,38 @@ export default function AssessmentOverview() {
             ];
         }
 
-        const now = Date.now();
-        const published = facultyItems.filter((item) => item.status === "PUBLISHED");
+        if (isFaculty) {
+            const now = Date.now();
+            const published = facultyItems.filter((item) => item.status === "PUBLISHED");
+            const summary = {
+                total: facultyItems.filter((item) => item.status !== "ARCHIVED").length,
+                published: published.length,
+                drafts: facultyItems.filter((item) => item.status === "DRAFT").length,
+                open: published.filter((item) => new Date(item.availableFrom).getTime() <= now && new Date(item.availableUntil).getTime() >= now).length,
+            };
+            return [
+                { label: "My assessments", value: summary.total, icon: ClipboardCheck, tone: "bg-brand/10 text-brand", to: "/faculty-assessments", hint: "View all my assessments" },
+                { label: "Published", value: summary.published, icon: Clock3, tone: "bg-emerald-50 text-emerald-700", to: "/faculty-assessments?status=PUBLISHED", hint: "View published assessments" },
+                { label: "Drafts", value: summary.drafts, icon: FileText, tone: "bg-amber-50 text-amber-700", to: "/faculty-assessments?status=DRAFT", hint: "View assessment drafts" },
+                { label: "Available now", value: summary.open, icon: Users, tone: "bg-sky-50 text-sky-700", to: "/faculty-assessments?availability=OPEN", hint: "View assessments available now" },
+            ];
+        }
+
         const summary = {
-            total: facultyItems.filter((item) => item.status !== "ARCHIVED").length,
-            published: published.length,
-            drafts: facultyItems.filter((item) => item.status === "DRAFT").length,
-            open: published.filter((item) => new Date(item.availableFrom).getTime() <= now && new Date(item.availableUntil).getTime() >= now).length,
+            total: studentItems.length,
+            open: studentItems.filter((item) => item.availability === "OPEN").length,
+            upcoming: studentItems.filter((item) => item.availability === "UPCOMING").length,
+            completed: studentItems.filter((item) => item.availability === "COMPLETED" || item.availability === "CLOSED").length,
         };
         return [
-            { label: "My assessments", value: summary.total, icon: ClipboardCheck, tone: "bg-brand/10 text-brand", to: "/faculty-assessments", hint: "View all my assessments" },
-            { label: "Published", value: summary.published, icon: Clock3, tone: "bg-emerald-50 text-emerald-700", to: "/faculty-assessments?status=PUBLISHED", hint: "View published assessments" },
-            { label: "Drafts", value: summary.drafts, icon: FileText, tone: "bg-amber-50 text-amber-700", to: "/faculty-assessments?status=DRAFT", hint: "View assessment drafts" },
-            { label: "Available now", value: summary.open, icon: Users, tone: "bg-sky-50 text-sky-700", to: "/faculty-assessments?availability=OPEN", hint: "View assessments available now" },
+            { label: "All assessments", value: summary.total, icon: ClipboardCheck, tone: "bg-brand/10 text-brand", to: "/my-assessments?category=ALL", hint: "View all assigned assessments" },
+            { label: "Available now", value: summary.open, icon: Clock3, tone: "bg-emerald-50 text-emerald-700", to: "/my-assessments?category=OPEN", hint: "View available assessments" },
+            { label: "Upcoming", value: summary.upcoming, icon: CalendarClock, tone: "bg-amber-50 text-amber-700", to: "/my-assessments?category=UPCOMING", hint: "View upcoming assessments" },
+            { label: "Completed / closed", value: summary.completed, icon: CheckCircle2, tone: "bg-sky-50 text-sky-700", to: "/my-assessments?category=CLOSED", hint: "View completed and closed assessments" },
         ];
-    }, [isAdmin, adminItems, facultyItems]);
+    }, [isAdmin, isFaculty, adminItems, facultyItems, studentItems]);
 
-    if (!isAdmin && !isFaculty) return null;
+    if (!isAdmin && !isFaculty && !isStudent) return null;
 
     return (
         <section className="rounded-2xl bg-white p-6 shadow-sm">
@@ -74,15 +94,15 @@ export default function AssessmentOverview() {
                 <div>
                     <h2 className="text-xl font-semibold text-slate-800">Assessment Overview</h2>
                     <p className="mt-1 text-sm text-slate-500">
-                        {isAdmin ? "A live snapshot of quizzes, exams and evaluation activity." : "A live snapshot of assessments you manage across your assigned classes."}
+                        {isAdmin ? "A live snapshot of quizzes, exams and evaluation activity." : isFaculty ? "A live snapshot of assessments you manage across your assigned classes." : "A personal overview of quizzes and exams assigned to your enrolled class."}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
                     <button type="button" onClick={() => void load()} disabled={loading} aria-label="Refresh assessment overview" title="Refresh" className="rounded-lg p-2 text-slate-500 transition hover:bg-brand-soft hover:text-brand disabled:opacity-50">
                         <RefreshCw size={16} className={loading ? "animate-spin" : ""}/>
                     </button>
-                    <Link to={isAdmin ? "/admin-assessments" : "/faculty-assessments"} className="rounded-lg px-3 py-1.5 text-sm font-medium text-brand transition hover:bg-brand/5">
-                        {isAdmin ? "View assessments" : "Manage assessments"}
+                    <Link to={isAdmin ? "/admin-assessments" : isFaculty ? "/faculty-assessments" : "/my-assessments"} className="rounded-lg px-3 py-1.5 text-sm font-medium text-brand transition hover:bg-brand/5">
+                        {isAdmin ? "View assessments" : isFaculty ? "Manage assessments" : "View my assessments"}
                     </Link>
                 </div>
             </div>
