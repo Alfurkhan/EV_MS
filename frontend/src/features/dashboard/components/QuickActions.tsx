@@ -155,7 +155,7 @@ export default function QuickActions({ onDataChanged }: QuickActionsProps) {
     if (isFaculty) {
         const facultyActions = [
             { title: "Take Attendance", icon: ClipboardCheck, path: "/attendance" },
-            { title: "Create Assignment", icon: ClipboardList, path: "/faculty-assignments" },
+            { title: "Manage Assignments", icon: ClipboardList, path: "/faculty-assignments" },
             { title: "Create Assessment", icon: BookOpen, path: "/faculty-assessments?action=create" },
             { title: "My Students", icon: Users, path: "/my-students" },
         ];
