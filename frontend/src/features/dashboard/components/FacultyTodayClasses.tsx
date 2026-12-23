@@ -7,9 +7,14 @@ import MyClassCard from "../../faculty/components/MyClassCard";
 import { endClass, getMyClassesToday, startClass } from "../../faculty/services/facultyService";
 import type { FacultyClass } from "../../faculty/types/facultyClass";
 
+function toLocalDateTime(date: string, time: string) {
+    const normalizedTime = time.length === 5 ? `${time}:00` : time;
+    return new Date(`${date}T${normalizedTime}`);
+}
+
 function getClassStartState(item: FacultyClass, now: Date) {
-    const start = new Date(`${item.sessionDate}T${item.scheduledStartTime}:00`);
-    const end = new Date(`${item.sessionDate}T${item.scheduledEndTime}:00`);
+    const start = toLocalDateTime(item.sessionDate, item.scheduledStartTime);
+    const end = toLocalDateTime(item.sessionDate, item.scheduledEndTime);
     const canStart = now >= new Date(start.getTime() - 15 * 60 * 1000) && now < end;
     return { start, end, canStart, upcoming: now < new Date(start.getTime() - 15 * 60 * 1000) };
 }
