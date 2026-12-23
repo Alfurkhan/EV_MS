@@ -17,6 +17,14 @@ function formatTimeAgo(value: string): string {
 }
 
 export default function RecentActivities() {
+    const { hasRole } = useAuth();
+    const isFaculty = hasRole("ROLE_FACULTY");
+    const isStudent = hasRole("ROLE_STUDENT");
+    const subtitle = isFaculty
+        ? "Your teaching activity and updates relevant to your assigned classes."
+        : isStudent
+            ? "Your recent academic activity and updates."
+            : "Meaningful updates across your school workspace.";
     const [activities, setActivities] = useState<ActivityFeedItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
