@@ -81,7 +81,7 @@ export default function AttendanceChart() {
                     </div>
                 </div>
 
-                <div className={expanded ? "h-[min(68vh,680px)] shrink-0" : (isAdmin || isFaculty) ? "min-h-0 flex-1" : "h-[300px] shrink-0"}>
+                <div className={expanded ? "h-[min(68vh,680px)] shrink-0" : "min-h-0 flex-1"}>
                     {loading ? (
                         <div className="flex h-full items-center justify-center text-sm text-slate-500">Loading attendance...</div>
                     ) : data.length === 0 ? (
