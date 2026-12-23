@@ -75,7 +75,7 @@ export default function RecentActivities() {
     return (
         <>
         {expanded && <button type="button" aria-label="Close expanded recent activities" onClick={() => setExpanded(false)} className="fixed inset-0 z-50 cursor-default bg-slate-950/40 backdrop-blur-sm" />}
-        <section className={expanded ? "fixed inset-4 z-[60] flex flex-col overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl md:inset-8" : "flex h-full min-h-0 flex-col rounded-2xl bg-white p-6 shadow-sm"}>
+        <section className={expanded ? "fixed inset-4 z-[60] flex flex-col overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl md:inset-8" : "flex h-full min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-6 shadow-sm"}>
             <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
                 <div>
                     <h2 className="text-xl font-semibold text-slate-800">Recent Activities</h2>
