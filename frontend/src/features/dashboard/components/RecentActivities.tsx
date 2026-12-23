@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { getRecentActivities } from "../services/activityFeedService";
 import type { ActivityFeedItem } from "../services/activityFeedService";
+import { useAuth } from "../../../contexts/AuthContext";
 
 function formatTimeAgo(value: string): string {
     const timestamp = new Date(value).getTime();
@@ -50,13 +51,16 @@ export default function RecentActivities() {
             }
         };
 
+        const handleActivityUpdate = () => { void loadActivities(true); };
         window.addEventListener("focus", handleVisibilityChange);
         document.addEventListener("visibilitychange", handleVisibilityChange);
+        window.addEventListener("ev:activity-feed-refresh", handleActivityUpdate);
 
         return () => {
             window.clearInterval(intervalId);
             window.removeEventListener("focus", handleVisibilityChange);
             document.removeEventListener("visibilitychange", handleVisibilityChange);
+            window.removeEventListener("ev:activity-feed-refresh", handleActivityUpdate);
         };
     }, [loadActivities]);
 
@@ -67,7 +71,7 @@ export default function RecentActivities() {
             <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
                 <div>
                     <h2 className="text-xl font-semibold text-slate-800">Recent Activities</h2>
-                    <p className="mt-1 text-sm text-slate-500">Meaningful updates across your school workspace.</p>
+                    <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
                 </div>
                 <div className="flex items-center gap-1">
                 <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Collapse recent activities" : "Expand recent activities"} title={expanded ? "Collapse" : "Expand"} className="rounded-lg p-2 text-slate-500 transition hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
