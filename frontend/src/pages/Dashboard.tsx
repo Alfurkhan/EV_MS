@@ -36,7 +36,6 @@ export default function Dashboard() {
                         <RecentActivities />
                     </div>
                     <AssessmentOverview />
-                    {isFaculty && <Announcements />}
                 </>
             ) : (
                 <div className="grid grid-cols-1 gap-8 xl:grid-cols-3">
@@ -45,6 +44,7 @@ export default function Dashboard() {
                     </div>
                     <div className="space-y-8">
                         <RecentActivities />
+                        <Announcements />
                     </div>
                 </div>
             )}
