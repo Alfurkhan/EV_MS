@@ -87,6 +87,7 @@ public class UserController {
                 .termPolicyViewed(user.isTermPolicyViewed())
                 .role(role)
                 .profileImageUrl(user.getProfileImagePath() == null ? null : "/user/profile/photo")
+                .profileBannerUrl(user.getProfileBannerPath() == null ? null : "/user/profile/banner")
                 .build();
 
         return ResponseEntity.ok(response);
@@ -144,6 +145,56 @@ public class UserController {
         User user = userService.getPrincipal();
         String previousPath = user.getProfileImagePath();
         user.setProfileImagePath(null);
+        user.setUpdatedAt(Instant.now());
+        userRepository.save(user);
+        profileImageStorageService.deleteAfterCommit(previousPath);
+        return ResponseEntity.noContent().build();
+    }
+
+
+    @GetMapping(path = "/profile/banner", produces = { MediaType.IMAGE_JPEG_VALUE, MediaType.IMAGE_PNG_VALUE, "image/webp" })
+    public ResponseEntity<Resource> getProfileBanner() {
+        User user = userService.getPrincipal();
+        if (user.getProfileBannerPath() == null || user.getProfileBannerPath().isBlank()) {
+            return ResponseEntity.notFound().build();
+        }
+        String path = user.getProfileBannerPath();
+        var file = profileImageStorageService.resolve(path);
+        String contentType = path.toLowerCase().endsWith(".png") ? "image/png"
+                : path.toLowerCase().endsWith(".webp") ? "image/webp" : "image/jpeg";
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .cacheControl(CacheControl.noCache().mustRevalidate())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new FileSystemResource(file));
+    }
+
+    @PostMapping(path = "/profile/banner", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional
+    public ResponseEntity<UserResponse> uploadProfileBanner(@RequestPart("file") MultipartFile file) {
+        User user = userService.getPrincipal();
+        StoredImage stored = profileImageStorageService.store(file, 5L * 1024 * 1024,
+                "profile banner", "5 MB");
+        String previousPath = user.getProfileBannerPath();
+        try {
+            user.setProfileBannerPath(stored.storedName());
+            user.setUpdatedAt(Instant.now());
+            userRepository.save(user);
+            profileImageStorageService.deleteAfterCommit(previousPath);
+            profileImageStorageService.deleteOnRollback(stored.storedName());
+            return ResponseEntity.ok(userService.getCurrentUserProfile());
+        } catch (RuntimeException exception) {
+            profileImageStorageService.deleteOnRollback(stored.storedName());
+            throw exception;
+        }
+    }
+
+    @DeleteMapping("/profile/banner")
+    @Transactional
+    public ResponseEntity<Void> removeProfileBanner() {
+        User user = userService.getPrincipal();
+        String previousPath = user.getProfileBannerPath();
+        user.setProfileBannerPath(null);
         user.setUpdatedAt(Instant.now());
         userRepository.save(user);
         profileImageStorageService.deleteAfterCommit(previousPath);
