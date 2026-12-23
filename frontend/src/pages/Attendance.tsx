@@ -2210,18 +2210,18 @@ function StudentAttendanceCard({
     icon: React.ReactNode;
 }) {
     return (
-        <div className="border-t border-slate-100 p-4">
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-md">
             <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
                     {icon}
                 </div>
 
                 <div className="min-w-0">
-                    <p className="text-xs font-medium text-slate-400">
+                    <p className="text-xs font-semibold text-slate-500">
                         {label}
                     </p>
 
-                    <p className="truncate text-xl font-bold text-slate-800">
+                    <p className="mt-1 truncate text-xl font-bold text-slate-900">
                         {value}
                     </p>
                 </div>
