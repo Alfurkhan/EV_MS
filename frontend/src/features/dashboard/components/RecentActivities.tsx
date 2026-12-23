@@ -63,8 +63,8 @@ export default function RecentActivities() {
     return (
         <>
         {expanded && <button type="button" aria-label="Close expanded recent activities" onClick={() => setExpanded(false)} className="fixed inset-0 z-50 cursor-default bg-slate-950/40 backdrop-blur-sm" />}
-        <section className={expanded ? "fixed inset-4 z-[60] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl md:inset-8" : "h-full rounded-2xl bg-white p-6 shadow-sm"}>
-            <div className="mb-6 flex items-start justify-between gap-3">
+        <section className={expanded ? "fixed inset-4 z-[60] flex flex-col overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl md:inset-8" : "flex h-full min-h-0 flex-col rounded-2xl bg-white p-6 shadow-sm"}>
+            <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
                 <div>
                     <h2 className="text-xl font-semibold text-slate-800">Recent Activities</h2>
                     <p className="mt-1 text-sm text-slate-500">Meaningful updates across your school workspace.</p>
@@ -85,7 +85,7 @@ export default function RecentActivities() {
             </div>
 
             {loading ? (
-                <div className="space-y-4" aria-label="Loading recent activities">
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto" aria-label="Loading recent activities">
                     {[1, 2, 3].map((item) => (
                         <div key={item} className="animate-pulse border-l-2 border-slate-200 pl-4">
                             <div className="h-4 w-3/4 rounded bg-slate-100" />
@@ -106,7 +106,7 @@ export default function RecentActivities() {
                     <p className="mt-1 text-xs text-slate-400">Meaningful updates will appear here as they happen.</p>
                 </div>
             ) : (
-                <div className="max-h-[28rem] space-y-5 overflow-y-auto pr-1">
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1">
                     {activities.map((item) => {
                         const content = (
                             <>
