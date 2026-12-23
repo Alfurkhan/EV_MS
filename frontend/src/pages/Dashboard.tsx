@@ -31,7 +31,7 @@ export default function Dashboard() {
 
             {isAdmin || isFaculty ? (
                 <>
-                    <div className="grid grid-cols-1 gap-6 xl:h-[560px] xl:min-h-0 xl:grid-cols-2 xl:items-stretch">
+                    <div className="grid grid-cols-1 gap-6 xl:h-[560px] xl:min-h-[560px] xl:max-h-[560px] xl:grid-cols-2 xl:items-stretch">
                         <AttendanceChart />
                         <RecentActivities />
                     </div>
@@ -45,7 +45,6 @@ export default function Dashboard() {
                     </div>
                     <div className="space-y-8">
                         <RecentActivities />
-                        <Announcements />
                     </div>
                 </div>
             )}
