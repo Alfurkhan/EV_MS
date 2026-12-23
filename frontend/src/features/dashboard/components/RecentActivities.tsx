@@ -34,13 +34,15 @@ export default function RecentActivities() {
         if (!silent) setLoading(true);
         setError(false);
         try {
-            setActivities(await getRecentActivities());
+            const response = await getRecentActivities();
+            const studentEventTypes = new Set(["ATTENDANCE_UPDATED", "ASSIGNMENT_SUBMITTED", "STUDENT_ASSESSMENT_STARTED", "STUDENT_ASSESSMENT_SUBMITTED", "STUDENT_ASSESSMENT_AUTO_SUBMITTED"]);
+            setActivities(isStudent ? response.filter((item) => studentEventTypes.has(item.eventType)) : response);
         } catch {
             setError(true);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [isStudent]);
 
     useEffect(() => {
         void loadActivities();
