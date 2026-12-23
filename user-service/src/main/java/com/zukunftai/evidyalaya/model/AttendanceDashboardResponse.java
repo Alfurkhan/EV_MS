@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.time.LocalDate;
 
 @Data
 @Builder
@@ -16,6 +17,16 @@ public class AttendanceDashboardResponse {
     private Double overallPercentage;
 
     private Double todayPercentage;
+
+    private Double periodPercentage;
+
+    private String period;
+
+    private String periodLabel;
+
+    private LocalDate periodStartDate;
+
+    private LocalDate periodEndDate;
 
     private List<AttendanceChartPoint> chart;
 }
