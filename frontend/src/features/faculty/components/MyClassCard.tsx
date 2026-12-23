@@ -91,8 +91,9 @@ export default function MyClassCard({
     const isOnline =
         classItem.classType === "ONLINE";
 
-    const scheduledStart = new Date(`${classItem.sessionDate}T${classItem.scheduledStartTime}:00`);
-    const scheduledEnd = new Date(`${classItem.sessionDate}T${classItem.scheduledEndTime}:00`);
+    const toLocalDateTime = (date: string, time: string) => new Date(`${date}T${time.length === 5 ? `${time}:00` : time}`);
+    const scheduledStart = toLocalDateTime(classItem.sessionDate, classItem.scheduledStartTime);
+    const scheduledEnd = toLocalDateTime(classItem.sessionDate, classItem.scheduledEndTime);
     const startWindowOpens = new Date(scheduledStart.getTime() - 15 * 60 * 1000);
     const canStartNow = isNotStarted && new Date() >= startWindowOpens && new Date() < scheduledEnd;
     const startWindowClosed = isNotStarted && new Date() >= scheduledEnd;
