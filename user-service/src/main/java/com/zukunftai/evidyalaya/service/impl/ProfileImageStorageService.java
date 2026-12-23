@@ -38,7 +38,7 @@ public class ProfileImageStorageService {
 
         String originalName = file.getOriginalFilename();
         if (originalName == null || originalName.isBlank()) throw badRequest("The image must have a filename.");
-        String normalized = originalName.replace('\\\\', '/');
+        String normalized = originalName.replace('\\', '/');
         String safeName = normalized.substring(normalized.lastIndexOf('/') + 1).trim();
         if (safeName.isBlank() || safeName.contains("..") || safeName.length() > 255) {
             throw badRequest("Invalid image filename.");
