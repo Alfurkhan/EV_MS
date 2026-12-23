@@ -31,7 +31,7 @@ export default function Dashboard() {
 
             {isAdmin ? (
                 <>
-                    <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-6 xl:h-[560px] xl:min-h-0 xl:grid-cols-2 xl:items-stretch">
                         <AttendanceChart />
                         <RecentActivities />
                     </div>
