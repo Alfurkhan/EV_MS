@@ -3,11 +3,11 @@ import {
     useContext,
     useEffect,
     useState,
+    useRef,
     type ReactNode,
 } from "react";
 
 import { getProfile, getProfilePhoto } from "../features/auth/services/profileService";
-import { useRef } from "react";
 import { useAuth } from "./AuthContext";
 
 type Profile = {
@@ -83,6 +83,8 @@ export function ProfileProvider({
             void refreshProfile();
         } else {
             setProfile(null);
+            if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
+            imageObjectUrl.current = null;
             setLoading(false);
         }
     }, [isAuthenticated, authLoading]);
