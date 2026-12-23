@@ -157,7 +157,7 @@ export default function QuickActions({ onDataChanged }: QuickActionsProps) {
             { title: "Take Attendance", icon: ClipboardCheck, path: "/attendance" },
             { title: "Create Assignment", icon: ClipboardList, path: "/faculty-assignments?action=create" },
             { title: "Create Assessment", icon: BookOpen, path: "/faculty-assessments?action=create" },
-            { title: "Create Subject", icon: BookOpen, path: "/my-subjects?createSubjectRequest=true" },
+            { title: "Create Subject", icon: BookOpen, path: "/courses?createSubjectRequest=true" },
         ];
         return (
             <div ref={railRef} className="fixed right-0 top-1/2 z-40 -translate-y-1/2">
