@@ -11,6 +11,7 @@ type Props = {
 export default function ProfileImageEditorModal({ source, kind, onClose, onSave }: Props) {
     const isPhoto = kind === "photo";
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const previewRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<{ pointerId: number; startX: number; startY: number; panX: number; panY: number } | null>(null);
     const [dragging, setDragging] = useState(false);
     const [zoom, setZoom] = useState(1);
@@ -43,8 +44,10 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
         const drag = dragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
         const rect = event.currentTarget.getBoundingClientRect();
-        const maxX = Math.max(1, rect.width * (zoom - 1) / 2);
-        const maxY = Math.max(1, rect.height * (zoom - 1) / 2);
+        if (!imageSize) return;
+        const baseScale = Math.max(rect.width / imageSize.width, rect.height / imageSize.height);
+        const maxX = Math.max(1, (imageSize.width * baseScale * zoom - rect.width) / 2);
+        const maxY = Math.max(1, (imageSize.height * baseScale * zoom - rect.height) / 2);
         setPanX(Math.max(-1, Math.min(1, drag.panX + (event.clientX - drag.startX) / maxX)));
         setPanY(Math.max(-1, Math.min(1, drag.panY + (event.clientY - drag.startY) / maxY)));
     };
@@ -92,8 +95,14 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
         }
     };
 
+    const previewRect = previewRef.current?.getBoundingClientRect();
+    const baseScale = imageSize && previewRect
+        ? Math.max(previewRect.width / imageSize.width, previewRect.height / imageSize.height)
+        : 0;
+    const maxPanX = imageSize && previewRect ? Math.max(0, (imageSize.width * baseScale * zoom - previewRect.width) / 2) : 0;
+    const maxPanY = imageSize && previewRect ? Math.max(0, (imageSize.height * baseScale * zoom - previewRect.height) / 2) : 0;
     const imageStyle = {
-        transform: `translate(${panX * (zoom - 1) * 50}%, ${panY * (zoom - 1) * 50}%) scale(${zoom})`,
+        transform: `translate(${panX * maxPanX}px, ${panY * maxPanY}px) scale(${zoom})`,
     };
 
     return (
@@ -112,13 +121,14 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
                 <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
                     <div className="flex min-h-64 items-center justify-center rounded-xl bg-slate-100 p-5">
                         <div
+                            ref={previewRef}
                             onPointerDown={handlePointerDown}
                             onPointerMove={handlePointerMove}
                             onPointerUp={handlePointerUp}
                             onPointerCancel={handlePointerUp}
                             className={(isPhoto
                                 ? "relative aspect-square w-full max-w-[300px] overflow-hidden rounded-full bg-slate-200 ring-4 ring-white shadow-lg "
-                                : "relative aspect-[3/1] w-full overflow-hidden rounded-xl bg-slate-200 ring-4 ring-white shadow-lg ") + (zoom > 1 ? (dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-default") + " select-none touch-none"}
+                                : "relative aspect-[3/1] w-full overflow-hidden rounded-xl bg-slate-200 ring-4 ring-white shadow-lg ") + (imageSize && (maxPanX > 0 || maxPanY > 0) ? (dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-default") + " select-none touch-none"}
                             aria-label="Drag image to adjust its position"
                         >
                             <img src={source} alt="Image crop preview" draggable={false} className="pointer-events-none h-full w-full select-none object-cover transition-transform duration-75" style={imageStyle} />
@@ -132,7 +142,7 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
                             <div className="flex items-center gap-3"><Minus size={16} className="text-slate-400" /><input id="image-zoom" type="range" min="1" max="3" step="0.05" value={zoom} onChange={event => setZoom(Number(event.target.value))} className="w-full accent-brand" /><Plus size={16} className="text-slate-400" /></div>
                         </div>
                         <p className="text-sm text-slate-500">
-                            {zoom > 1 ? "Drag the image inside the crop area to position it." : "Increase the zoom to enable dragging and repositioning the image."}
+                            {imageSize && (maxPanX > 0 || maxPanY > 0) ? "Drag the image inside the crop area to position it. Use zoom for finer framing." : "Your image already fills the crop area. Increase zoom to create room for repositioning."}
                         </p>
                         <button type="button" onClick={() => { setZoom(1); setPanX(0); setPanY(0); }} className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"><RotateCcw size={15} /> Reset adjustments</button>
                         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
