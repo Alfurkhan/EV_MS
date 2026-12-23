@@ -54,10 +54,14 @@ export default function ProfileCard({
 
     const handleUpload = async () => {
         if (!selectedFile) return;
-        await onUpload(selectedFile);
-        setSelectedFile(null);
-        setPreviewUrl(null);
-        if (inputRef.current) inputRef.current.value = "";
+        try {
+            await onUpload(selectedFile);
+            setSelectedFile(null);
+            setPreviewUrl(null);
+            if (inputRef.current) inputRef.current.value = "";
+        } catch {
+            // The page displays the upload error; keep the preview so the user can retry.
+        }
     };
 
     return (
