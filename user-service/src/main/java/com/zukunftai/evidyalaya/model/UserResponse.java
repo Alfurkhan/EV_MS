@@ -52,4 +52,6 @@ public class UserResponse {
     private boolean termPolicyViewed;
 
     private String role;
+
+    private String profileImageUrl;
 }
