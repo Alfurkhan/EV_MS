@@ -10,6 +10,7 @@ import ProfileCard from "../components/ProfileCard";
 import ProfileInfo from "../components/ProfileInfo";
 
 import { getProfile } from "../services/profileService";
+import { uploadProfilePhoto, removeProfilePhoto } from "../../auth/services/profileService";
 
 import type { Profile } from "../types/profile";
 
@@ -62,7 +63,8 @@ function SchoolAffiliation({ role }: { role: string | null }) {
 export default function ProfilePage() {
     const [profile, setProfile] = useState<Profile | null>(null);
     const [open, setOpen] = useState(false);
-    const { refreshProfile } = useProfile();
+    const { refreshProfile, profile: sharedProfile } = useProfile();
+    const [photoUploading, setPhotoUploading] = useState(false);
 
     const [toast, setToast] = useState<{
         type: "success" | "error";
@@ -74,6 +76,36 @@ export default function ProfilePage() {
             .then(setProfile)
             .catch(console.error);
     }, []);
+
+    const handleUploadPhoto = async (file: File) => {
+        try {
+            setPhotoUploading(true);
+            await uploadProfilePhoto(file);
+            await refreshProfile();
+            setProfile(await getProfile());
+            setToast({ type: "success", message: "Your profile picture has been updated." });
+        } catch (error) {
+            const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+            setToast({ type: "error", message: message || "Could not upload your profile picture. Please try again." });
+            throw error;
+        } finally {
+            setPhotoUploading(false);
+        }
+    };
+
+    const handleRemovePhoto = async () => {
+        try {
+            setPhotoUploading(true);
+            await removeProfilePhoto();
+            await refreshProfile();
+            setProfile(await getProfile());
+            setToast({ type: "success", message: "Your profile picture has been removed." });
+        } catch {
+            setToast({ type: "error", message: "Could not remove your profile picture. Please try again." });
+        } finally {
+            setPhotoUploading(false);
+        }
+    };
 
     if (!profile) {
         return (
@@ -87,7 +119,12 @@ export default function ProfilePage() {
         <div className="max-w-5xl mx-auto">
             <ProfileCard
                 profile={profile}
+                profileImageSrc={sharedProfile?.profileImageSrc}
                 onEdit={() => setOpen(true)}
+                onUpload={handleUploadPhoto}
+                onRemovePhoto={handleRemovePhoto}
+                onValidationError={(message) => setToast({ type: "error", message })}
+                uploading={photoUploading}
             />
 
             <SchoolAffiliation role={profile.role} />
