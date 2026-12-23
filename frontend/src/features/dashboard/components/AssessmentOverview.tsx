@@ -62,7 +62,7 @@ export default function AssessmentOverview() {
             { label: "My assessments", value: summary.total, icon: ClipboardCheck, tone: "bg-brand/10 text-brand", to: "/faculty-assessments", hint: "View all my assessments" },
             { label: "Published", value: summary.published, icon: Clock3, tone: "bg-emerald-50 text-emerald-700", to: "/faculty-assessments?status=PUBLISHED", hint: "View published assessments" },
             { label: "Drafts", value: summary.drafts, icon: FileText, tone: "bg-amber-50 text-amber-700", to: "/faculty-assessments?status=DRAFT", hint: "View assessment drafts" },
-            { label: "Available now", value: summary.open, icon: Users, tone: "bg-sky-50 text-sky-700", to: "/faculty-assessments?status=PUBLISHED", hint: "View published assessments" },
+            { label: "Available now", value: summary.open, icon: Users, tone: "bg-sky-50 text-sky-700", to: "/faculty-assessments?availability=OPEN", hint: "View assessments available now" },
         ];
     }, [isAdmin, adminItems, facultyItems]);
 
