@@ -474,6 +474,7 @@ public class UserServiceImpl implements UserService {
                                 : null
                 )
                 .profileImageUrl(user.getProfileImagePath() == null ? null : "/user/profile/photo")
+                .profileBannerUrl(user.getProfileBannerPath() == null ? null : "/user/profile/banner")
                 .build();
     }
 
