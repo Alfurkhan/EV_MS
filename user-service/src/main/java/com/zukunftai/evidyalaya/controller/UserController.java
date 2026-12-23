@@ -36,7 +36,7 @@ import jakarta.validation.Valid;
 
 @Slf4j
 @RestController
-@RequestMapping(path = "/user", produces = "application/json")
+@RequestMapping(path = "/user")
 @Validated
 public class UserController {
 
@@ -102,7 +102,7 @@ public class UserController {
 
     }
 
-    @GetMapping(path = "/profile/photo", produces = MediaType.IMAGE_JPEG_VALUE)
+    @GetMapping(path = "/profile/photo", produces = { MediaType.IMAGE_JPEG_VALUE, MediaType.IMAGE_PNG_VALUE, "image/webp" })
     public ResponseEntity<Resource> getProfilePhoto() {
         User user = userService.getPrincipal();
         if (user.getProfileImagePath() == null || user.getProfileImagePath().isBlank()) {
