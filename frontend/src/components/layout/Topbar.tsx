@@ -1,7 +1,6 @@
 import {
     Menu,
     Search,
-    UserCircle,
     GraduationCap,
     BadgeCheck,
     UserRound,
@@ -114,8 +113,12 @@ export default function Topbar() {
                             </span>
                         </div>
 
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft ring-1 ring-brand/20">
-                            <UserCircle size={30} className="text-brand" />
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-soft ring-1 ring-brand/20">
+                            {profile?.profileImageSrc ? (
+                                <img src={profile.profileImageSrc} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                                <span className="text-base font-bold text-brand">{fullName.charAt(0).toUpperCase() || "U"}</span>
+                            )}
                         </span>
                     </button>
 
