@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Profile } from "../types/profile";
 import {
     Camera, Pencil, GraduationCap, BadgeCheck, UserRound, X, Trash2,
-    Upload, SlidersHorizontal, Info, Image as ImageIcon
+    Upload, SlidersHorizontal, Info
 } from "lucide-react";
 import ProfileImageEditorModal from "./ProfileImageEditorModal";
 
@@ -84,6 +84,8 @@ export default function ProfileCard({
             if (confirmDelete === "photo") await onRemovePhoto();
             else await onRemoveBanner();
             setConfirmDelete(null);
+        } catch {
+            // Keep the confirmation open when deletion fails; the page displays the error toast.
         } finally {
             setDeleteBusy(false);
         }
@@ -108,7 +110,7 @@ export default function ProfileCard({
                             <div className={menuClass}>
                                 <p className="px-3.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Profile banner</p>
                                 <button type="button" className={menuAction} onClick={() => { setBannerMenuOpen(false); bannerInputRef.current?.click(); }}><Upload size={16}/> Upload banner</button>
-                                <button type="button" className={menuAction} disabled={!profileBannerSrc} onClick={() => openExistingEditor("banner")}><SlidersHorizontal size={16}/> Adjust or edit banner</button>
+                                <button type="button" className={menuAction} disabled={!profileBannerSrc} onClick={() => openExistingEditor("banner")}><SlidersHorizontal size={16}/> Adjust or edit profile banner</button>
                                 <button type="button" className={menuAction + " text-red-600 hover:bg-red-50 hover:text-red-700"} disabled={!profileBannerSrc || uploading} onClick={() => { setBannerMenuOpen(false); setConfirmDelete("banner"); }}><Trash2 size={16}/> Delete banner</button>
                                 <div className="mx-3.5 my-1 border-t border-slate-100 pt-2">
                                     <p className="flex items-start gap-2 pb-1 text-xs leading-5 text-slate-500"><Info size={14} className="mt-0.5 shrink-0"/> PNG, JPG or WebP · Max 5 MB</p>
