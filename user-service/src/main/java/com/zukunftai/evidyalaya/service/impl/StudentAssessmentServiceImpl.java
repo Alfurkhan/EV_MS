@@ -6,6 +6,7 @@ import com.zukunftai.evidyalaya.exception.APIException;
 import com.zukunftai.evidyalaya.model.*;
 import com.zukunftai.evidyalaya.repository.*;
 import com.zukunftai.evidyalaya.service.StudentAssessmentService;
+import com.zukunftai.evidyalaya.service.ActivityFeedService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,10 +28,12 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
     private static final ZoneId ASSESSMENT_ZONE = ZoneId.of("Asia/Kolkata");
 
     private final AssessmentObjectiveGrader objectiveGrader;
+    private final ActivityFeedService activityFeedService;
 
     public StudentAssessmentServiceImpl(AssessmentRepository assessments, AssessmentQuestionRepository questions,
             AssessmentAttemptRepository attempts, AssessmentAnswerRepository answers,
-            StudentEnrollmentRepository enrollments, UserRepository users, AssessmentObjectiveGrader objectiveGrader) {
+            StudentEnrollmentRepository enrollments, UserRepository users, AssessmentObjectiveGrader objectiveGrader,
+            ActivityFeedService activityFeedService) {
         this.assessments = assessments; this.questions = questions; this.attempts = attempts;
         this.answers = answers; this.enrollments = enrollments; this.users = users; this.objectiveGrader = objectiveGrader;
     }
@@ -92,6 +95,8 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
         AssessmentAttempt attempt = attempts.save(AssessmentAttempt.builder().assessment(assessment).student(student)
                 .status(AssessmentAttemptStatus.IN_PROGRESS).startedAt(started).deadlineAt(deadline)
                 .createdAt(started).updatedAt(started).build());
+        activityFeedService.recordForUsers("STUDENT_ASSESSMENT_STARTED", "Assessment started",
+                "You started " + assessment.getTitle() + ".", "/my-assessments", List.of(student));
         return toResponse(attempt);
     }
 
@@ -121,6 +126,10 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
             boolean expired = !now.isBefore(attempt.getDeadlineAt());
             attempt.setStatus(expired ? AssessmentAttemptStatus.AUTO_SUBMITTED : AssessmentAttemptStatus.SUBMITTED);
             attempt.setSubmittedAt(now); attempt.setUpdatedAt(now); objectiveGrader.gradeObjectiveAnswers(attempt); attempts.save(attempt);
+            activityFeedService.recordForUsers(expired ? "STUDENT_ASSESSMENT_AUTO_SUBMITTED" : "STUDENT_ASSESSMENT_SUBMITTED",
+                    expired ? "Assessment auto-submitted" : "Assessment submitted",
+                    "You " + (expired ? "reached the time limit for " : "submitted ") + attempt.getAssessment().getTitle() + ".",
+                    "/my-assessments", List.of(attempt.getStudent()));
         }
         return toResponse(attempt);
     }
@@ -181,6 +190,9 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
         if (attempt.getStatus() == AssessmentAttemptStatus.IN_PROGRESS && !Instant.now().isBefore(attempt.getDeadlineAt())) {
             Instant now = Instant.now(); attempt.setStatus(AssessmentAttemptStatus.AUTO_SUBMITTED);
             attempt.setSubmittedAt(now); attempt.setUpdatedAt(now); objectiveGrader.gradeObjectiveAnswers(attempt); attempts.save(attempt);
+            activityFeedService.recordForUsers("STUDENT_ASSESSMENT_AUTO_SUBMITTED", "Assessment auto-submitted",
+                    "Your time limit ended for " + attempt.getAssessment().getTitle() + ".",
+                    "/my-assessments", List.of(attempt.getStudent()));
         }
     }
     private AssessmentAttempt ownedAttempt(Long id) {
