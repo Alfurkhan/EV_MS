@@ -16,6 +16,18 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import com.zukunftai.evidyalaya.database.User;
+import com.zukunftai.evidyalaya.repository.UserRepository;
+import com.zukunftai.evidyalaya.service.impl.ProfileImageStorageService;
+import com.zukunftai.evidyalaya.service.impl.ProfileImageStorageService.StoredImage;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
+import java.util.concurrent.TimeUnit;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
 import java.util.List;
@@ -29,13 +41,18 @@ import jakarta.validation.Valid;
 public class UserController {
 
     private final UserService userService;
+    private final UserRepository userRepository;
+    private final ProfileImageStorageService profileImageStorageService;
 
     @Autowired
     AuthenticationManager authenticationManager;
 
     @Autowired
-    public UserController(UserService userService) {
+    public UserController(UserService userService, UserRepository userRepository,
+                          ProfileImageStorageService profileImageStorageService) {
         this.userService = userService;
+        this.userRepository = userRepository;
+        this.profileImageStorageService = profileImageStorageService;
     }
 
     @GetMapping("/profile")
@@ -69,6 +86,7 @@ public class UserController {
                 .emailVerified(user.isEmailVerified())
                 .termPolicyViewed(user.isTermPolicyViewed())
                 .role(role)
+                .profileImageUrl(user.getProfileImagePath() == null ? null : "/user/profile/photo")
                 .build();
 
         return ResponseEntity.ok(response);
@@ -82,6 +100,54 @@ public class UserController {
                 userService.updateProfile(request)
         );
 
+    }
+
+    @GetMapping(path = "/profile/photo", produces = MediaType.IMAGE_JPEG_VALUE)
+    public ResponseEntity<Resource> getProfilePhoto() {
+        User user = userService.getPrincipal();
+        if (user.getProfileImagePath() == null || user.getProfileImagePath().isBlank()) {
+            return ResponseEntity.notFound().build();
+        }
+        String path = user.getProfileImagePath();
+        var file = profileImageStorageService.resolve(path);
+        String contentType = path.toLowerCase().endsWith(".png") ? "image/png"
+                : path.toLowerCase().endsWith(".webp") ? "image/webp" : "image/jpeg";
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .cacheControl(CacheControl.noCache().mustRevalidate())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new FileSystemResource(file));
+    }
+
+    @PostMapping(path = "/profile/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional
+    public ResponseEntity<UserResponse> uploadProfilePhoto(@RequestPart("file") MultipartFile file) {
+        User user = userService.getPrincipal();
+        StoredImage stored = profileImageStorageService.store(file);
+        String previousPath = user.getProfileImagePath();
+        try {
+            user.setProfileImagePath(stored.storedName());
+            user.setUpdatedAt(Instant.now());
+            userRepository.save(user);
+            profileImageStorageService.deleteAfterCommit(previousPath);
+            profileImageStorageService.deleteOnRollback(stored.storedName());
+            return ResponseEntity.ok(userService.getCurrentUserProfile());
+        } catch (RuntimeException exception) {
+            profileImageStorageService.deleteOnRollback(stored.storedName());
+            throw exception;
+        }
+    }
+
+    @DeleteMapping("/profile/photo")
+    @Transactional
+    public ResponseEntity<Void> removeProfilePhoto() {
+        User user = userService.getPrincipal();
+        String previousPath = user.getProfileImagePath();
+        user.setProfileImagePath(null);
+        user.setUpdatedAt(Instant.now());
+        userRepository.save(user);
+        profileImageStorageService.deleteAfterCommit(previousPath);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/terms/accept")
