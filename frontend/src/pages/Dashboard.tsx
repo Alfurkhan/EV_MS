@@ -29,13 +29,14 @@ export default function Dashboard() {
             {isStudent && <MyAcademicDetails />}
             {isFaculty && <FacultyTodayClasses />}
 
-            {isAdmin ? (
+            {isAdmin || isFaculty ? (
                 <>
                     <div className="grid grid-cols-1 gap-6 xl:h-[560px] xl:min-h-0 xl:grid-cols-2 xl:items-stretch">
                         <AttendanceChart />
                         <RecentActivities />
                     </div>
                     <AssessmentOverview />
+                    {isFaculty && <Announcements />}
                 </>
             ) : (
                 <div className="grid grid-cols-1 gap-8 xl:grid-cols-3">
