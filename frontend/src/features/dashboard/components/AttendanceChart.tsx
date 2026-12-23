@@ -1,35 +1,24 @@
 import { useEffect, useState } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
-import {
-    LineChart,
-    Line,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-} from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useAuth } from "../../../contexts/AuthContext";
-import {
-    getAttendanceDashboard,
-    getFacultyWeeklyClassAttendance,
-    type AttendanceChartPoint,
-} from "../../faculty/services/facultyService";
+import { getAttendanceDashboard, getFacultyWeeklyClassAttendance, type AttendanceChartPoint } from "../../faculty/services/facultyService";
 import type { FacultyWeeklyClassAttendanceResponse } from "../../faculty/types/attendance";
 import FacultyClassAttendanceModal from "./FacultyClassAttendanceModal";
+import AdminAttendanceOverviewModal from "./AdminAttendanceOverviewModal";
 
 export default function AttendanceChart() {
     const { hasRole } = useAuth();
     const isAdmin = hasRole("ROLE_ADMIN");
     const isFaculty = hasRole("ROLE_FACULTY");
     const isStudent = hasRole("ROLE_STUDENT");
-
     const [data, setData] = useState<AttendanceChartPoint[]>([]);
     const [expanded, setExpanded] = useState(false);
     const [loading, setLoading] = useState(true);
     const [classAttendanceOpen, setClassAttendanceOpen] = useState(false);
     const [classAttendance, setClassAttendance] = useState<FacultyWeeklyClassAttendanceResponse | null>(null);
     const [classAttendanceLoading, setClassAttendanceLoading] = useState(false);
+    const [adminAttendanceOpen, setAdminAttendanceOpen] = useState(false);
 
     useEffect(() => {
         getAttendanceDashboard()
@@ -75,13 +64,16 @@ export default function AttendanceChart() {
     return (
         <>
             {expanded && <button type="button" aria-label="Close expanded attendance" onClick={() => setExpanded(false)} className="fixed inset-0 z-50 cursor-default bg-slate-950/40 backdrop-blur-sm" />}
-            <div className={expanded ? "fixed inset-4 z-[60] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl md:inset-8" : "h-full rounded-2xl bg-white p-6 shadow-sm"}>
-                <div className="mb-6 flex items-center justify-between">
+            <div className={expanded
+                ? "fixed inset-4 z-[60] flex flex-col overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl md:inset-8"
+                : "flex h-full min-h-0 flex-col rounded-2xl bg-white p-6 shadow-sm"
+            }>
+                <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
                     <div>
                         <h2 className="text-xl font-semibold text-slate-800">{title}</h2>
                         <p className="mt-1 text-sm text-slate-500">{description}</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                         <span className="text-sm text-slate-500">This Week</span>
                         <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Collapse attendance chart" : "Expand attendance chart"} title={expanded ? "Collapse" : "Expand"} className="rounded-lg p-2 text-slate-500 transition hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                             {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
@@ -89,7 +81,7 @@ export default function AttendanceChart() {
                     </div>
                 </div>
 
-                <div className={expanded ? "h-[min(68vh,680px)]" : "h-[300px]"}>
+                <div className={expanded ? "h-[min(68vh,680px)] shrink-0" : isAdmin ? "min-h-0 flex-1" : "h-[300px] shrink-0"}>
                     {loading ? (
                         <div className="flex h-full items-center justify-center text-sm text-slate-500">Loading attendance...</div>
                     ) : data.length === 0 ? (
@@ -100,21 +92,25 @@ export default function AttendanceChart() {
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                                 <XAxis dataKey="day" tickLine={false} axisLine={false} />
                                 <YAxis domain={[0, 100]} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}%`} />
-                                <Tooltip
-                                    formatter={(value) => value === null || value === undefined ? "No data" : `${value}%`}
-                                    labelFormatter={(label) => `${label}`}
-                                />
-                                <Line type="monotone" dataKey="attendance" stroke="var(--ev-primary)" strokeWidth={3} dot={{ r: 5 }} activeDot={{ r: 7 }} connectNulls={false} />
+                                <Tooltip formatter={(value) => value === null || value === undefined ? "No data" : `${value}%`} labelFormatter={(label) => `${label}`} />
+                                <Line type="monotone" dataKey="attendance" stroke="var(--ev-primary)" strokeWidth={3} dot={{ r: 5 }} activeDot={{ r: 7 }} connectNulls />
                             </LineChart>
                         </ResponsiveContainer>
                     )}
                 </div>
 
-                {isFaculty && (
-                    <div className="mt-4 flex justify-end">
-                        <button type="button" onClick={handleViewClassAttendance} disabled={classAttendanceLoading} className="rounded-lg border border-brand/30 px-4 py-2 text-sm font-medium text-brand transition hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60">
-                            {classAttendanceLoading ? "Loading..." : "View Class Attendance"}
-                        </button>
+                {(isFaculty || isAdmin) && (
+                    <div className="mt-3 flex shrink-0 justify-end">
+                        {isFaculty && (
+                            <button type="button" onClick={handleViewClassAttendance} disabled={classAttendanceLoading} className="rounded-lg border border-brand/30 px-4 py-2 text-sm font-medium text-brand transition hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60">
+                                {classAttendanceLoading ? "Loading..." : "View Class Attendance"}
+                            </button>
+                        )}
+                        {isAdmin && (
+                            <button type="button" onClick={() => setAdminAttendanceOpen(true)} className="rounded-lg border border-brand/30 px-4 py-2 text-sm font-medium text-brand transition hover:bg-brand-soft">
+                                View Attendance Breakdown
+                            </button>
+                        )}
                     </div>
                 )}
             </div>
@@ -130,6 +126,7 @@ export default function AttendanceChart() {
                     onClose={() => setClassAttendanceOpen(false)}
                 />
             )}
+            {isAdmin && <AdminAttendanceOverviewModal open={adminAttendanceOpen} onClose={() => setAdminAttendanceOpen(false)} />}
         </>
     );
 }
