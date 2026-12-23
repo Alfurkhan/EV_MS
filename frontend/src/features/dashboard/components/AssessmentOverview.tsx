@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertCircle, ArrowUpRight, ClipboardCheck, Clock3, RefreshCw, Users } from "lucide-react";
+import { AlertCircle, ArrowUpRight, ClipboardCheck, Clock3, FileText, RefreshCw, Users } from "lucide-react";
+import { useAuth } from "../../../contexts/AuthContext";
 import { getAdminAssessments } from "../../assessments/services/adminAssessmentService";
+import { getFacultyAssessments } from "../../assessments/services/assessmentService";
 import type { AdminAssessmentItem } from "../../assessments/types/adminAssessment";
+import type { Assessment } from "../../assessments/types/assessment";
+
+type OverviewCard = { label: string; value: number; icon: typeof ClipboardCheck; tone: string; to: string; hint: string };
 
 export default function AssessmentOverview() {
-    const [items, setItems] = useState<AdminAssessmentItem[]>([]);
+    const { hasRole } = useAuth();
+    const isAdmin = hasRole("ROLE_ADMIN");
+    const isFaculty = hasRole("ROLE_FACULTY");
+    const [adminItems, setAdminItems] = useState<AdminAssessmentItem[]>([]);
+    const [facultyItems, setFacultyItems] = useState<Assessment[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
 
@@ -13,42 +22,75 @@ export default function AssessmentOverview() {
         setLoading(true);
         setError(false);
         try {
-            setItems(await getAdminAssessments());
+            if (isAdmin) setAdminItems(await getAdminAssessments());
+            else if (isFaculty) setFacultyItems(await getFacultyAssessments());
         } catch (err) {
             console.error("Failed to load dashboard assessment overview:", err);
             setError(true);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [isAdmin, isFaculty]);
 
     useEffect(() => { void load(); }, [load]);
 
-    const summary = useMemo(() => ({
-        total: items.filter((item) => item.status !== "ARCHIVED").length,
-        published: items.filter((item) => item.status === "PUBLISHED").length,
-        pending: items.reduce((sum, item) => sum + (item.pendingEvaluationCount ?? 0), 0),
-        active: items.reduce((sum, item) => sum + (item.activeCount ?? 0), 0),
-    }), [items]);
+    const cards = useMemo<OverviewCard[]>(() => {
+        if (isAdmin) {
+            const summary = {
+                total: adminItems.filter((item) => item.status !== "ARCHIVED").length,
+                published: adminItems.filter((item) => item.status === "PUBLISHED").length,
+                pending: adminItems.reduce((sum, item) => sum + (item.pendingEvaluationCount ?? 0), 0),
+                active: adminItems.reduce((sum, item) => sum + (item.activeCount ?? 0), 0),
+            };
+            return [
+                { label: "Total assessments", value: summary.total, icon: ClipboardCheck, tone: "bg-brand/10 text-brand", to: "/admin-assessments", hint: "View all assessments" },
+                { label: "Published", value: summary.published, icon: Clock3, tone: "bg-emerald-50 text-emerald-700", to: "/admin-assessments?status=PUBLISHED", hint: "View published assessments" },
+                { label: "Pending evaluation", value: summary.pending, icon: AlertCircle, tone: "bg-amber-50 text-amber-700", to: "/admin-assessments?attention=pending-evaluation", hint: "View assessments awaiting evaluation" },
+                { label: "Ongoing attempts", value: summary.active, icon: Users, tone: "bg-sky-50 text-sky-700", to: "/admin-assessments?attention=ongoing-attempts", hint: "View assessments with active attempts" },
+            ];
+        }
 
-    const cards = [
-        { label: "Total assessments", value: summary.total, icon: ClipboardCheck, tone: "bg-brand/10 text-brand", to: "/admin-assessments", hint: "View all assessments" },
-        { label: "Published", value: summary.published, icon: Clock3, tone: "bg-emerald-50 text-emerald-700", to: "/admin-assessments?status=PUBLISHED", hint: "View published assessments" },
-        { label: "Pending evaluation", value: summary.pending, icon: AlertCircle, tone: "bg-amber-50 text-amber-700", to: "/admin-assessments?attention=pending-evaluation", hint: "View assessments awaiting evaluation" },
-        { label: "Ongoing attempts", value: summary.active, icon: Users, tone: "bg-sky-50 text-sky-700", to: "/admin-assessments?attention=ongoing-attempts", hint: "View assessments with active attempts" },
-    ];
+        const now = Date.now();
+        const published = facultyItems.filter((item) => item.status === "PUBLISHED");
+        const summary = {
+            total: facultyItems.filter((item) => item.status !== "ARCHIVED").length,
+            published: published.length,
+            drafts: facultyItems.filter((item) => item.status === "DRAFT").length,
+            open: published.filter((item) => new Date(item.availableFrom).getTime() <= now && new Date(item.availableUntil).getTime() >= now).length,
+        };
+        return [
+            { label: "My assessments", value: summary.total, icon: ClipboardCheck, tone: "bg-brand/10 text-brand", to: "/faculty-assessments", hint: "View all my assessments" },
+            { label: "Published", value: summary.published, icon: Clock3, tone: "bg-emerald-50 text-emerald-700", to: "/faculty-assessments?status=PUBLISHED", hint: "View published assessments" },
+            { label: "Drafts", value: summary.drafts, icon: FileText, tone: "bg-amber-50 text-amber-700", to: "/faculty-assessments?status=DRAFT", hint: "View assessment drafts" },
+            { label: "Available now", value: summary.open, icon: Users, tone: "bg-sky-50 text-sky-700", to: "/faculty-assessments?status=PUBLISHED", hint: "View published assessments" },
+        ];
+    }, [isAdmin, adminItems, facultyItems]);
+
+    if (!isAdmin && !isFaculty) return null;
 
     return (
         <section className="rounded-2xl bg-white p-6 shadow-sm">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-                <div><h2 className="text-xl font-semibold text-slate-800">Assessment Overview</h2><p className="mt-1 text-sm text-slate-500">A live snapshot of quizzes, exams and evaluation activity.</p></div>
+                <div>
+                    <h2 className="text-xl font-semibold text-slate-800">Assessment Overview</h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                        {isAdmin ? "A live snapshot of quizzes, exams and evaluation activity." : "A live snapshot of assessments you manage across your assigned classes."}
+                    </p>
+                </div>
                 <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => void load()} disabled={loading} aria-label="Refresh assessment overview" title="Refresh" className="rounded-lg p-2 text-slate-500 transition hover:bg-brand-soft hover:text-brand disabled:opacity-50"><RefreshCw size={16} className={loading ? "animate-spin" : ""}/></button>
-                    <Link to="/admin-assessments" className="rounded-lg px-3 py-1.5 text-sm font-medium text-brand transition hover:bg-brand/5">View assessments</Link>
+                    <button type="button" onClick={() => void load()} disabled={loading} aria-label="Refresh assessment overview" title="Refresh" className="rounded-lg p-2 text-slate-500 transition hover:bg-brand-soft hover:text-brand disabled:opacity-50">
+                        <RefreshCw size={16} className={loading ? "animate-spin" : ""}/>
+                    </button>
+                    <Link to={isAdmin ? "/admin-assessments" : "/faculty-assessments"} className="rounded-lg px-3 py-1.5 text-sm font-medium text-brand transition hover:bg-brand/5">
+                        {isAdmin ? "View assessments" : "Manage assessments"}
+                    </Link>
                 </div>
             </div>
             {error ? (
-                <div className="rounded-xl bg-rose-50 px-4 py-6 text-center"><p className="text-sm text-rose-700">Assessment data couldn't be loaded.</p><button type="button" onClick={() => void load()} className="mt-2 text-sm font-semibold text-rose-700 hover:underline">Try again</button></div>
+                <div className="rounded-xl bg-rose-50 px-4 py-6 text-center">
+                    <p className="text-sm text-rose-700">Assessment data couldn't be loaded.</p>
+                    <button type="button" onClick={() => void load()} className="mt-2 text-sm font-semibold text-rose-700 hover:underline">Try again</button>
+                </div>
             ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {cards.map((card) => {
