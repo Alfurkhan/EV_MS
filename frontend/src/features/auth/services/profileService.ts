@@ -22,3 +22,23 @@ export const acceptTermsAndConditions = async () => {
     await api.put("/user/terms/accept");
 
 };
+
+export const uploadProfilePhoto = async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await api.post("/user/profile/photo", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+};
+
+export const removeProfilePhoto = async () => {
+    await api.delete("/user/profile/photo");
+};
+
+export const getProfilePhoto = async (): Promise<Blob> => {
+    const response = await api.get("/user/profile/photo", {
+        responseType: "blob",
+    });
+    return response.data as Blob;
+};
