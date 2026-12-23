@@ -18,8 +18,12 @@ export default function UserMenu({ onClose }: Props) {
             {/* User Info */}
             <div className="px-5 py-4 border-b">
 
-                <div className="w-12 h-12 rounded-full bg-brand text-white flex items-center justify-center text-lg font-bold mb-3">
-                    {profile?.fullName?.charAt(0).toUpperCase()}
+                <div className="mb-3 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-brand text-lg font-bold text-white">
+                    {profile?.profileImageSrc ? (
+                        <img src={profile.profileImageSrc} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                        profile?.fullName?.charAt(0).toUpperCase() || "U"
+                    )}
                 </div>
 
                 <h3 className="font-semibold text-slate-800">
