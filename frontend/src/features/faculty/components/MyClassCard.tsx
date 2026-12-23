@@ -91,6 +91,12 @@ export default function MyClassCard({
     const isOnline =
         classItem.classType === "ONLINE";
 
+    const scheduledStart = new Date(`${classItem.sessionDate}T${classItem.scheduledStartTime}:00`);
+    const scheduledEnd = new Date(`${classItem.sessionDate}T${classItem.scheduledEndTime}:00`);
+    const startWindowOpens = new Date(scheduledStart.getTime() - 15 * 60 * 1000);
+    const canStartNow = isNotStarted && new Date() >= startWindowOpens && new Date() < scheduledEnd;
+    const startWindowClosed = isNotStarted && new Date() >= scheduledEnd;
+
     const today = new Date();
     const weekdays = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
     const dayLabel = classItem.dayOfWeek
@@ -413,21 +419,21 @@ export default function MyClassCard({
             {/* ACTION */}
             <div className="mt-5 flex flex-wrap justify-end gap-3">
                 {isNotStarted && (
-                    <button
-                        type="button"
-                        onClick={() => onStart(classItem)}
-                        className="
-                inline-flex items-center gap-2
-                rounded-xl bg-brand
-                px-5 py-2.5
-                text-sm font-semibold text-white
-                shadow-sm transition
-                hover:bg-brand-hover
-            "
-                    >
-                        <PlayCircle size={17} />
-                        Start Class
-                    </button>
+                    canStartNow ? (
+                        <button
+                            type="button"
+                            onClick={() => onStart(classItem)}
+                            className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                        >
+                            <PlayCircle size={17} />
+                            Start Class
+                        </button>
+                    ) : (
+                        <button type="button" disabled className="inline-flex cursor-not-allowed items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-5 py-2.5 text-sm font-semibold text-slate-500">
+                            <Clock3 size={17} />
+                            {startWindowClosed ? "Start window closed" : `Starts at ${formatTime(classItem.scheduledStartTime)}`}
+                        </button>
+                    )
                 )}
 
                 {isInProgress && (
