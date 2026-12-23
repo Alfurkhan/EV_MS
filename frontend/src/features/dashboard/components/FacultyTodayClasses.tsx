@@ -20,7 +20,7 @@ export default function FacultyTodayClasses() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [actionLoading, setActionLoading] = useState<number | null>(null);
-    const [, setClockTick] = useState(Date.now());
+    const [clockTick, setClockTick] = useState(Date.now());
 
     const fetchClasses = useCallback(async (silent = false) => {
         try {
@@ -63,7 +63,7 @@ export default function FacultyTodayClasses() {
             ...ranked.filter((entry) => entry.rank > 2).slice(0, 2 - useful.length),
         ];
         return selected.map((entry) => entry.item);
-    }, [classes]);
+    }, [classes, clockTick]);
 
     const handleStart = async (classItem: FacultyClass) => {
         try {
