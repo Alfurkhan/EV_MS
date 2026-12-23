@@ -33,7 +33,12 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
     }, [source]);
 
     const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-        if (saving || zoom <= 1) return;
+        if (saving || !imageSize) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        const baseScale = Math.max(rect.width / imageSize.width, rect.height / imageSize.height);
+        const availableX = imageSize.width * baseScale * zoom - rect.width;
+        const availableY = imageSize.height * baseScale * zoom - rect.height;
+        if (availableX <= 1 && availableY <= 1) return;
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
         dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, panX, panY };
