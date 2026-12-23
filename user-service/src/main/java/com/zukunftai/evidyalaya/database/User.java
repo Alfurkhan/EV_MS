@@ -55,6 +55,9 @@ public class User {
     @Size(min = 10, max = 10, message = "Phone number must be exactly 10 digits")
     private String phoneNumber;
 
+    @Column(name = "profile_image_path", length = 100)
+    private String profileImagePath;
+
     private Long rootId;
 
     @Enumerated(EnumType.STRING)
