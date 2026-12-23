@@ -1,6 +1,7 @@
 package com.zukunftai.evidyalaya.service.impl;
 
 import com.zukunftai.evidyalaya.database.Attendance;
+import com.zukunftai.evidyalaya.database.AcademicYear;
 import com.zukunftai.evidyalaya.database.ClassSession;
 import com.zukunftai.evidyalaya.database.RoleName;
 import com.zukunftai.evidyalaya.database.StudentEnrollment;
@@ -13,6 +14,7 @@ import com.zukunftai.evidyalaya.model.AttendanceRequest;
 import com.zukunftai.evidyalaya.model.AttendanceStudentResponse;
 import com.zukunftai.evidyalaya.model.ClassSessionStatus;
 import com.zukunftai.evidyalaya.repository.AttendanceRepository;
+import com.zukunftai.evidyalaya.repository.AcademicYearRepository;
 import com.zukunftai.evidyalaya.repository.ClassSessionRepository;
 import com.zukunftai.evidyalaya.repository.StudentEnrollmentRepository;
 import com.zukunftai.evidyalaya.repository.UserRepository;
@@ -52,6 +54,7 @@ import java.util.UUID;
 public class AttendanceServiceImpl implements AttendanceService {
 
     private final AttendanceRepository attendanceRepository;
+    private final AcademicYearRepository academicYearRepository;
     private final ClassSessionRepository classSessionRepository;
     private final StudentEnrollmentRepository studentEnrollmentRepository;
     private final UserRepository userRepository;
@@ -60,6 +63,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
     public AttendanceServiceImpl(
             AttendanceRepository attendanceRepository,
+            AcademicYearRepository academicYearRepository,
             ClassSessionRepository classSessionRepository,
             StudentEnrollmentRepository studentEnrollmentRepository,
             UserRepository userRepository,
@@ -67,6 +71,7 @@ public class AttendanceServiceImpl implements AttendanceService {
             ActivityFeedService activityFeedService
     ) {
         this.attendanceRepository = attendanceRepository;
+        this.academicYearRepository = academicYearRepository;
         this.classSessionRepository = classSessionRepository;
         this.studentEnrollmentRepository = studentEnrollmentRepository;
         this.userRepository = userRepository;
@@ -420,35 +425,31 @@ public class AttendanceServiceImpl implements AttendanceService {
     @Override
     @Transactional(readOnly = true)
     public AttendanceDashboardResponse getDashboardAttendance() {
+        return getDashboardAttendance("ALL_TIME");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AttendanceDashboardResponse getDashboardAttendance(String requestedPeriod) {
 
         User currentUser = getCurrentUser();
 
         boolean isStudent =
                 currentUser.getRoles() != null
-                        && currentUser.getRoles()
-                        .stream()
-                        .anyMatch(role ->
-                                role.getName() == RoleName.ROLE_STUDENT
-                        );
+                        && currentUser.getRoles().stream()
+                        .anyMatch(role -> role.getName() == RoleName.ROLE_STUDENT);
 
         boolean isFaculty =
                 currentUser.getRoles() != null
-                        && currentUser.getRoles()
-                        .stream()
-                        .anyMatch(role ->
-                                role.getName() == RoleName.ROLE_FACULTY
-                        );
+                        && currentUser.getRoles().stream()
+                        .anyMatch(role -> role.getName() == RoleName.ROLE_FACULTY);
 
         boolean isAdmin =
                 currentUser.getRoles() != null
-                        && currentUser.getRoles()
-                        .stream()
-                        .anyMatch(role ->
-                                role.getName() == RoleName.ROLE_ADMIN
-                        );
+                        && currentUser.getRoles().stream()
+                        .anyMatch(role -> role.getName() == RoleName.ROLE_ADMIN);
 
         if (!isStudent && !isFaculty && !isAdmin) {
-
             throw new APIException(
                     "User does not have a supported dashboard role.",
                     HttpStatus.FORBIDDEN,
@@ -457,106 +458,115 @@ public class AttendanceServiceImpl implements AttendanceService {
         }
 
         LocalDate today = LocalDate.now();
+        LocalDate weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate weekEnd = weekStart.plusDays(6);
 
-        LocalDate weekStart =
-                today.with(
-                        TemporalAdjusters.previousOrSame(
-                                DayOfWeek.MONDAY
-                        )
-                );
-
-        LocalDate weekEnd =
-                weekStart.plusDays(5);
-
-        List<Attendance> weeklyAttendance;
-
-        if (isStudent) {
-
-            weeklyAttendance =
-                    attendanceRepository
-                            .findByStudentIdAndClassSessionSessionDateBetween(
-                                    currentUser.getId(),
-                                    weekStart,
-                                    weekEnd
-                            );
-
-        } else if (isFaculty) {
-
-            weeklyAttendance =
-                    attendanceRepository
-                            .findByClassSessionTimetableFacultyIdAndClassSessionSessionDateBetween(
-                                    currentUser.getId(),
-                                    weekStart,
-                                    weekEnd
-                            );
-
-        } else {
-
-            weeklyAttendance =
-                    attendanceRepository
-                            .findByClassSessionSessionDateBetween(
-                                    weekStart,
-                                    weekEnd
-                            );
-        }
+        List<Attendance> weeklyAttendance = findAttendanceForRange(
+                currentUser, isStudent, isFaculty, weekStart, weekEnd
+        );
 
         List<Attendance> overallAttendance;
-
         if (isStudent) {
-
-            overallAttendance =
-                    attendanceRepository
-                            .findByStudent(currentUser);
-
-        } else if (isFaculty) {
-
-            overallAttendance =
-                    attendanceRepository
-                            .findByClassSessionTimetableFacultyIdAndClassSessionSessionDateBetween(
-                                    currentUser.getId(),
-                                    LocalDate.of(2000, 1, 1),
-                                    today
-                            );
-
+            overallAttendance = attendanceRepository.findByStudent(currentUser);
         } else {
-
-            overallAttendance =
-                    attendanceRepository
-                            .findByClassSessionSessionDateBetween(
-                                    LocalDate.of(2000, 1, 1),
-                                    today
-                            );
+            overallAttendance = findAttendanceForRange(
+                    currentUser, false, isFaculty, LocalDate.of(2000, 1, 1), today
+            );
         }
 
-        Double overallPercentage =
-                calculateAttendancePercentage(
-                        overallAttendance
-                );
+        Double overallPercentage = calculateAttendancePercentage(overallAttendance);
+        Double todayPercentage = calculateAttendancePercentage(
+                weeklyAttendance.stream()
+                        .filter(attendance -> today.equals(attendance.getClassSession().getSessionDate()))
+                        .toList()
+        );
 
-        Double todayPercentage =
-                calculateAttendancePercentage(
-                        weeklyAttendance
-                                .stream()
-                                .filter(attendance ->
-                                        today.equals(
-                                                attendance
-                                                        .getClassSession()
-                                                        .getSessionDate()
-                                        )
-                                )
-                                .toList()
-                );
+        String period = requestedPeriod == null || requestedPeriod.isBlank()
+                ? "ALL_TIME"
+                : requestedPeriod.trim().toUpperCase(java.util.Locale.ROOT);
+        LocalDate periodStart;
+        LocalDate periodEnd = today;
+        String periodLabel;
 
-        List<AttendanceChartPoint> chart =
-                buildWeeklyChart(
-                        weeklyAttendance
+        switch (period) {
+            case "TODAY" -> {
+                periodStart = today;
+                periodLabel = "Today";
+            }
+            case "THIS_WEEK" -> {
+                periodStart = weekStart;
+                periodEnd = weekEnd.isAfter(today) ? today : weekEnd;
+                periodLabel = "This Week";
+            }
+            case "THIS_MONTH" -> {
+                periodStart = today.withDayOfMonth(1);
+                periodLabel = "This Month";
+            }
+            case "ACADEMIC_YEAR" -> {
+                AcademicYear activeYear = academicYearRepository.findByActiveTrue().orElse(null);
+                if (activeYear == null) {
+                    periodStart = null;
+                    periodEnd = null;
+                    periodLabel = "No active academic year";
+                } else {
+                    periodStart = activeYear.getStartDate();
+                    periodEnd = activeYear.getEndDate().isAfter(today)
+                            ? today : activeYear.getEndDate();
+                    periodLabel = "Academic Year " + activeYear.getName();
+                    if (periodStart.isAfter(today) || periodStart.isAfter(periodEnd)) {
+                        periodStart = null;
+                        periodEnd = null;
+                    }
+                }
+            }
+            case "ALL_TIME" -> {
+                periodStart = LocalDate.of(2000, 1, 1);
+                periodLabel = "All Time";
+            }
+            default -> throw new APIException(
+                    "Unsupported attendance reporting period.",
+                    HttpStatus.BAD_REQUEST,
+                    "ATTENDANCE_PERIOD_INVALID"
+            );
+        }
+
+        List<Attendance> periodAttendance = periodStart == null || periodEnd == null
+                ? List.of()
+                : findAttendanceForRange(
+                        currentUser, isStudent, isFaculty, periodStart, periodEnd
                 );
 
         return AttendanceDashboardResponse.builder()
                 .overallPercentage(overallPercentage)
                 .todayPercentage(todayPercentage)
-                .chart(chart)
+                .periodPercentage(calculateAttendancePercentage(periodAttendance))
+                .period(period)
+                .periodLabel(periodLabel)
+                .periodStartDate(periodStart)
+                .periodEndDate(periodEnd)
+                .chart(buildWeeklyChart(weeklyAttendance))
                 .build();
+    }
+
+    private List<Attendance> findAttendanceForRange(
+            User user,
+            boolean isStudent,
+            boolean isFaculty,
+            LocalDate startDate,
+            LocalDate endDate
+    ) {
+        if (isStudent) {
+            return attendanceRepository.findByStudentIdAndClassSessionSessionDateBetween(
+                    user.getId(), startDate, endDate
+            );
+        }
+        if (isFaculty) {
+            return attendanceRepository
+                    .findByClassSessionTimetableFacultyIdAndClassSessionSessionDateBetween(
+                            user.getId(), startDate, endDate
+                    );
+        }
+        return attendanceRepository.findByClassSessionSessionDateBetween(startDate, endDate);
     }
 
     @Override
