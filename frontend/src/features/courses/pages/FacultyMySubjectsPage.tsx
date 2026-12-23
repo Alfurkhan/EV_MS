@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
     ArrowDown, ArrowDownUp, ArrowLeft, ArrowUp, BookOpen, CalendarCheck, CalendarDays, Check, ChevronRight, FileText,
     History, MessageSquare, Pencil, RefreshCw, Search, Trash2, Undo2, X,
@@ -98,6 +99,8 @@ function getScheduleMetrics(
 }
 
 export default function FacultyMySubjectsPage() {
+    const [searchParams] = useSearchParams();
+    const openCreateSubjectRequest = searchParams.get("createSubjectRequest") === "true";
     const [academicYear, setAcademicYear] = useState<AcademicYear | null>(null);
     const [assignments, setAssignments] = useState<TeachingAssignment[]>([]);
     const [selected, setSelected] = useState<TeachingAssignment | null>(null);
@@ -1184,7 +1187,7 @@ export default function FacultyMySubjectsPage() {
                 <span className="inline-flex w-fit items-center rounded-full border border-brand/30 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand">{loading ? "Loading" : academicYear?.active ? "Active" : "Unavailable"}</span>
             </section>
 
-            <FacultySubjectRequestPanel />
+            <FacultySubjectRequestPanel openCreateRequest={openCreateSubjectRequest} />
 
             <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
