@@ -29,25 +29,12 @@ export default function Dashboard() {
             {isStudent && <MyAcademicDetails />}
             {isFaculty && <FacultyTodayClasses />}
 
-            {isAdmin || isFaculty ? (
-                <>
-                    <div className="grid grid-cols-1 gap-6 xl:h-[560px] xl:min-h-[560px] xl:max-h-[560px] xl:grid-cols-2 xl:items-stretch">
-                        <AttendanceChart />
-                        <RecentActivities />
-                    </div>
-                    <AssessmentOverview />
-                </>
-            ) : (
-                <div className="grid grid-cols-1 gap-8 xl:grid-cols-3">
-                    <div className="xl:col-span-2">
-                        <AttendanceChart />
-                    </div>
-                    <div className="space-y-8">
-                        <RecentActivities />
-                        <Announcements />
-                    </div>
-                </div>
-            )}
+            <div className="grid grid-cols-1 gap-6 xl:h-[560px] xl:min-h-[560px] xl:max-h-[560px] xl:grid-cols-2 xl:items-stretch">
+                <AttendanceChart />
+                <RecentActivities />
+            </div>
+            {isStudent && <Announcements />}
+            {(isAdmin || isFaculty) && <AssessmentOverview />}
 
             <QuickActions onDataChanged={() => setDashboardRefreshKey((value) => value + 1)} />
         </div>
