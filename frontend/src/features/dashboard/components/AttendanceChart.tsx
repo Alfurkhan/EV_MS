@@ -66,7 +66,7 @@ export default function AttendanceChart() {
             {expanded && <button type="button" aria-label="Close expanded attendance" onClick={() => setExpanded(false)} className="fixed inset-0 z-50 cursor-default bg-slate-950/40 backdrop-blur-sm" />}
             <div className={expanded
                 ? "fixed inset-4 z-[60] flex flex-col overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl md:inset-8"
-                : "flex h-full min-h-0 flex-col rounded-2xl bg-white p-6 shadow-sm"
+                : "flex h-full min-h-0 flex-col overflow-hidden rounded-2xl bg-white p-6 shadow-sm"
             }>
                 <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
                     <div>
@@ -81,7 +81,7 @@ export default function AttendanceChart() {
                     </div>
                 </div>
 
-                <div className={expanded ? "h-[min(68vh,680px)] shrink-0" : isAdmin ? "min-h-0 flex-1" : "h-[300px] shrink-0"}>
+                <div className={expanded ? "h-[min(68vh,680px)] shrink-0" : (isAdmin || isFaculty) ? "min-h-0 flex-1" : "h-[300px] shrink-0"}>
                     {loading ? (
                         <div className="flex h-full items-center justify-center text-sm text-slate-500">Loading attendance...</div>
                     ) : data.length === 0 ? (
