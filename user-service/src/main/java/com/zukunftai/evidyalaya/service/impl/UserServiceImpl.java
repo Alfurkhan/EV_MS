@@ -473,6 +473,7 @@ public class UserServiceImpl implements UserService {
                                 .name()
                                 : null
                 )
+                .profileImageUrl(user.getProfileImagePath() == null ? null : "/user/profile/photo")
                 .build();
     }
 
@@ -517,6 +518,7 @@ public class UserServiceImpl implements UserService {
                                 .name()
                                 : null
                 )
+                .profileImageUrl(user.getProfileImagePath() == null ? null : "/user/profile/photo")
                 .build();
     }
 
