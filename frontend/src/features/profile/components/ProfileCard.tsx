@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Profile } from "../types/profile";
 import {
-    Camera, Pencil, GraduationCap, BadgeCheck, UserRound, X, Trash2,
+    Camera, Pencil, GraduationCap, BadgeCheck, UserRound, Trash2,
     Upload, SlidersHorizontal, Info
 } from "lucide-react";
 import ProfileImageEditorModal from "./ProfileImageEditorModal";
