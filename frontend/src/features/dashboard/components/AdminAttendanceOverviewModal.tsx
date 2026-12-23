@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, X } from "lucide-react";
 import toast from "react-hot-toast";
-import { getAdminAttendance } from "../../faculty/services/facultyService";
+import { getAdminAttendanceBetween } from "../../faculty/services/facultyService";
 import type { AttendanceResponse } from "../../faculty/types/attendance";
 
 type BreakdownBy = "GRADE" | "SECTION" | "SUBJECT";
@@ -84,7 +84,7 @@ export default function AdminAttendanceOverviewModal({
         if (!open) return;
         let active = true;
         setLoading(true);
-        getAdminAttendance()
+        getAdminAttendanceBetween(toDateKey(weekStart), toDateKey(weekEnd))
             .then((response) => {
                 if (active) setRecords(response);
             })
