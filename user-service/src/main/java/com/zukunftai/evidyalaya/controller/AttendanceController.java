@@ -59,9 +59,11 @@ public class AttendanceController {
 
     @GetMapping("/dashboard")
     @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY', 'STUDENT')")
-    public ResponseEntity<AttendanceDashboardResponse> getDashboardAttendance() {
+    public ResponseEntity<AttendanceDashboardResponse> getDashboardAttendance(
+            @RequestParam(required = false, defaultValue = "ALL_TIME") String period
+    ) {
         return ResponseEntity.ok(
-                attendanceService.getDashboardAttendance()
+                attendanceService.getDashboardAttendance(period)
         );
     }
 
