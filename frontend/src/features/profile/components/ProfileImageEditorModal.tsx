@@ -106,9 +106,21 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
         : 0;
     const maxPanX = imageSize && previewRect ? Math.max(0, (imageSize.width * baseScale * zoom - previewRect.width) / 2) : 0;
     const maxPanY = imageSize && previewRect ? Math.max(0, (imageSize.height * baseScale * zoom - previewRect.height) / 2) : 0;
-    const imageStyle = {
-        transform: `translate(${panX * maxPanX}px, ${panY * maxPanY}px) scale(${zoom})`,
-    };
+    // Render the full source image at its natural cover dimensions. Using
+    // object-cover on a container-sized <img> crops it before dragging, which
+    // exposes empty space when the already-cropped element is translated.
+    const imageStyle: React.CSSProperties = previewRect && imageSize ? {
+        position: "absolute",
+        left: `calc(50% + ${panX * maxPanX}px)`,
+        top: `calc(50% + ${panY * maxPanY}px)`,
+        width: imageSize.width * baseScale,
+        height: imageSize.height * baseScale,
+        maxWidth: "none",
+        transform: `translate(-50%, -50%) scale(${zoom})`,
+        transformOrigin: "center center",
+        pointerEvents: "none",
+        userSelect: "none",
+    } : { display: "none" };
 
     return (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onMouseDown={event => {
@@ -136,7 +148,7 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
                                 : "relative aspect-[3/1] w-full overflow-hidden rounded-xl bg-slate-200 ring-4 ring-white shadow-lg ") + (imageSize && (maxPanX > 0 || maxPanY > 0) ? (dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-default") + " select-none touch-none"}
                             aria-label="Drag image to adjust its position"
                         >
-                            <img src={source} alt="Image crop preview" draggable={false} className="pointer-events-none h-full w-full select-none object-cover transition-transform duration-75" style={imageStyle} />
+                            <img src={source} alt="Image crop preview" draggable={false} className="select-none" style={imageStyle} />
                             {isPhoto && <div className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-black/10" />}
                         </div>
                     </div>
