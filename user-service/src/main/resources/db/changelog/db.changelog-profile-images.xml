@@ -30,4 +30,20 @@
         </addColumn>
     </changeSet>
 
+    <changeSet id="26122026-001" author="Furkhan">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="user" columnName="profile_image_source_path"/></not>
+        </preConditions>
+        <comment>Preserve the original profile picture for future crop adjustments</comment>
+        <addColumn tableName="user"><column name="profile_image_source_path" type="VARCHAR(100)"/></addColumn>
+    </changeSet>
+
+    <changeSet id="26122026-002" author="Furkhan">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="user" columnName="profile_banner_source_path"/></not>
+        </preConditions>
+        <comment>Preserve the original profile banner for future crop adjustments</comment>
+        <addColumn tableName="user"><column name="profile_banner_source_path" type="VARCHAR(100)"/></addColumn>
+    </changeSet>
+
 </databaseChangeLog>
