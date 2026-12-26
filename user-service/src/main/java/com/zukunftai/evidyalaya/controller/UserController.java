@@ -137,7 +137,13 @@ public class UserController {
             @RequestPart(value = "sourceFile", required = false) MultipartFile sourceFile) {
         User user = userService.getPrincipal();
         StoredImage stored = profileImageStorageService.store(file);
-        StoredImage original = sourceFile != null && !sourceFile.isEmpty() ? profileImageStorageService.store(sourceFile) : null;
+        StoredImage original;
+        try {
+            original = sourceFile != null && !sourceFile.isEmpty() ? profileImageStorageService.store(sourceFile) : null;
+        } catch (RuntimeException exception) {
+            profileImageStorageService.deleteOnRollback(stored.storedName());
+            throw exception;
+        }
         String previousPath = user.getProfileImagePath();
         String previousSourcePath = user.getProfileImageSourcePath();
         try {
@@ -207,8 +213,14 @@ public class UserController {
             @RequestPart(value = "sourceFile", required = false) MultipartFile sourceFile) {
         User user = userService.getPrincipal();
         StoredImage stored = profileImageStorageService.store(file, 5L * 1024 * 1024, "profile banner", "5 MB");
-        StoredImage original = sourceFile != null && !sourceFile.isEmpty()
-                ? profileImageStorageService.store(sourceFile, 5L * 1024 * 1024, "profile banner", "5 MB") : null;
+        StoredImage original;
+        try {
+            original = sourceFile != null && !sourceFile.isEmpty()
+                    ? profileImageStorageService.store(sourceFile, 5L * 1024 * 1024, "profile banner", "5 MB") : null;
+        } catch (RuntimeException exception) {
+            profileImageStorageService.deleteOnRollback(stored.storedName());
+            throw exception;
+        }
         String previousPath = user.getProfileBannerPath();
         String previousSourcePath = user.getProfileBannerSourcePath();
         try {
