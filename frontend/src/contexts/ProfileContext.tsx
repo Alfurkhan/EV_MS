@@ -47,6 +47,8 @@ export function ProfileProvider({
     const [loading, setLoading] = useState(true);
     const imageObjectUrl = useRef<string | null>(null);
     const bannerObjectUrl = useRef<string | null>(null);
+    const imageOriginalObjectUrl = useRef<string | null>(null);
+    const bannerOriginalObjectUrl = useRef<string | null>(null);
     const { isAuthenticated, loading: authLoading } = useAuth();
 
     const refreshProfile = async () => {
@@ -54,8 +56,12 @@ export function ProfileProvider({
             setProfile(null);
             if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
             if (bannerObjectUrl.current) URL.revokeObjectURL(bannerObjectUrl.current);
+            if (imageOriginalObjectUrl.current && imageOriginalObjectUrl.current !== imageObjectUrl.current) URL.revokeObjectURL(imageOriginalObjectUrl.current);
+            if (bannerOriginalObjectUrl.current && bannerOriginalObjectUrl.current !== bannerObjectUrl.current) URL.revokeObjectURL(bannerOriginalObjectUrl.current);
             imageObjectUrl.current = null;
             bannerObjectUrl.current = null;
+            imageOriginalObjectUrl.current = null;
+            bannerOriginalObjectUrl.current = null;
             setLoading(false);
             return;
         }
@@ -89,8 +95,12 @@ export function ProfileProvider({
             }
             if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
             if (bannerObjectUrl.current) URL.revokeObjectURL(bannerObjectUrl.current);
+            if (imageOriginalObjectUrl.current && imageOriginalObjectUrl.current !== imageObjectUrl.current) URL.revokeObjectURL(imageOriginalObjectUrl.current);
+            if (bannerOriginalObjectUrl.current && bannerOriginalObjectUrl.current !== bannerObjectUrl.current) URL.revokeObjectURL(bannerOriginalObjectUrl.current);
             imageObjectUrl.current = profileImageSrc;
             bannerObjectUrl.current = profileBannerSrc;
+            imageOriginalObjectUrl.current = profileImageOriginalSrc;
+            bannerOriginalObjectUrl.current = profileBannerOriginalSrc;
             setProfile({ ...data, profileImageSrc, profileImageOriginalSrc, profileBannerSrc, profileBannerOriginalSrc });
         } catch (error) {
             console.error(error);
@@ -109,8 +119,12 @@ export function ProfileProvider({
             setProfile(null);
             if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
             if (bannerObjectUrl.current) URL.revokeObjectURL(bannerObjectUrl.current);
+            if (imageOriginalObjectUrl.current && imageOriginalObjectUrl.current !== imageObjectUrl.current) URL.revokeObjectURL(imageOriginalObjectUrl.current);
+            if (bannerOriginalObjectUrl.current && bannerOriginalObjectUrl.current !== bannerObjectUrl.current) URL.revokeObjectURL(bannerOriginalObjectUrl.current);
             imageObjectUrl.current = null;
             bannerObjectUrl.current = null;
+            imageOriginalObjectUrl.current = null;
+            bannerOriginalObjectUrl.current = null;
             setLoading(false);
         }
     }, [isAuthenticated, authLoading]);
@@ -118,6 +132,8 @@ export function ProfileProvider({
     useEffect(() => () => {
         if (imageObjectUrl.current) URL.revokeObjectURL(imageObjectUrl.current);
         if (bannerObjectUrl.current) URL.revokeObjectURL(bannerObjectUrl.current);
+        if (imageOriginalObjectUrl.current && imageOriginalObjectUrl.current !== imageObjectUrl.current) URL.revokeObjectURL(imageOriginalObjectUrl.current);
+        if (bannerOriginalObjectUrl.current && bannerOriginalObjectUrl.current !== bannerObjectUrl.current) URL.revokeObjectURL(bannerOriginalObjectUrl.current);
     }, []);
 
     return (
