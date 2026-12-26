@@ -95,7 +95,9 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
             const originalResponse = await fetch(source);
             if (!originalResponse.ok) throw new Error("Could not load the original image for saving.");
             const originalBlob = await originalResponse.blob();
-            const originalFile = new File([originalBlob], isPhoto ? "profile-photo-original" : "profile-banner-original", { type: originalBlob.type || "image/jpeg" });
+            const originalType = originalBlob.type || "image/jpeg";
+            const originalExtension = originalType === "image/png" ? ".png" : originalType === "image/webp" ? ".webp" : ".jpg";
+            const originalFile = new File([originalBlob], (isPhoto ? "profile-photo-original" : "profile-banner-original") + originalExtension, { type: originalType });
             await onSave(file, originalFile);
             onClose();
         } catch (saveError) {
