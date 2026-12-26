@@ -5,7 +5,7 @@ type Props = {
     source: string;
     kind: "photo" | "banner";
     onClose: () => void;
-    onSave: (file: File) => Promise<void>;
+    onSave: (file: File, sourceFile: File) => Promise<void>;
 };
 
 export default function ProfileImageEditorModal({ source, kind, onClose, onSave }: Props) {
@@ -92,7 +92,11 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
                 canvas.toBlob(value => value ? resolve(value) : reject(new Error("Could not prepare the image.")), "image/jpeg", 0.92)
             );
             const file = new File([blob], isPhoto ? "profile-photo.jpg" : "profile-banner.jpg", { type: "image/jpeg" });
-            await onSave(file);
+            const originalResponse = await fetch(source);
+            if (!originalResponse.ok) throw new Error("Could not load the original image for saving.");
+            const originalBlob = await originalResponse.blob();
+            const originalFile = new File([originalBlob], isPhoto ? "profile-photo-original" : "profile-banner-original", { type: originalBlob.type || "image/jpeg" });
+            await onSave(file, originalFile);
             onClose();
         } catch (saveError) {
             setError(saveError instanceof Error ? saveError.message : "Could not save this image. Please try again.");
