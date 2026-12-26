@@ -7,7 +7,7 @@ import {
     type ReactNode,
 } from "react";
 
-import { getProfile, getProfilePhoto, getProfileBanner } from "../features/auth/services/profileService";
+import { getProfile, getProfilePhoto, getProfileBanner, getProfilePhotoSource, getProfileBannerSource } from "../features/auth/services/profileService";
 import { useAuth } from "./AuthContext";
 
 type Profile = {
@@ -24,8 +24,10 @@ type Profile = {
     termPolicyViewed: boolean;
     profileImageUrl?: string | null;
     profileImageSrc?: string | null;
+    profileImageOriginalSrc?: string | null;
     profileBannerUrl?: string | null;
     profileBannerSrc?: string | null;
+    profileBannerOriginalSrc?: string | null;
 };
 
 type ProfileContextType = {
@@ -62,11 +64,15 @@ export function ProfileProvider({
             setLoading(true);
             const data = await getProfile();
             let profileImageSrc: string | null = null;
+            let profileImageOriginalSrc: string | null = null;
             let profileBannerSrc: string | null = null;
+            let profileBannerOriginalSrc: string | null = null;
             if (data.profileImageUrl) {
                 try {
                     const imageBlob = await getProfilePhoto();
                     profileImageSrc = URL.createObjectURL(imageBlob);
+                    try { profileImageOriginalSrc = URL.createObjectURL(await getProfilePhotoSource()); }
+                    catch { profileImageOriginalSrc = profileImageSrc; }
                 } catch (imageError) {
                     console.warn("Could not load profile image.", imageError);
                 }
@@ -75,6 +81,8 @@ export function ProfileProvider({
                 try {
                     const bannerBlob = await getProfileBanner();
                     profileBannerSrc = URL.createObjectURL(bannerBlob);
+                    try { profileBannerOriginalSrc = URL.createObjectURL(await getProfileBannerSource()); }
+                    catch { profileBannerOriginalSrc = profileBannerSrc; }
                 } catch (bannerError) {
                     console.warn("Could not load profile banner.", bannerError);
                 }
@@ -83,7 +91,7 @@ export function ProfileProvider({
             if (bannerObjectUrl.current) URL.revokeObjectURL(bannerObjectUrl.current);
             imageObjectUrl.current = profileImageSrc;
             bannerObjectUrl.current = profileBannerSrc;
-            setProfile({ ...data, profileImageSrc, profileBannerSrc });
+            setProfile({ ...data, profileImageSrc, profileImageOriginalSrc, profileBannerSrc, profileBannerOriginalSrc });
         } catch (error) {
             console.error(error);
             setProfile(null);
