@@ -23,9 +23,10 @@ export const acceptTermsAndConditions = async () => {
 
 };
 
-export const uploadProfilePhoto = async (file: File) => {
+export const uploadProfilePhoto = async (file: File, sourceFile: File) => {
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("sourceFile", sourceFile);
     const response = await api.post("/user/profile/photo", formData, {
         headers: { "Content-Type": "multipart/form-data" },
     });
@@ -36,6 +37,11 @@ export const removeProfilePhoto = async () => {
     await api.delete("/user/profile/photo");
 };
 
+export const getProfilePhotoSource = async (): Promise<Blob> => {
+    const response = await api.get("/user/profile/photo/source", { responseType: "blob" });
+    return response.data as Blob;
+};
+
 export const getProfilePhoto = async (): Promise<Blob> => {
     const response = await api.get("/user/profile/photo", {
         responseType: "blob",
@@ -43,9 +49,10 @@ export const getProfilePhoto = async (): Promise<Blob> => {
     return response.data as Blob;
 };
 
-export const uploadProfileBanner = async (file: File) => {
+export const uploadProfileBanner = async (file: File, sourceFile: File) => {
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("sourceFile", sourceFile);
     const response = await api.post("/user/profile/banner", formData, {
         headers: { "Content-Type": "multipart/form-data" },
     });
@@ -54,6 +61,11 @@ export const uploadProfileBanner = async (file: File) => {
 
 export const removeProfileBanner = async () => {
     await api.delete("/user/profile/banner");
+};
+
+export const getProfileBannerSource = async (): Promise<Blob> => {
+    const response = await api.get("/user/profile/banner/source", { responseType: "blob" });
+    return response.data as Blob;
 };
 
 export const getProfileBanner = async (): Promise<Blob> => {
