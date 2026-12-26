@@ -77,10 +77,10 @@ export default function ProfilePage() {
             .catch(console.error);
     }, []);
 
-    const handleUploadPhoto = async (file: File) => {
+    const handleUploadPhoto = async (file: File, sourceFile: File) => {
         try {
             setPhotoUploading(true);
-            await uploadProfilePhoto(file);
+            await uploadProfilePhoto(file, sourceFile);
             await refreshProfile();
             setProfile(await getProfile());
             setToast({ type: "success", message: "Your profile picture has been updated." });
@@ -93,10 +93,10 @@ export default function ProfilePage() {
         }
     };
 
-    const handleUploadBanner = async (file: File) => {
+    const handleUploadBanner = async (file: File, sourceFile: File) => {
         try {
             setPhotoUploading(true);
-            await uploadProfileBanner(file);
+            await uploadProfileBanner(file, sourceFile);
             await refreshProfile();
             setProfile(await getProfile());
             setToast({ type: "success", message: "Your profile banner has been updated." });
@@ -152,7 +152,9 @@ export default function ProfilePage() {
             <ProfileCard
                 profile={profile}
                 profileImageSrc={sharedProfile?.profileImageSrc}
+                profileImageOriginalSrc={sharedProfile?.profileImageOriginalSrc}
                 profileBannerSrc={sharedProfile?.profileBannerSrc}
+                profileBannerOriginalSrc={sharedProfile?.profileBannerOriginalSrc}
                 onEdit={() => setOpen(true)}
                 onUpload={handleUploadPhoto}
                 onRemovePhoto={handleRemovePhoto}
