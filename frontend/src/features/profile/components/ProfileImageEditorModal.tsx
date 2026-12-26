@@ -14,7 +14,8 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
     const previewRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<{ pointerId: number; startX: number; startY: number; panX: number; panY: number } | null>(null);
     const [dragging, setDragging] = useState(false);
-    const [zoom, setZoom] = useState(1);
+    const DEFAULT_EDIT_ZOOM = 1.25;
+    const [zoom, setZoom] = useState(DEFAULT_EDIT_ZOOM);
     const [panX, setPanX] = useState(0);
     const [panY, setPanY] = useState(0);
     const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
@@ -161,7 +162,7 @@ export default function ProfileImageEditorModal({ source, kind, onClose, onSave 
                         <p className="text-sm text-slate-500">
                             {imageSize && (maxPanX > 0 || maxPanY > 0) ? "Drag the image inside the crop area to position it. Use zoom for finer framing." : "Your image already fills the crop area. Increase zoom to create room for repositioning."}
                         </p>
-                        <button type="button" onClick={() => { setZoom(1); setPanX(0); setPanY(0); }} className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"><RotateCcw size={15} /> Reset adjustments</button>
+                        <button type="button" onClick={() => { setZoom(DEFAULT_EDIT_ZOOM); setPanX(0); setPanY(0); }} className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"><RotateCcw size={15} /> Reset adjustments</button>
                         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
                     </div>
                     <canvas ref={canvasRef} className="hidden" />
