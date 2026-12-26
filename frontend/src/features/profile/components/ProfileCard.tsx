@@ -9,7 +9,9 @@ import ProfileImageEditorModal from "./ProfileImageEditorModal";
 type Props = {
     profile: Profile;
     profileImageSrc?: string | null;
+    profileImageOriginalSrc?: string | null;
     profileBannerSrc?: string | null;
+    profileBannerOriginalSrc?: string | null;
     onEdit: () => void;
     onUpload: (file: File) => Promise<void>;
     onRemovePhoto: () => Promise<void>;
@@ -22,7 +24,7 @@ type Props = {
 type EditorState = { kind: "photo" | "banner"; source: string } | null;
 
 export default function ProfileCard({
-    profile, profileImageSrc, profileBannerSrc, onEdit,
+    profile, profileImageSrc, profileImageOriginalSrc, profileBannerSrc, profileBannerOriginalSrc, onEdit,
     onUpload, onRemovePhoto, onUploadBanner, onRemoveBanner,
     uploading = false, onValidationError,
 }: Props) {
@@ -65,16 +67,16 @@ export default function ProfileCard({
     };
 
     const openExistingEditor = (kind: "photo" | "banner") => {
-        const source = kind === "photo" ? profileImageSrc : profileBannerSrc;
+        const source = kind === "photo" ? (profileImageOriginalSrc || profileImageSrc) : (profileBannerOriginalSrc || profileBannerSrc);
         if (!source) return;
         setEditor({ kind, source });
         setPhotoMenuOpen(false);
         setBannerMenuOpen(false);
     };
 
-    const saveEditedImage = async (file: File) => {
-        if (editor?.kind === "photo") await onUpload(file);
-        else if (editor?.kind === "banner") await onUploadBanner(file);
+    const saveEditedImage = async (file: File, sourceFile: File) => {
+        if (editor?.kind === "photo") await onUpload(file, sourceFile);
+        else if (editor?.kind === "banner") await onUploadBanner(file, sourceFile);
     };
 
     const handleDelete = async () => {
