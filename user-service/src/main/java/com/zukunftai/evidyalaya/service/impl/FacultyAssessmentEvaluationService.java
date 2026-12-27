@@ -1,5 +1,7 @@
 package com.zukunftai.evidyalaya.service.impl;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zukunftai.evidyalaya.database.*;
 import com.zukunftai.evidyalaya.exception.APIException;
 import com.zukunftai.evidyalaya.model.*;
@@ -25,17 +27,21 @@ public class FacultyAssessmentEvaluationService {
     private final AssessmentAnswerRepository answers;
     private final UserRepository users;
     private final NotificationService notificationService;
+    private final SchoolSettingRepository schoolSettings;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final String DEFAULT_GRADING_SCALE = "{\"mode\":\"PERCENTAGE\",\"percentageBands\":[{\"minPercentage\":90,\"maxPercentage\":100,\"grade\":\"A+\"},{\"minPercentage\":80,\"maxPercentage\":89.99,\"grade\":\"A\"},{\"minPercentage\":70,\"maxPercentage\":79.99,\"grade\":\"B+\"},{\"minPercentage\":60,\"maxPercentage\":69.99,\"grade\":\"B\"},{\"minPercentage\":50,\"maxPercentage\":59.99,\"grade\":\"C\"},{\"minPercentage\":40,\"maxPercentage\":49.99,\"grade\":\"D\"},{\"minPercentage\":0,\"maxPercentage\":39.99,\"grade\":\"F\"}],\"gpaBands\":[{\"minPercentage\":90,\"maxPercentage\":100,\"grade\":\"O\",\"points\":10},{\"minPercentage\":80,\"maxPercentage\":89.99,\"grade\":\"A+\",\"points\":9},{\"minPercentage\":70,\"maxPercentage\":79.99,\"grade\":\"A\",\"points\":8},{\"minPercentage\":60,\"maxPercentage\":69.99,\"grade\":\"B+\",\"points\":7},{\"minPercentage\":50,\"maxPercentage\":59.99,\"grade\":\"B\",\"points\":6},{\"minPercentage\":40,\"maxPercentage\":49.99,\"grade\":\"C\",\"points\":5},{\"minPercentage\":0,\"maxPercentage\":39.99,\"grade\":\"F\",\"points\":0}],\"maximumGpa\":10}";
 
     public FacultyAssessmentEvaluationService(AssessmentRepository assessments,
             AssessmentAttemptRepository attempts, AssessmentQuestionRepository questions,
             AssessmentAnswerRepository answers, UserRepository users,
-            NotificationService notificationService) {
+            NotificationService notificationService, SchoolSettingRepository schoolSettings) {
         this.assessments = assessments;
         this.attempts = attempts;
         this.questions = questions;
         this.answers = answers;
         this.users = users;
         this.notificationService = notificationService;
+        this.schoolSettings = schoolSettings;
     }
 
     @Transactional(readOnly = true)
@@ -128,7 +134,22 @@ public class FacultyAssessmentEvaluationService {
         }
 
         boolean republishing = assessment.isResultsPublished();
-        allAttempts.forEach(attempt -> attempt.setPublishedScore(attempt.getScore()));
+        String gradingScaleSnapshot = schoolSettings.findById("academic.gradingScale")
+                .map(SchoolSetting::getSettingValue).filter(value -> value != null && !value.isBlank())
+                .orElse(DEFAULT_GRADING_SCALE);
+        for (AssessmentAttempt attempt : allAttempts) {
+            BigDecimal publishedScore = attempt.getScore() == null ? BigDecimal.ZERO : attempt.getScore();
+            BigDecimal totalMarks = assessment.getTotalMarks();
+            if (totalMarks == null || totalMarks.signum() <= 0) throw error("Assessment total marks must be greater than zero before publishing results.", HttpStatus.CONFLICT, "ASSESSMENT_INVALID_TOTAL_MARKS");
+            BigDecimal percentage = publishedScore.multiply(BigDecimal.valueOf(100)).divide(totalMarks, 2, java.math.RoundingMode.HALF_UP);
+            PublishedGrade grade = resolvePublishedGrade(percentage, gradingScaleSnapshot);
+            attempt.setPublishedScore(publishedScore);
+            attempt.setPublishedPercentage(percentage);
+            attempt.setPublishedGrade(grade.grade());
+            attempt.setPublishedGpa(grade.gpa());
+            attempt.setPublishedGradingMode(grade.mode());
+            attempt.setPublishedGradingScale(gradingScaleSnapshot);
+        }
         if (!allAttempts.isEmpty()) {
             attempts.saveAll(allAttempts);
         }
@@ -173,6 +194,9 @@ public class FacultyAssessmentEvaluationService {
                         BigDecimal percentage = publishedScore.multiply(BigDecimal.valueOf(100))
                                 .divide(totalMarks, 2, java.math.RoundingMode.HALF_UP);
                         resultData.put("resultPercentage", percentage.toPlainString());
+                        if (attempt.getPublishedGrade() != null) resultData.put("resultGrade", attempt.getPublishedGrade());
+                        if (attempt.getPublishedGpa() != null) resultData.put("resultGpa", attempt.getPublishedGpa().toPlainString());
+                        if (attempt.getPublishedGradingMode() != null) resultData.put("gradingMode", attempt.getPublishedGradingMode());
                     }
                 }
                 recipientEmailData.put(student.getId(), resultData);
@@ -206,6 +230,28 @@ public class FacultyAssessmentEvaluationService {
         }
     }
 
+    private PublishedGrade resolvePublishedGrade(BigDecimal percentage, String scaleJson) {
+        try {
+            JsonNode root = objectMapper.readTree(scaleJson);
+            String mode = root.path("mode").asText("PERCENTAGE");
+            String bandsKey = "GPA".equals(mode) ? "gpaBands" : "percentageBands";
+            for (JsonNode band : root.path(bandsKey)) {
+                BigDecimal min = band.path("minPercentage").decimalValue();
+                BigDecimal max = band.path("maxPercentage").decimalValue();
+                if (percentage.compareTo(min) >= 0 && percentage.compareTo(max) <= 0) {
+                    BigDecimal gpa = "GPA".equals(mode) ? band.path("points").decimalValue() : null;
+                    return new PublishedGrade(mode, band.path("grade").asText(), gpa);
+                }
+            }
+            throw error("The selected grading scale does not cover " + percentage.toPlainString() + "%. Update the grade bands before publishing results.", HttpStatus.CONFLICT, "GRADING_SCALE_RANGE_NOT_COVERED");
+        } catch (APIException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw error("The configured grading scale is invalid. Review Academic Settings before publishing.", HttpStatus.CONFLICT, "INVALID_GRADING_SCALE");
+        }
+    }
+
+    private record PublishedGrade(String mode, String grade, BigDecimal gpa) {}
     private void recalculateScore(AssessmentAttempt attempt) {
         BigDecimal score = answers.findByAttemptIdOrderByQuestionPositionAsc(attempt.getId()).stream()
                 .map(AssessmentAnswer::getMarksAwarded).filter(Objects::nonNull)
