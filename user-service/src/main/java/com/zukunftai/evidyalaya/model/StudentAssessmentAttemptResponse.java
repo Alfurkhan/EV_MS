@@ -17,6 +17,10 @@ public class StudentAssessmentAttemptResponse {
     private boolean resultsPublished;
     private java.math.BigDecimal score;
     private java.math.BigDecimal totalMarks;
+    private java.math.BigDecimal resultPercentage;
+    private String resultGrade;
+    private java.math.BigDecimal resultGpa;
+    private String gradingMode;
     private List<StudentAssessmentQuestionResponse> questions;
     private List<StudentAssessmentAnswerResponse> answers;
 }
