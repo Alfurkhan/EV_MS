@@ -22,4 +22,6 @@ public class StudentResponse {
     private boolean accountLocked;
 
     private boolean emailVerified;
+
+    private String profileImageUrl;
 }
