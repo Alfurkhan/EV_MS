@@ -45,6 +45,21 @@ public class AssessmentAttempt {
     @Column(name = "published_score", precision = 8, scale = 2)
     private BigDecimal publishedScore;
 
+    @Column(name = "published_percentage", precision = 6, scale = 2)
+    private BigDecimal publishedPercentage;
+
+    @Column(name = "published_grade", length = 40)
+    private String publishedGrade;
+
+    @Column(name = "published_gpa", precision = 6, scale = 2)
+    private BigDecimal publishedGpa;
+
+    @Column(name = "published_grading_mode", length = 20)
+    private String publishedGradingMode;
+
+    @Column(name = "published_grading_scale", columnDefinition = "TEXT")
+    private String publishedGradingScale;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
