@@ -35,6 +35,7 @@ class FacultyAssessmentResultEmailSnapshotTest {
     @Mock private AssessmentAnswerRepository answers;
     @Mock private UserRepository users;
     @Mock private NotificationService notificationService;
+    @Mock private SchoolSettingRepository schoolSettings;
 
     @InjectMocks
     private FacultyAssessmentEvaluationService service;
@@ -82,6 +83,10 @@ class FacultyAssessmentResultEmailSnapshotTest {
         assertEquals("8.00", snapshot.get("resultScore"));
         assertEquals("10.00", snapshot.get("resultTotalMarks"));
         assertEquals("80.00", snapshot.get("resultPercentage"));
+        assertEquals("A", snapshot.get("resultGrade"));
+        assertEquals("PERCENTAGE", snapshot.get("gradingMode"));
+        assertEquals(new BigDecimal("80.00"), attempt.getPublishedPercentage());
+        assertEquals("A", attempt.getPublishedGrade());
         assertEquals(new BigDecimal("8.00"), attempt.getPublishedScore());
     }
 }
