@@ -1,5 +1,6 @@
 import type { Faculty } from "../types/faculty";
 import FacultyActionsMenu from "./FacultyActionsMenu";
+import UserAvatar from "../../../components/common/UserAvatar";
 
 interface FacultyRowProps {
     faculty: Faculty;
@@ -64,15 +65,7 @@ export default function FacultyRow({
         <tr className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50">
             {/* Faculty */}
             <td className="px-6 py-4">
-                <div className="flex items-center gap-3">
-                    <div
-                        className="
-                            flex h-10 w-10 shrink-0 items-center justify-center
-                            rounded-full bg-brand-soft text-sm font-semibold text-brand
-                        "
-                    >
-                        {getInitials(faculty.fullName)}
-                    </div>
+                <UserAvatar name={faculty.fullName} imageUrl={faculty.profileImageUrl} className="h-10 w-10" />
 
                     <div className="min-w-0">
                         <p className="truncate font-medium text-slate-800">
