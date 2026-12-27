@@ -1,6 +1,7 @@
 import { useState } from "react";
 import SchoolProfileSettings from "../components/settings/SchoolProfileSettings";
 import AppearanceSettings from "../components/settings/AppearanceSettings";
+import AcademicSettings from "../components/settings/AcademicSettings";
 import {
     Activity,
     Bell,
@@ -178,6 +179,8 @@ export default function Settings() {
                         <SchoolProfileSettings />
                     ) : selectedCategory.id === "appearance" ? (
                         <AppearanceSettings />
+                    ) : selectedCategory.id === "academic" ? (
+                        <AcademicSettings />
                     ) : (
                         <div className="flex min-h-64 flex-col items-center justify-center px-4 py-10 text-center">
                             <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
