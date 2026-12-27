@@ -548,6 +548,7 @@ public class UserServiceImpl implements UserService {
                                 .accountEnabled(user.isAccountEnabled())
                                 .accountLocked(user.isAccountLocked())
                                 .emailVerified(user.isEmailVerified())
+                                .profileImageUrl(user.getProfileImagePath() == null ? null : "/user/" + user.getId() + "/profile/photo")
                                 .build()
                 )
                 .toList();
@@ -966,6 +967,7 @@ public class UserServiceImpl implements UserService {
                                 .accountEnabled(user.isAccountEnabled())
                                 .accountLocked(user.isAccountLocked())
                                 .emailVerified(user.isEmailVerified())
+                                .profileImageUrl(user.getProfileImagePath() == null ? null : "/user/" + user.getId() + "/profile/photo")
                                 .build()
                 )
                 .toList();
