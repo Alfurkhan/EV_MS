@@ -25,17 +25,38 @@ type Props = {
 type EditorState = { kind: "photo" | "banner"; source: string } | null;
 
 const bannerDoodles = [
-    { Icon: BookOpen, position: "left-[6%] top-7", rotate: "-rotate-12", size: 28 },
-    { Icon: GraduationCap, position: "left-[22%] top-16", rotate: "rotate-12", size: 34 },
-    { Icon: Calculator, position: "left-[39%] top-5", rotate: "-rotate-6", size: 25 },
-    { Icon: FlaskConical, position: "left-[56%] top-14", rotate: "rotate-12", size: 29 },
-    { Icon: Lightbulb, position: "left-[73%] top-6", rotate: "-rotate-12", size: 27 },
-    { Icon: Microscope, position: "right-[5%] top-16", rotate: "rotate-6", size: 31 },
-    { Icon: Pencil, position: "left-[13%] bottom-5", rotate: "rotate-45", size: 23 },
-    { Icon: Ruler, position: "left-[31%] bottom-5", rotate: "-rotate-12", size: 27 },
-    { Icon: Globe, position: "left-[49%] bottom-4", rotate: "rotate-12", size: 27 },
-    { Icon: Atom, position: "left-[67%] bottom-5", rotate: "-rotate-6", size: 29 },
-    { Icon: Notebook, position: "right-[17%] bottom-4", rotate: "rotate-6", size: 25 },
+    { Icon: BookOpen, left: 3, top: 12, rotate: -16, size: 19 },
+    { Icon: Calculator, left: 14, top: 8, rotate: 9, size: 17 },
+    { Icon: GraduationCap, left: 26, top: 15, rotate: -8, size: 22 },
+    { Icon: FlaskConical, left: 39, top: 7, rotate: 12, size: 19 },
+    { Icon: Lightbulb, left: 51, top: 14, rotate: -13, size: 18 },
+    { Icon: Microscope, left: 64, top: 7, rotate: 10, size: 21 },
+    { Icon: Globe, left: 77, top: 14, rotate: -9, size: 18 },
+    { Icon: Notebook, left: 90, top: 8, rotate: 7, size: 20 },
+    { Icon: Pencil, left: 8, top: 39, rotate: 32, size: 17 },
+    { Icon: Atom, left: 20, top: 43, rotate: -12, size: 20 },
+    { Icon: Ruler, left: 33, top: 37, rotate: 18, size: 19 },
+    { Icon: BookOpen, left: 46, top: 44, rotate: -7, size: 18 },
+    { Icon: GraduationCap, left: 58, top: 37, rotate: 13, size: 21 },
+    { Icon: Calculator, left: 71, top: 44, rotate: -15, size: 17 },
+    { Icon: FlaskConical, left: 84, top: 38, rotate: 8, size: 20 },
+    { Icon: Lightbulb, left: 96, top: 45, rotate: -10, size: 17 },
+    { Icon: Microscope, left: 2, top: 70, rotate: 11, size: 19 },
+    { Icon: Globe, left: 15, top: 76, rotate: -14, size: 18 },
+    { Icon: Notebook, left: 28, top: 68, rotate: 8, size: 20 },
+    { Icon: Pencil, left: 41, top: 77, rotate: -28, size: 17 },
+    { Icon: Atom, left: 53, top: 69, rotate: 12, size: 20 },
+    { Icon: BookOpen, left: 66, top: 76, rotate: -9, size: 18 },
+    { Icon: Ruler, left: 79, top: 68, rotate: 16, size: 19 },
+    { Icon: GraduationCap, left: 92, top: 77, rotate: -11, size: 21 },
+    { Icon: Calculator, left: 5, top: 91, rotate: 8, size: 16 },
+    { Icon: FlaskConical, left: 23, top: 91, rotate: -12, size: 18 },
+    { Icon: Lightbulb, left: 37, top: 90, rotate: 10, size: 17 },
+    { Icon: Microscope, left: 50, top: 91, rotate: -8, size: 19 },
+    { Icon: Globe, left: 64, top: 90, rotate: 14, size: 17 },
+    { Icon: Notebook, left: 77, top: 91, rotate: -6, size: 18 },
+    { Icon: Pencil, left: 89, top: 90, rotate: 25, size: 17 },
+    { Icon: Atom, left: 97, top: 69, rotate: -14, size: 18 },
 ];
 
 
@@ -120,8 +141,10 @@ export default function ProfileCard({
                     <div className="absolute inset-0 rounded-t-2xl bg-slate-950/5" />
                     {!profileBannerSrc && (
                         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-t-2xl">
-                            {bannerDoodles.map(({ Icon, position, rotate, size }, index) => (
-                                <Icon key={index} size={size} strokeWidth={1.5} className={`absolute ${position} ${rotate} text-white/35 drop-shadow-sm`} />
+                            {bannerDoodles.map(({ Icon, left, top, rotate, size }, index) => (
+                                <Icon key={index} size={size} strokeWidth={1.6}
+                                    style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-50%, -50%) rotate(${rotate}deg)` }}
+                                    className="absolute text-white/40 drop-shadow-sm" />
                             ))}
                             <div className="absolute inset-0 bg-gradient-to-r from-white/[0.03] via-transparent to-slate-950/[0.04]" />
                         </div>
