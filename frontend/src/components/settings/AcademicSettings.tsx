@@ -126,7 +126,7 @@ export default function AcademicSettings() {
         </div>
         <div className="divide-y divide-slate-100">
           {sortedBands.map((band) => {
-            const originalIndex = bands.indexOf(band);
+            const originalIndex = bands.findIndex(item => item === band);
             return <div key={originalIndex} className={`grid gap-3 px-4 py-3 sm:grid-cols-12 sm:items-center ${scale.mode === "GPA" ? "" : ""}`}>
               <label className="text-xs font-medium text-slate-500 sm:col-span-4"><span className="mb-1 block sm:hidden">Grade label</span><input className={inputClass} value={band.grade} onChange={e => scale.mode === "PERCENTAGE" ? updatePercentageBand(originalIndex, { grade: e.target.value }) : updateGpaBand(originalIndex, { grade: e.target.value })}/></label>
               <label className="text-xs font-medium text-slate-500 sm:col-span-3"><span className="mb-1 block sm:hidden">Minimum percentage</span><input type="number" min="0" max="100" step="0.01" className={inputClass} value={band.minPercentage} onChange={e => scale.mode === "PERCENTAGE" ? updatePercentageBand(originalIndex, { minPercentage: Number(e.target.value) }) : updateGpaBand(originalIndex, { minPercentage: Number(e.target.value) })}/></label>
