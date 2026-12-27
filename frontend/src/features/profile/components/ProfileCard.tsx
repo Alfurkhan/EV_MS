@@ -24,40 +24,30 @@ type Props = {
 
 type EditorState = { kind: "photo" | "banner"; source: string } | null;
 
-const bannerDoodles = [
-    { Icon: BookOpen, left: 3, top: 12, rotate: -16, size: 19 },
-    { Icon: Calculator, left: 14, top: 8, rotate: 9, size: 17 },
-    { Icon: GraduationCap, left: 26, top: 15, rotate: -8, size: 22 },
-    { Icon: FlaskConical, left: 39, top: 7, rotate: 12, size: 19 },
-    { Icon: Lightbulb, left: 51, top: 14, rotate: -13, size: 18 },
-    { Icon: Microscope, left: 64, top: 7, rotate: 10, size: 21 },
-    { Icon: Globe, left: 77, top: 14, rotate: -9, size: 18 },
-    { Icon: Notebook, left: 90, top: 8, rotate: 7, size: 20 },
-    { Icon: Pencil, left: 8, top: 39, rotate: 32, size: 17 },
-    { Icon: Atom, left: 20, top: 43, rotate: -12, size: 20 },
-    { Icon: Ruler, left: 33, top: 37, rotate: 18, size: 19 },
-    { Icon: BookOpen, left: 46, top: 44, rotate: -7, size: 18 },
-    { Icon: GraduationCap, left: 58, top: 37, rotate: 13, size: 21 },
-    { Icon: Calculator, left: 71, top: 44, rotate: -15, size: 17 },
-    { Icon: FlaskConical, left: 84, top: 38, rotate: 8, size: 20 },
-    { Icon: Lightbulb, left: 96, top: 45, rotate: -10, size: 17 },
-    { Icon: Microscope, left: 2, top: 70, rotate: 11, size: 19 },
-    { Icon: Globe, left: 15, top: 76, rotate: -14, size: 18 },
-    { Icon: Notebook, left: 28, top: 68, rotate: 8, size: 20 },
-    { Icon: Pencil, left: 41, top: 77, rotate: -28, size: 17 },
-    { Icon: Atom, left: 53, top: 69, rotate: 12, size: 20 },
-    { Icon: BookOpen, left: 66, top: 76, rotate: -9, size: 18 },
-    { Icon: Ruler, left: 79, top: 68, rotate: 16, size: 19 },
-    { Icon: GraduationCap, left: 92, top: 77, rotate: -11, size: 21 },
-    { Icon: Calculator, left: 5, top: 91, rotate: 8, size: 16 },
-    { Icon: FlaskConical, left: 23, top: 91, rotate: -12, size: 18 },
-    { Icon: Lightbulb, left: 37, top: 90, rotate: 10, size: 17 },
-    { Icon: Microscope, left: 50, top: 91, rotate: -8, size: 19 },
-    { Icon: Globe, left: 64, top: 90, rotate: 14, size: 17 },
-    { Icon: Notebook, left: 77, top: 91, rotate: -6, size: 18 },
-    { Icon: Pencil, left: 89, top: 90, rotate: 25, size: 17 },
-    { Icon: Atom, left: 97, top: 69, rotate: -14, size: 18 },
+const doodleIcons = [
+    BookOpen, Calculator, FlaskConical, Lightbulb, Microscope,
+    Ruler, Globe, Atom, Notebook, GraduationCap, Pencil,
 ];
+
+const bannerDoodles = Array.from({ length: 35 * 7 }, (_, index) => {
+    const column = index % 35;
+    const row = Math.floor(index / 35);
+    // Stable per-cell variation keeps the wallpaper organic without leaving large gaps.
+    const seed = (value: number) => {
+        const raw = Math.sin(value * 127.1 + 311.7) * 43758.5453;
+        return raw - Math.floor(raw);
+    };
+    const jitterX = (seed(index + 1) - 0.5) * 0.22;
+    const jitterY = (seed(index + 401) - 0.5) * 0.2;
+
+    return {
+        Icon: doodleIcons[(column * 3 + row * 5 + index) % doodleIcons.length],
+        left: ((column + 0.5 + jitterX) / 35) * 100,
+        top: ((row + 0.5 + jitterY) / 7) * 100,
+        rotate: Math.round(seed(index + 801) * 54 - 27),
+        size: 15 + Math.round(seed(index + 1201) * 4),
+    };
+});
 
 
 export default function ProfileCard({
