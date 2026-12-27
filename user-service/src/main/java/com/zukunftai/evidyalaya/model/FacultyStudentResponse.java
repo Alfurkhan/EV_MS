@@ -18,4 +18,5 @@ public class FacultyStudentResponse {
     private Long sectionId;
     private String sectionName;
     private boolean enrollmentActive;
+    private String profileImageUrl;
 }
