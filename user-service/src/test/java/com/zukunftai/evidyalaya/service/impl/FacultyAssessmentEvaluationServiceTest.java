@@ -35,6 +35,7 @@ class FacultyAssessmentEvaluationServiceTest {
     @Mock private AssessmentAnswerRepository answers;
     @Mock private UserRepository users;
     @Mock private NotificationService notificationService;
+    @Mock private SchoolSettingRepository schoolSettings;
 
     @InjectMocks
     private FacultyAssessmentEvaluationService service;
@@ -53,6 +54,10 @@ class FacultyAssessmentEvaluationServiceTest {
         assertEquals(true, fixture.assessment().isResultsPublished());
         assertEquals(0L, fixture.assessment().getPublishedResultsRevision());
         assertEquals(new BigDecimal("8.00"), fixture.attempt().getPublishedScore());
+        assertEquals(new BigDecimal("80.00"), fixture.attempt().getPublishedPercentage());
+        assertEquals("A", fixture.attempt().getPublishedGrade());
+        assertEquals("PERCENTAGE", fixture.attempt().getPublishedGradingMode());
+        org.junit.jupiter.api.Assertions.assertNotNull(fixture.attempt().getPublishedGradingScale());
         ArgumentCaptor<NotificationCommand> command = ArgumentCaptor.forClass(NotificationCommand.class);
         verify(notificationService).createForUsers(anyList(), command.capture());
         assertEquals("RESULT", command.getValue().sourceType());
