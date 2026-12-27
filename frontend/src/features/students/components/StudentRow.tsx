@@ -68,7 +68,8 @@ export default function StudentRow({
         <tr className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50">
             {/* Student */}
             <td className="px-6 py-4">
-                <UserAvatar name={student.fullName} imageUrl={student.profileImageUrl} className="h-10 w-10" />
+                <div className="flex items-center gap-3">
+                    <UserAvatar name={student.fullName} imageUrl={student.profileImageUrl} className="h-10 w-10" />
 
                     <div className="min-w-0">
                         <p className="truncate font-medium text-slate-800">
