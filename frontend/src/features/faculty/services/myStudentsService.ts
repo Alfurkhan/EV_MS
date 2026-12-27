@@ -6,6 +6,7 @@ export type FacultyStudent = {
     email: string;
     countryCode: string | null;
     phoneNumber: string | null;
+    profileImageUrl?: string | null;
     academicYearId: number;
     academicYearName: string;
     gradeId: number;
