@@ -3,7 +3,7 @@ import type { Profile } from "../types/profile";
 import {
     Camera, Pencil, GraduationCap, BadgeCheck, UserRound, Trash2,
     Upload, SlidersHorizontal, Info, BookOpen, Calculator, FlaskConical,
-    GraduationCap, Lightbulb, Microscope, Pencil, Ruler, Globe, Atom, Notebook
+    Lightbulb, Microscope, Ruler, Globe, Atom, Notebook
 } from "lucide-react";
 import ProfileImageEditorModal from "./ProfileImageEditorModal";
 
@@ -14,9 +14,9 @@ type Props = {
     profileBannerSrc?: string | null;
     profileBannerOriginalSrc?: string | null;
     onEdit: () => void;
-    onUpload: (file: File) => Promise<void>;
+    onUpload: (file: File, sourceFile: File) => Promise<void>;
     onRemovePhoto: () => Promise<void>;
-    onUploadBanner: (file: File) => Promise<void>;
+    onUploadBanner: (file: File, sourceFile: File) => Promise<void>;
     onRemoveBanner: () => Promise<void>;
     uploading?: boolean;
     onValidationError: (message: string) => void;
