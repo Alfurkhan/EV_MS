@@ -66,7 +66,7 @@ class AssessmentLiquibaseMigrationTest {
             assertTrue(constraintExists(connection, "fk_attempt_student"));
             assertTrue(constraintExists(connection, "fk_answer_evaluated_by"));
 
-            assertEquals(9, assessmentChangeSetCount(connection));
+            assertEquals(10, assessmentChangeSetCount(connection));
         }
     }
 
