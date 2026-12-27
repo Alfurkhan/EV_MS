@@ -118,6 +118,7 @@ public class FacultyStudentsController {
                 .email(student.getEmail())
                 .countryCode(student.getCountryCode())
                 .phoneNumber(student.getPhoneNumber())
+                .profileImageUrl(student.getProfileImagePath() == null ? null : "/user/" + student.getId() + "/profile/photo")
                 .academicYearId(year.getId())
                 .academicYearName(year.getName())
                 .gradeId(grade.getId())
