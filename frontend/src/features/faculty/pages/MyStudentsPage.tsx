@@ -5,6 +5,7 @@ import { getMyStudents, getMyStudentGrades, type FacultyStudent, type FacultyStu
 import ContextualReportButton from "../../reports/components/ContextualReportButton";
 import toast from "react-hot-toast";
 import { getSectionsByGrade, type Section } from "../../academic/services/sectionService";
+import UserAvatar from "../../../components/common/UserAvatar";
 
 function initials(name: string) {
     return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("");
@@ -130,7 +131,7 @@ export default function MyStudentsPage() {
                     <th className="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Actions</th>
                 </tr></thead>
                 <tbody>{filtered.map(s => <tr key={s.studentId} className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50">
-                    <td className="px-6 py-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand">{initials(s.fullName)}</div><div className="min-w-0"><p className="truncate font-medium text-slate-800">{s.fullName}</p><p className="mt-0.5 text-xs text-slate-400">ID: {s.studentId}</p></div></div></td>
+                    <td className="px-6 py-4"><div className="flex items-center gap-3"><UserAvatar name={s.fullName} imageUrl={s.profileImageUrl} className="h-10 w-10" /><div className="min-w-0"><p className="truncate font-medium text-slate-800">{s.fullName}</p><p className="mt-0.5 text-xs text-slate-400">ID: {s.studentId}</p></div></div></td>
                     <td className="px-6 py-4"><p className="max-w-[240px] truncate text-sm text-slate-600">{s.email || "—"}</p></td>
                     <td className="px-6 py-4"><p className="text-sm text-slate-600">{s.phoneNumber ? `${s.countryCode ?? ""} ${s.phoneNumber}`.trim() : "—"}</p></td>
                     <td className="px-6 py-4"><p className="text-sm font-medium text-slate-700">{s.gradeName || "—"}</p></td>
@@ -143,7 +144,7 @@ export default function MyStudentsPage() {
 
         {detailsStudent && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" onMouseDown={e => {if(e.target === e.currentTarget) setDetailsStudent(null);}}>
             <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl">
-                <div className="flex items-start justify-between border-b border-slate-200 px-6 py-5"><div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-base font-semibold text-brand">{initials(detailsStudent.fullName)}</div><div><h2 className="font-semibold text-slate-800">{detailsStudent.fullName}</h2><p className="text-xs text-slate-400">Student ID: {detailsStudent.studentId}</p></div></div><button type="button" onClick={() => setDetailsStudent(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"><X size={18}/></button></div>
+                <div className="flex items-start justify-between border-b border-slate-200 px-6 py-5"><div className="flex items-center gap-3"><UserAvatar name={detailsStudent.fullName} imageUrl={detailsStudent.profileImageUrl} className="h-12 w-12 text-base" /><div><h2 className="font-semibold text-slate-800">{detailsStudent.fullName}</h2><p className="text-xs text-slate-400">Student ID: {detailsStudent.studentId}</p></div></div><button type="button" onClick={() => setDetailsStudent(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"><X size={18}/></button></div>
                 <div className="space-y-4 px-6 py-5"><div className="flex items-center gap-3 text-sm text-slate-600"><Mail size={17} className="text-slate-400"/><span>{detailsStudent.email || "No email available"}</span></div><div className="flex items-center gap-3 text-sm text-slate-600"><Phone size={17} className="text-slate-400"/><span>{detailsStudent.phoneNumber ? `${detailsStudent.countryCode ?? ""} ${detailsStudent.phoneNumber}`.trim() : "No phone available"}</span></div><div className="flex items-center gap-3 text-sm text-slate-600"><GraduationCap size={17} className="text-slate-400"/><span>{detailsStudent.gradeName} · Section {detailsStudent.sectionName}</span></div><div className="flex items-center gap-3 text-sm"><span className="inline-flex rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand">Active Enrollment</span></div></div>
                 <div className="flex justify-end border-t border-slate-200 px-6 py-4"><button type="button" onClick={() => setDetailsStudent(null)} className="rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover">Close</button></div>
             </div>
