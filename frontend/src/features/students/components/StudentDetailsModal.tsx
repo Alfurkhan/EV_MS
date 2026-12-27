@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import type { Student } from "../types/student";
+import UserAvatar from "../../../components/common/UserAvatar";
 
 interface StudentDetailsModalProps {
     open: boolean;
@@ -110,110 +111,7 @@ export default function StudentDetailsModal({
                 }
             }}
         >
-            <div
-                className="
-                    flex
-                    max-h-[90vh]
-                    w-full
-                    max-w-2xl
-                    flex-col
-                    overflow-hidden
-                    rounded-2xl
-                    border
-                    border-slate-200
-                    bg-white
-                    shadow-2xl
-                "
-            >
-                {/* HEADER */}
-
-                <div
-                    className="
-                        flex
-                        shrink-0
-                        items-center
-                        justify-between
-                        border-b
-                        border-slate-200
-                        px-6
-                        py-5
-                    "
-                >
-                    <div>
-                        <h2
-                            id="student-details-title"
-                            className="
-                                text-xl
-                                font-semibold
-                                text-slate-800
-                            "
-                        >
-                            Student Details
-                        </h2>
-
-                        <p className="mt-1 text-sm text-slate-500">
-                            View student account and academic information.
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close student details"
-                        className="
-                            rounded-lg
-                            p-2
-                            text-slate-400
-                            transition
-                            hover:bg-slate-100
-                            hover:text-slate-700
-                        "
-                    >
-                        <X size={20} />
-                    </button>
-                </div>
-
-                {/* CONTENT */}
-
-                <div
-                    className="
-                        min-h-0
-                        overflow-y-auto
-                        px-6
-                        py-6
-                    "
-                >
-                    {/* STUDENT PROFILE */}
-
-                    <div
-                        className="
-                            flex
-                            items-center
-                            gap-4
-                            rounded-2xl
-                            border
-                            border-slate-200
-                            bg-slate-50
-                            p-5
-                        "
-                    >
-                        <div
-                            className="
-                                flex
-                                h-16
-                                w-16
-                                shrink-0
-                                items-center
-                                justify-center
-                                rounded-full
-                                bg-brand-soft
-                                text-lg
-                                font-semibold
-                                text-brand
-                            "
-                        >
-                            {getInitials(student.fullName)}
-                        </div>
+            <UserAvatar name={student.fullName} imageUrl={student.profileImageUrl} className="h-16 w-16 text-lg" />
 
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
