@@ -45,7 +45,7 @@ const categories: SettingsCategory[] = [
         title: "Academic settings",
         description: "Academic year and grading",
         icon: GraduationCap,
-        details: "Choose the default academic year and configure academic calendar and grading preferences.",
+        details: "Review the active academic year and configure the grading system used for assessment results.",
     },
     {
         id: "attendance",
