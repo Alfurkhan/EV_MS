@@ -16,6 +16,7 @@ export interface StudentUser {
     accountEnabled: boolean;
     accountLocked: boolean;
     emailVerified: boolean;
+    profileImageUrl?: string | null;
 }
 
 /*
