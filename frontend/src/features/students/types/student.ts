@@ -10,6 +10,7 @@ export interface Student {
     accountEnabled: boolean;
     accountLocked: boolean;
     emailVerified: boolean;
+    profileImageUrl?: string | null;
 
     enrollment: StudentEnrollment | null;
 }
