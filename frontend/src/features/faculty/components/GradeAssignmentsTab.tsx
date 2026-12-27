@@ -11,6 +11,8 @@ import { getSectionsByGrade, type Section } from "../../academic/services/sectio
 import { getSubjectsForGrade, type Subject as GradeSubject } from "../../academic/services/subjectService";
 import { getFaculties, type Faculty } from "../../courses/services/subjectService";
 import api from "../../../api/axios";
+import UserAvatar from "../../../components/common/UserAvatar";
+import type { Faculty as FacultyDirectoryProfile } from "../types/faculty";
 
 interface Assignment {
     id: number;
@@ -43,10 +45,10 @@ type AssignmentGroup = {
     rows: Assignment[];
 };
 
-const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
 const formatSections = (names: string[]) => names.length > 2 ? `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}` : names.join(", ");
 
-export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: number }) {
+export default function GradeAssignmentsTab({ refreshKey = 0, facultyProfiles = [] }: { refreshKey?: number; facultyProfiles?: FacultyDirectoryProfile[] }) {
+    const facultyProfileById = useMemo(() => new Map(facultyProfiles.map((faculty) => [faculty.id, faculty])), [facultyProfiles]);
     const [years, setYears] = useState<AcademicYear[]>([]);
     const [faculties, setFaculties] = useState<Faculty[]>([]);
     const [grades, setGrades] = useState<Grade[]>([]);
@@ -353,7 +355,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
                                     <tr key={group.key} className="align-middle hover:bg-slate-50/70">
                                         <td className="px-4 py-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand">{initials(group.facultyName)}</div>
+                                                <UserAvatar name={group.facultyName} imageUrl={facultyProfileById.get(group.facultyId)?.profileImageUrl} className="h-10 w-10" />
                                                 <div className="min-w-0"><p className="font-semibold text-slate-800">{group.facultyName}</p><p className="max-w-[190px] truncate text-xs text-slate-400">{group.facultyEmail}</p></div>
                                             </div>
                                         </td>
@@ -431,7 +433,7 @@ export default function GradeAssignmentsTab({ refreshKey = 0 }: { refreshKey?: n
                 <section role="dialog" aria-modal="true" className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
                     <div className="flex items-start justify-between"><div><h3 className="text-lg font-semibold text-slate-900">View Grade Assignment</h3><p className="mt-1 text-sm text-slate-500">Teaching allocation details</p></div><button type="button" onClick={() => setViewGroup(null)} aria-label="Close" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button></div>
                     <div className="mt-5 flex items-center gap-4 rounded-2xl bg-slate-50 p-5">
-                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-soft text-lg font-semibold text-brand">{initials(viewGroup.facultyName)}</div>
+                        <UserAvatar name={viewGroup.facultyName} imageUrl={facultyProfileById.get(viewGroup.facultyId)?.profileImageUrl} className="h-16 w-16 text-lg" />
                         <div className="min-w-0"><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Faculty</p><h4 className="mt-1 text-xl font-semibold text-slate-900">{viewGroup.facultyName}</h4><p className="mt-0.5 text-sm text-slate-500">{viewGroup.facultyEmail}</p></div>
                     </div>
                     <dl className="mt-5 grid grid-cols-2 gap-4 text-sm"><div><dt className="text-slate-500">Academic Year</dt><dd className="mt-1 font-semibold text-slate-800">{viewGroup.academicYearName}</dd></div><div><dt className="text-slate-500">Grade</dt><dd className="mt-1 font-semibold text-slate-800">{viewGroup.gradeName}</dd></div><div className="col-span-2"><dt className="text-slate-500">Subject</dt><dd className="mt-1 font-semibold text-slate-800">{viewGroup.subjectName} ({viewGroup.subjectCode})</dd></div></dl>
