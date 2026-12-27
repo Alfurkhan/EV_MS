@@ -1,5 +1,7 @@
 package com.zukunftai.evidyalaya.service.impl;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zukunftai.evidyalaya.database.SchoolSetting;
 import com.zukunftai.evidyalaya.database.SchoolSettingAudit;
 import com.zukunftai.evidyalaya.database.User;
@@ -52,6 +54,7 @@ public class SchoolSettingsServiceImpl implements SchoolSettingsService {
     private final SchoolSettingRepository settingsRepository;
     private final SchoolSettingAuditRepository auditRepository;
     private final UserRepository userRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
     @Transactional(readOnly = true)
@@ -125,6 +128,7 @@ public class SchoolSettingsServiceImpl implements SchoolSettingsService {
     }
 
     private void validateSettingValue(String key, String value) {
+        if (key.equals("academic.gradingScale")) validateGradingScale(value);
         if (key.equals("theme.palette")
                 && !Set.of("ocean-blue", "emerald-green", "royal-violet", "teal", "sunrise-amber", "custom")
                 .contains(value)) {
@@ -177,6 +181,35 @@ public class SchoolSettingsServiceImpl implements SchoolSettingsService {
         }
     }
 
+    private void validateGradingScale(String value) {
+        try {
+            JsonNode root = objectMapper.readTree(value);
+            String mode = root.path("mode").asText();
+            if (!mode.equals("PERCENTAGE") && !mode.equals("GPA")) throw new IllegalArgumentException("Choose a supported grading mode.");
+            String field = mode.equals("GPA") ? "gpaBands" : "percentageBands";
+            JsonNode bands = root.path(field);
+            if (!bands.isArray() || bands.isEmpty()) throw new IllegalArgumentException("At least one grade band is required.");
+            double maximumGpa = root.path("maximumGpa").asDouble(Double.NaN);
+            if (mode.equals("GPA") && (!Double.isFinite(maximumGpa) || maximumGpa <= 0 || maximumGpa > 100)) throw new IllegalArgumentException("Maximum GPA must be greater than zero and no more than 100.");
+            List<double[]> ranges = new java.util.ArrayList<>();
+            for (JsonNode band : bands) {
+                String grade = band.path("grade").asText("").trim();
+                double min = band.path("minPercentage").asDouble(Double.NaN);
+                double max = band.path("maxPercentage").asDouble(Double.NaN);
+                if (grade.isEmpty() || !Double.isFinite(min) || !Double.isFinite(max) || min < 0 || max > 100 || min > max) throw new IllegalArgumentException("Each grade band needs a label and a valid percentage range from 0 to 100.");
+                if (mode.equals("GPA")) {
+                    double points = band.path("points").asDouble(Double.NaN);
+                    if (!Double.isFinite(points) || points < 0 || points > maximumGpa) throw new IllegalArgumentException("GPA points must be between zero and the maximum GPA.");
+                }
+                ranges.add(new double[]{min, max});
+            }
+            ranges.sort(java.util.Comparator.comparingDouble(range -> range[0]));
+            for (int i = 1; i < ranges.size(); i++) if (ranges.get(i)[0] <= ranges.get(i - 1)[1]) throw new IllegalArgumentException("Grade percentage ranges cannot overlap.");
+        } catch (Exception exception) {
+            String message = exception instanceof IllegalArgumentException ? exception.getMessage() : "Grading settings must be valid JSON.";
+            throw new APIException(message, HttpStatus.BAD_REQUEST, "INVALID_GRADING_SCALE");
+        }
+    }
     @Override
     @Transactional(readOnly = true)
     public List<SettingAuditEntry> getAuditHistory() {
