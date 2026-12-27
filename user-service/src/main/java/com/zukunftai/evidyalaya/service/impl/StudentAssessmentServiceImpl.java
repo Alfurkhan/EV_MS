@@ -68,6 +68,10 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
                             .attemptDeadline(attempt == null ? null : attempt.getDeadlineAt())
                             .resultsPublished(a.isResultsPublished())
                             .resultScore(a.isResultsPublished() && attempt != null ? attempt.getPublishedScore() : null)
+                            .resultPercentage(a.isResultsPublished() && attempt != null ? attempt.getPublishedPercentage() : null)
+                            .resultGrade(a.isResultsPublished() && attempt != null ? attempt.getPublishedGrade() : null)
+                            .resultGpa(a.isResultsPublished() && attempt != null ? attempt.getPublishedGpa() : null)
+                            .gradingMode(a.isResultsPublished() && attempt != null ? attempt.getPublishedGradingMode() : null)
                             .hasAttachment(a.getAttachmentPath() != null).attachmentName(a.getAttachmentName()).build();
                 }).toList();
     }
@@ -218,6 +222,10 @@ public class StudentAssessmentServiceImpl implements StudentAssessmentService {
                 .resultsPublished(attempt.getAssessment().isResultsPublished())
                 .score(attempt.getAssessment().isResultsPublished() ? attempt.getPublishedScore() : null)
                 .totalMarks(attempt.getAssessment().isResultsPublished() ? attempt.getAssessment().getTotalMarks() : null)
+                .resultPercentage(attempt.getAssessment().isResultsPublished() ? attempt.getPublishedPercentage() : null)
+                .resultGrade(attempt.getAssessment().isResultsPublished() ? attempt.getPublishedGrade() : null)
+                .resultGpa(attempt.getAssessment().isResultsPublished() ? attempt.getPublishedGpa() : null)
+                .gradingMode(attempt.getAssessment().isResultsPublished() ? attempt.getPublishedGradingMode() : null)
                 .questions(qs).answers(saved).build();
     }
     private User currentUser() {
