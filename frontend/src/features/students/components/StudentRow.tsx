@@ -1,5 +1,6 @@
 import type { Student } from "../types/student";
 import StudentActionsMenu from "./StudentActionsMenu";
+import UserAvatar from "../../../components/common/UserAvatar";
 
 interface StudentRowProps {
     student: Student;
@@ -67,24 +68,7 @@ export default function StudentRow({
         <tr className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50">
             {/* Student */}
             <td className="px-6 py-4">
-                <div className="flex items-center gap-3">
-                    <div
-                        className="
-                            flex
-                            h-10
-                            w-10
-                            shrink-0
-                            items-center
-                            justify-center
-                            rounded-full
-                            bg-brand-soft
-                            text-sm
-                            font-semibold
-                            text-brand
-                        "
-                    >
-                        {getInitials(student.fullName)}
-                    </div>
+                <UserAvatar name={student.fullName} imageUrl={student.profileImageUrl} className="h-10 w-10" />
 
                     <div className="min-w-0">
                         <p className="truncate font-medium text-slate-800">
