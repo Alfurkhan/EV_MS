@@ -143,6 +143,29 @@ class SchoolSettingsServiceImplTest {
         verify(settingsRepository, never()).save(any());
     }
     @Test
+    void updateSettingsAcceptsValidPercentageGradingScale() {
+        when(settingsRepository.findById("academic.gradingScale")).thenReturn(Optional.empty());
+        when(settingsRepository.save(any(SchoolSetting.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(settingsRepository.findAll()).thenReturn(List.of());
+
+        String scale = """
+                {"mode":"PERCENTAGE","percentageBands":[{"minPercentage":0,"maxPercentage":49.99,"grade":"F"},{"minPercentage":50,"maxPercentage":100,"grade":"A"}],"gpaBands":[{"minPercentage":0,"maxPercentage":100,"grade":"A","points":10}],"maximumGpa":10}
+                """;
+        service.updateSettings(Map.of("academic.gradingScale", scale), 42L);
+        verify(settingsRepository).save(any(SchoolSetting.class));
+    }
+
+    @Test
+    void updateSettingsRejectsOverlappingGradingBands() {
+        String scale = """
+                {"mode":"PERCENTAGE","percentageBands":[{"minPercentage":0,"maxPercentage":60,"grade":"B"},{"minPercentage":50,"maxPercentage":100,"grade":"A"}],"gpaBands":[{"minPercentage":0,"maxPercentage":100,"grade":"A","points":10}],"maximumGpa":10}
+                """;
+        APIException exception = assertThrows(APIException.class,
+                () -> service.updateSettings(Map.of("academic.gradingScale", scale), 42L));
+        assertEquals("INVALID_GRADING_SCALE", exception.getResponseErrorCode());
+        verify(settingsRepository, never()).save(any());
+    }
+    @Test
     void updateSettingsAcceptsValidThemeConfiguration() {
         when(settingsRepository.findById("theme.palette")).thenReturn(Optional.empty());
         when(settingsRepository.findById("theme.primaryColor")).thenReturn(Optional.empty());
