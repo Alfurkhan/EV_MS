@@ -82,13 +82,19 @@ const createBannerDoodles = () => {
         const Icon = isFiller
             ? fillerIcons[Math.floor(random() * fillerIcons.length)]
             : doodleIcons[Math.floor(random() * doodleIcons.length)];
+        const sizeRoll = random();
 
         return {
             Icon,
             left: (x / width) * 100,
             top: (y / height) * 100,
             rotate: Math.round(random() * 80 - 40),
-            size: isFiller ? 7 + Math.round(random() * 5) : 13 + Math.round(random() * 7),
+            // A small minority of main doodles become visual anchors; most stay compact.
+            size: isFiller
+                ? 7 + Math.round(random() * 5)
+                : sizeRoll < 0.14
+                    ? 23 + Math.round(random() * 5)
+                    : 13 + Math.round(random() * 7),
             opacity: isFiller ? 0.28 + random() * 0.14 : 0.34 + random() * 0.16,
             key: index,
         };
