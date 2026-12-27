@@ -7,10 +7,6 @@ import toast from "react-hot-toast";
 import { getSectionsByGrade, type Section } from "../../academic/services/sectionService";
 import UserAvatar from "../../../components/common/UserAvatar";
 
-function initials(name: string) {
-    return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("");
-}
-
 export default function MyStudentsPage() {
     const [year, setYear] = useState<AcademicYear | null>(null);
     const [students, setStudents] = useState<FacultyStudent[]>([]);
