@@ -7,4 +7,5 @@ export interface Faculty {
     accountEnabled: boolean;
     accountLocked: boolean;
     emailVerified: boolean;
+    profileImageUrl?: string | null;
 }
