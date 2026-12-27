@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Profile } from "../types/profile";
 import {
     Camera, Pencil, GraduationCap, BadgeCheck, UserRound, Trash2,
-    Upload, SlidersHorizontal, Info
+    Upload, SlidersHorizontal, Info, BookOpen, Calculator, FlaskConical,
+    GraduationCap, Lightbulb, Microscope, Pencil, Ruler, Globe, Atom, Notebook
 } from "lucide-react";
 import ProfileImageEditorModal from "./ProfileImageEditorModal";
 
@@ -22,6 +23,21 @@ type Props = {
 };
 
 type EditorState = { kind: "photo" | "banner"; source: string } | null;
+
+const bannerDoodles = [
+    { Icon: BookOpen, position: "left-[6%] top-7", rotate: "-rotate-12", size: 28 },
+    { Icon: GraduationCap, position: "left-[22%] top-16", rotate: "rotate-12", size: 34 },
+    { Icon: Calculator, position: "left-[39%] top-5", rotate: "-rotate-6", size: 25 },
+    { Icon: FlaskConical, position: "left-[56%] top-14", rotate: "rotate-12", size: 29 },
+    { Icon: Lightbulb, position: "left-[73%] top-6", rotate: "-rotate-12", size: 27 },
+    { Icon: Microscope, position: "right-[5%] top-16", rotate: "rotate-6", size: 31 },
+    { Icon: Pencil, position: "left-[13%] bottom-5", rotate: "rotate-45", size: 23 },
+    { Icon: Ruler, position: "left-[31%] bottom-5", rotate: "-rotate-12", size: 27 },
+    { Icon: Globe, position: "left-[49%] bottom-4", rotate: "rotate-12", size: 27 },
+    { Icon: Atom, position: "left-[67%] bottom-5", rotate: "-rotate-6", size: 29 },
+    { Icon: Notebook, position: "right-[17%] bottom-4", rotate: "rotate-6", size: 25 },
+];
+
 
 export default function ProfileCard({
     profile, profileImageSrc, profileImageOriginalSrc, profileBannerSrc, profileBannerOriginalSrc, onEdit,
@@ -102,6 +118,14 @@ export default function ProfileCard({
                 <div className="relative h-40 rounded-t-2xl bg-gradient-to-r from-brand via-brand-hover to-accent sm:h-44"
                     style={profileBannerSrc ? { backgroundImage: `url(${profileBannerSrc})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
                     <div className="absolute inset-0 rounded-t-2xl bg-slate-950/5" />
+                    {!profileBannerSrc && (
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-t-2xl">
+                            {bannerDoodles.map(({ Icon, position, rotate, size }, index) => (
+                                <Icon key={index} size={size} strokeWidth={1.5} className={`absolute ${position} ${rotate} text-white/35 drop-shadow-sm`} />
+                            ))}
+                            <div className="absolute inset-0 bg-gradient-to-r from-white/[0.03] via-transparent to-slate-950/[0.04]" />
+                        </div>
+                    )}
                     <div className="absolute bottom-5 right-5 z-[80]" ref={bannerMenuRef}>
                         <button type="button" onClick={() => setBannerMenuOpen(value => !value)} disabled={uploading}
                             aria-label="Profile banner options" aria-expanded={bannerMenuOpen}
