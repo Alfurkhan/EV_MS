@@ -29,6 +29,10 @@ public class StudentAssessmentResponse {
     private String attemptStatus;
     private boolean resultsPublished;
     private BigDecimal resultScore;
+    private BigDecimal resultPercentage;
+    private String resultGrade;
+    private BigDecimal resultGpa;
+    private String gradingMode;
     private Instant attemptDeadline;
     private boolean hasAttachment;
     private String attachmentName;
