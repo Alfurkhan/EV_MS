@@ -67,6 +67,19 @@ class FacultyAssessmentEvaluationServiceTest {
     }
 
     @Test
+    void publishesConfiguredGpaInsteadOfLetterPercentageGrade() {
+        Fixture fixture = fixture(false, 0, 0);
+        String gpaScale = "{\"mode\":\"GPA\",\"maximumGpa\":4,\"percentageBands\":[{\"minPercentage\":0,\"maxPercentage\":100,\"grade\":\"A\"}],\"gpaBands\":[{\"minPercentage\":0,\"maxPercentage\":100,\"grade\":\"A\",\"points\":4}]}";
+        when(schoolSettings.findById("academic.gradingScale")).thenReturn(Optional.of(
+                SchoolSetting.builder().settingKey("academic.gradingScale").settingValue(gpaScale).build()));
+
+        service.publishResults(55L);
+
+        assertEquals("GPA", fixture.attempt().getPublishedGradingMode());
+        assertEquals("A", fixture.attempt().getPublishedGrade());
+        assertEquals(new BigDecimal("4"), fixture.attempt().getPublishedGpa());
+    }
+    @Test
     void republishesChangedRevisionAndKeepsNewPublishedSnapshot() {
         Fixture fixture = fixture(true, 3, 2);
         fixture.attempt().setPublishedScore(new BigDecimal("6.00"));
