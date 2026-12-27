@@ -78,7 +78,7 @@ export default function FacultyPage() {
                 </button>
             </div>
 
-            {activeTab === "assignments" ? <GradeAssignmentsTab refreshKey={assignmentsRefreshKey} /> : (
+            {activeTab === "assignments" ? <GradeAssignmentsTab refreshKey={assignmentsRefreshKey} facultyProfiles={faculties} /> : (
                 <>
                     {error && (
                         <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">
