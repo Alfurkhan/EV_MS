@@ -204,7 +204,13 @@ public class SchoolSettingsServiceImpl implements SchoolSettingsService {
                 ranges.add(new double[]{min, max});
             }
             ranges.sort(java.util.Comparator.comparingDouble(range -> range[0]));
-            for (int i = 1; i < ranges.size(); i++) if (ranges.get(i)[0] <= ranges.get(i - 1)[1]) throw new IllegalArgumentException("Grade percentage ranges cannot overlap.");
+            if (Math.abs(ranges.get(0)[0]) > 0.000001 || Math.abs(ranges.get(ranges.size() - 1)[1] - 100.0) > 0.000001) {
+                throw new IllegalArgumentException("Grade bands must cover the full percentage range from 0 to 100.");
+            }
+            for (int i = 1; i < ranges.size(); i++) {
+                if (ranges.get(i)[0] <= ranges.get(i - 1)[1]) throw new IllegalArgumentException("Grade percentage ranges cannot overlap.");
+                if (Math.abs(ranges.get(i)[0] - (ranges.get(i - 1)[1] + 0.01)) > 0.000001) throw new IllegalArgumentException("Grade percentage ranges must cover every percentage without gaps.");
+            }
         } catch (Exception exception) {
             String message = exception instanceof IllegalArgumentException ? exception.getMessage() : "Grading settings must be valid JSON.";
             throw new APIException(message, HttpStatus.BAD_REQUEST, "INVALID_GRADING_SCALE");
