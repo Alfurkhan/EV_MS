@@ -157,4 +157,23 @@
         </sql>
     </changeSet>
 
+    <changeSet id="assessments-010-published-grading-snapshot" author="evidyalaya">
+        <addColumn tableName="assessment_attempt">
+            <column name="published_percentage" type="NUMERIC(6,2)"/>
+            <column name="published_grade" type="VARCHAR(40)"/>
+            <column name="published_gpa" type="NUMERIC(6,2)"/>
+            <column name="published_grading_mode" type="VARCHAR(20)"/>
+            <column name="published_grading_scale" type="TEXT"/>
+        </addColumn>
+        <sql>
+            UPDATE assessment_attempt attempt
+            SET published_percentage = ROUND((attempt.published_score * 100.0) / assessment.total_marks, 2)
+            FROM assessment
+            WHERE assessment.id = attempt.assessment_id
+              AND assessment.results_published = TRUE
+              AND attempt.published_score IS NOT NULL
+              AND assessment.total_marks &gt; 0;
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>
