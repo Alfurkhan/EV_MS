@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import type { Faculty } from "../types/faculty";
+import UserAvatar from "../../../components/common/UserAvatar";
 
 interface FacultyDetailsModalProps {
     faculty: Faculty | null;
@@ -107,78 +108,7 @@ export default function FacultyDetailsModal({
             >
                 {/* HEADER */}
 
-                <div
-                    className="
-                        flex
-                        items-start
-                        justify-between
-                        gap-4
-                        border-b
-                        border-slate-200
-                        px-6
-                        py-5
-                    "
-                >
-                    <div>
-                        <h2
-                            id="faculty-details-title"
-                            className="text-xl font-semibold text-slate-800"
-                        >
-                            Faculty Details
-                        </h2>
-
-                        <p className="mt-1 text-sm text-slate-500">
-                            View faculty account information.
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close faculty details"
-                        className="
-                            rounded-lg
-                            p-1.5
-                            text-slate-400
-                            transition
-                            hover:bg-slate-100
-                            hover:text-slate-600
-                        "
-                    >
-                        <X size={20} />
-                    </button>
-                </div>
-
-                <div className="space-y-6 px-6 py-6">
-                    {/* PROFILE */}
-
-                    <div
-                        className="
-                            flex
-                            items-center
-                            gap-4
-                            rounded-2xl
-                            bg-slate-50
-                            p-5
-                        "
-                    >
-                        <div
-                            className="
-                                flex
-                                h-16
-                                w-16
-                                shrink-0
-                                items-center
-                                justify-center
-                                rounded-full
-                                bg-brand-soft
-                                text-lg
-                                font-semibold
-                                text-brand
-                            "
-                        >
-                            {getInitials(faculty.fullName)}
-                        </div>
+                <UserAvatar name={faculty.fullName} imageUrl={faculty.profileImageUrl} className="h-16 w-16 text-lg" />
 
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
