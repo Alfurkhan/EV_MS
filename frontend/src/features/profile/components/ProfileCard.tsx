@@ -3,7 +3,8 @@ import type { Profile } from "../types/profile";
 import {
     Camera, Pencil, GraduationCap, BadgeCheck, UserRound, Trash2,
     Upload, SlidersHorizontal, Info, BookOpen, Calculator, FlaskConical,
-    Lightbulb, Microscope, Ruler, Globe, Atom, Notebook
+    Lightbulb, Microscope, Ruler, Globe, Atom, Notebook,
+    Asterisk, Circle, Plus, Sparkles, Triangle, X, Square
 } from "lucide-react";
 import ProfileImageEditorModal from "./ProfileImageEditorModal";
 
@@ -29,25 +30,72 @@ const doodleIcons = [
     Ruler, Globe, Atom, Notebook, GraduationCap, Pencil,
 ];
 
-const bannerDoodles = Array.from({ length: 35 * 7 }, (_, index) => {
-    const column = index % 35;
-    const row = Math.floor(index / 35);
-    // Stable per-cell variation keeps the wallpaper organic without leaving large gaps.
-    const seed = (value: number) => {
-        const raw = Math.sin(value * 127.1 + 311.7) * 43758.5453;
-        return raw - Math.floor(raw);
-    };
-    const jitterX = (seed(index + 1) - 0.5) * 0.22;
-    const jitterY = (seed(index + 401) - 0.5) * 0.2;
+const fillerIcons = [Asterisk, Circle, Plus, Sparkles, Triangle, X, Square];
 
-    return {
-        Icon: doodleIcons[(column * 3 + row * 5 + index) % doodleIcons.length],
-        left: ((column + 0.5 + jitterX) / 35) * 100,
-        top: ((row + 0.5 + jitterY) / 7) * 100,
-        rotate: Math.round(seed(index + 801) * 54 - 27),
-        size: 15 + Math.round(seed(index + 1201) * 4),
+// Seeded random placement creates an organic wallpaper while keeping its layout stable.
+const createBannerDoodles = () => {
+    let seed = 94721;
+    const random = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
     };
-});
+
+    const width = 1200;
+    const height = 220;
+    const minDistance = 18.5;
+    const cellSize = minDistance / Math.SQRT2;
+    const gridWidth = Math.ceil(width / cellSize);
+    const gridHeight = Math.ceil(height / cellSize);
+    const grid: number[][] = Array.from({ length: gridWidth * gridHeight }, () => []);
+    const points: { x: number; y: number }[] = [];
+    const targetCount = 390;
+    let attempts = 0;
+
+    while (points.length < targetCount && attempts < 50000) {
+        attempts += 1;
+        const x = random() * width;
+        const y = random() * height;
+        const cellX = Math.floor(x / cellSize);
+        const cellY = Math.floor(y / cellSize);
+        let fits = true;
+
+        for (let gx = Math.max(0, cellX - 2); gx <= Math.min(gridWidth - 1, cellX + 2) && fits; gx++) {
+            for (let gy = Math.max(0, cellY - 2); gy <= Math.min(gridHeight - 1, cellY + 2) && fits; gy++) {
+                for (const pointIndex of grid[gx + gy * gridWidth]) {
+                    const point = points[pointIndex];
+                    if (Math.hypot(point.x - x, point.y - y) < minDistance) {
+                        fits = false;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (fits) {
+            const pointIndex = points.push({ x, y }) - 1;
+            grid[cellX + cellY * gridWidth].push(pointIndex);
+        }
+    }
+
+    return points.map(({ x, y }, index) => {
+        const isFiller = random() < 0.28;
+        const Icon = isFiller
+            ? fillerIcons[Math.floor(random() * fillerIcons.length)]
+            : doodleIcons[Math.floor(random() * doodleIcons.length)];
+
+        return {
+            Icon,
+            left: (x / width) * 100,
+            top: (y / height) * 100,
+            rotate: Math.round(random() * 80 - 40),
+            size: isFiller ? 7 + Math.round(random() * 5) : 13 + Math.round(random() * 7),
+            opacity: isFiller ? 0.28 + random() * 0.14 : 0.34 + random() * 0.16,
+            key: index,
+        };
+    });
+};
+
+const bannerDoodles = createBannerDoodles();
 
 
 export default function ProfileCard({
@@ -131,10 +179,10 @@ export default function ProfileCard({
                     <div className="absolute inset-0 rounded-t-2xl bg-slate-950/5" />
                     {!profileBannerSrc && (
                         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-t-2xl">
-                            {bannerDoodles.map(({ Icon, left, top, rotate, size }, index) => (
-                                <Icon key={index} size={size} strokeWidth={1.6}
-                                    style={{ left: `${left}%`, top: `${top}%`, transform: `translate(-50%, -50%) rotate(${rotate}deg)` }}
-                                    className="absolute text-white/40 drop-shadow-sm" />
+                            {bannerDoodles.map(({ Icon, left, top, rotate, size, opacity, key }) => (
+                                <Icon key={key} size={size} strokeWidth={1.6}
+                                    style={{ left: `${left}%`, top: `${top}%`, opacity, transform: `translate(-50%, -50%) rotate(${rotate}deg)` }}
+                                    className="absolute text-white drop-shadow-sm" />
                             ))}
                             <div className="absolute inset-0 bg-gradient-to-r from-white/[0.03] via-transparent to-slate-950/[0.04]" />
                         </div>
