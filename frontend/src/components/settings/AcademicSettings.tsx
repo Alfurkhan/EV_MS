@@ -88,9 +88,15 @@ export default function AcademicSettings() {
       toast.error("GPA points must be between zero and the configured maximum."); return;
     }
     const ordered = [...activeBands].sort((a, b) => a.minPercentage - b.minPercentage);
+    if (ordered[0].minPercentage !== 0 || ordered[ordered.length - 1].maxPercentage !== 100) {
+      toast.error("Grade bands must cover the full percentage range from 0 to 100."); return;
+    }
     for (let i = 1; i < ordered.length; i++) {
       if (ordered[i].minPercentage <= ordered[i - 1].maxPercentage) {
         toast.error("Percentage ranges cannot overlap."); return;
+      }
+      if (Math.abs(ordered[i].minPercentage - (ordered[i - 1].maxPercentage + 0.01)) > 0.000001) {
+        toast.error("Grade percentage ranges must cover every percentage without gaps."); return;
       }
     }
     setSaving(true);
