@@ -16,7 +16,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import com.zukunftai.evidyalaya.database.User;
+import com.zukunftai.evidyalaya.database.Timetable;
+import com.zukunftai.evidyalaya.database.TimetableStatus;
 import com.zukunftai.evidyalaya.repository.UserRepository;
+import com.zukunftai.evidyalaya.repository.AcademicYearRepository;
+import com.zukunftai.evidyalaya.repository.StudentEnrollmentRepository;
+import com.zukunftai.evidyalaya.repository.TimetableRepository;
 import com.zukunftai.evidyalaya.service.impl.ProfileImageStorageService;
 import com.zukunftai.evidyalaya.service.impl.ProfileImageStorageService.StoredImage;
 import org.springframework.core.io.FileSystemResource;
@@ -43,16 +48,78 @@ public class UserController {
     private final UserService userService;
     private final UserRepository userRepository;
     private final ProfileImageStorageService profileImageStorageService;
+    private final AcademicYearRepository academicYearRepository;
+    private final StudentEnrollmentRepository studentEnrollmentRepository;
+    private final TimetableRepository timetableRepository;
 
     @Autowired
     AuthenticationManager authenticationManager;
 
     @Autowired
     public UserController(UserService userService, UserRepository userRepository,
-                          ProfileImageStorageService profileImageStorageService) {
+                          ProfileImageStorageService profileImageStorageService,
+                          AcademicYearRepository academicYearRepository,
+                          StudentEnrollmentRepository studentEnrollmentRepository,
+                          TimetableRepository timetableRepository) {
         this.userService = userService;
         this.userRepository = userRepository;
         this.profileImageStorageService = profileImageStorageService;
+        this.academicYearRepository = academicYearRepository;
+        this.studentEnrollmentRepository = studentEnrollmentRepository;
+        this.timetableRepository = timetableRepository;
+    }
+
+    @GetMapping(path = "/{userId}/profile/photo", produces = { MediaType.IMAGE_JPEG_VALUE, MediaType.IMAGE_PNG_VALUE, "image/webp" })
+    @PreAuthorize("hasAnyRole('ADMIN','FACULTY')")
+    public ResponseEntity<Resource> getUserProfilePhoto(@PathVariable Long userId) {
+        User requester = userService.getPrincipal();
+        User target = userRepository.findById(userId)
+                .filter(user -> !user.isAccountDeleted())
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
+        boolean requesterIsAdmin = requester.getRoles().stream()
+                .anyMatch(role -> role.getName().name().equals("ROLE_ADMIN"));
+        if (!requesterIsAdmin) {
+            boolean targetIsStudent = target.getRoles().stream()
+                    .anyMatch(role -> role.getName().name().equals("ROLE_STUDENT"));
+            if (!targetIsStudent) {
+                throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN, "You can only view profile pictures of your assigned students.");
+            }
+
+            var activeYear = academicYearRepository.findByActiveTrue()
+                    .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "Active academic year not found."));
+            var authorizedGradeIds = timetableRepository
+                    .findByFacultyAndStatusAndActiveTrue(requester, TimetableStatus.APPROVED)
+                    .stream()
+                    .filter(timetable -> timetable.getAcademicYear() != null
+                            && activeYear.getId().equals(timetable.getAcademicYear().getId()))
+                    .filter(timetable -> timetable.getGrade() != null && timetable.getGrade().isActive())
+                    .filter(timetable -> timetable.getSection() != null && timetable.getSection().isActive())
+                    .map(Timetable::getGrade)
+                    .map(grade -> grade.getId())
+                    .collect(java.util.stream.Collectors.toSet());
+
+            boolean isAssignedStudent = !authorizedGradeIds.isEmpty()
+                    && studentEnrollmentRepository.findByStudentAndActiveTrue(target).stream()
+                    .anyMatch(enrollment -> enrollment.getAcademicYear() != null
+                            && activeYear.getId().equals(enrollment.getAcademicYear().getId())
+                            && enrollment.getGrade() != null
+                            && authorizedGradeIds.contains(enrollment.getGrade().getId()));
+            if (!isAssignedStudent) {
+                throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN, "You are not authorized to view this student's profile picture.");
+            }
+        }
+
+        String path = target.getProfileImagePath();
+        if (path == null || path.isBlank()) return ResponseEntity.notFound().build();
+        var file = profileImageStorageService.resolve(path);
+        String contentType = path.toLowerCase().endsWith(".png") ? "image/png"
+                : path.toLowerCase().endsWith(".webp") ? "image/webp" : "image/jpeg";
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .cacheControl(CacheControl.noCache().mustRevalidate())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new FileSystemResource(file));
     }
 
     @GetMapping("/profile")
