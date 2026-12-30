@@ -36,7 +36,7 @@ public class AssessmentServiceImpl implements AssessmentService {
     private final SectionRepository sectionRepository;
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
-    private final TimetableRepository timetableRepository;
+    private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
     private final StudentEnrollmentRepository enrollmentRepository;
     private final AssessmentAttemptRepository attemptRepository;
     private final NotificationService notificationService;
@@ -53,7 +53,7 @@ public class AssessmentServiceImpl implements AssessmentService {
             SectionRepository sectionRepository,
             SubjectRepository subjectRepository,
             UserRepository userRepository,
-            TimetableRepository timetableRepository,
+            FacultyGradeAssignmentRepository facultyGradeAssignmentRepository,
             StudentEnrollmentRepository enrollmentRepository,
             AssessmentAttemptRepository attemptRepository,
             NotificationService notificationService) {
@@ -64,7 +64,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         this.sectionRepository = sectionRepository;
         this.subjectRepository = subjectRepository;
         this.userRepository = userRepository;
-        this.timetableRepository = timetableRepository;
+        this.facultyGradeAssignmentRepository = facultyGradeAssignmentRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.attemptRepository = attemptRepository;
         this.notificationService = notificationService;
@@ -446,12 +446,11 @@ public class AssessmentServiceImpl implements AssessmentService {
                 || !grade.getSubjects().stream().anyMatch(item -> item.getId().equals(subject.getId()))) {
             throw error("The selected academic year, grade, section and subject do not match.", HttpStatus.BAD_REQUEST, "ASSESSMENT_ACADEMIC_MISMATCH");
         }
-        boolean assigned = timetableRepository.findByAcademicYearAndGradeAndSectionAndActiveTrueAndStatus(
-                year, grade, section, TimetableStatus.APPROVED).stream()
-                .anyMatch(item -> item.getSubject().getId().equals(subject.getId())
-                        && item.getFaculty().getId().equals(faculty.getId()));
+        boolean assigned = facultyGradeAssignmentRepository
+                .existsByFacultyAndAcademicYearAndGradeAndSubjectAndSection(
+                        faculty, year, grade, subject, section);
         if (!assigned) {
-            throw error("You can only create assessments for subjects and classes assigned to you in an approved timetable.",
+            throw error("You can only create assessments for subjects and classes assigned to you.",
                     HttpStatus.FORBIDDEN, "ASSESSMENT_TEACHING_NOT_AUTHORIZED");
         }
         return new References(year, grade, section, subject);
