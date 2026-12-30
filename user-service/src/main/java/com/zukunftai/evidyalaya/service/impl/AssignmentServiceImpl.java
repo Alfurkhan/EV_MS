@@ -41,7 +41,7 @@ public class AssignmentServiceImpl implements AssignmentService {
     private final SubjectRepository subjectRepository;
     private final UserRepository userRepository;
     private final StudentEnrollmentRepository enrollmentRepository;
-    private final TimetableRepository timetableRepository;
+    private final FacultyGradeAssignmentRepository facultyGradeAssignmentRepository;
     private final NotificationService notificationService;
     private final ActivityFeedService activityFeedService;
 
@@ -60,7 +60,7 @@ public class AssignmentServiceImpl implements AssignmentService {
             SubjectRepository subjectRepository,
             UserRepository userRepository,
             StudentEnrollmentRepository enrollmentRepository,
-            TimetableRepository timetableRepository,
+            FacultyGradeAssignmentRepository facultyGradeAssignmentRepository,
             NotificationService notificationService,
             ActivityFeedService activityFeedService) {
         this.assignmentRepository = assignmentRepository;
@@ -71,7 +71,7 @@ public class AssignmentServiceImpl implements AssignmentService {
         this.subjectRepository = subjectRepository;
         this.userRepository = userRepository;
         this.enrollmentRepository = enrollmentRepository;
-        this.timetableRepository = timetableRepository;
+        this.facultyGradeAssignmentRepository = facultyGradeAssignmentRepository;
         this.notificationService = notificationService;
         this.activityFeedService = activityFeedService;
     }
@@ -379,12 +379,12 @@ public class AssignmentServiceImpl implements AssignmentService {
                 || !grade.getSubjects().stream().anyMatch(s -> s.getId().equals(subject.getId()))) {
             throw error("The selected academic year, grade, section and subject do not match.", HttpStatus.BAD_REQUEST, "ASSIGNMENT_ACADEMIC_MISMATCH");
         }
-        boolean assigned = timetableRepository.findByAcademicYearAndGradeAndSectionAndActiveTrueAndStatus(
-                year, grade, section, TimetableStatus.APPROVED).stream()
-                .anyMatch(t -> t.getSubject().getId().equals(subject.getId())
-                        && t.getFaculty().getId().equals(faculty.getId()));
+        boolean assigned = facultyGradeAssignmentRepository
+                .existsByFacultyAndAcademicYearAndGradeAndSubjectAndSection(
+                        faculty, year, grade, subject, section);
         if (!assigned) {
-            throw error("You can only create assignments for subjects and classes assigned to you in an approved timetable.", HttpStatus.FORBIDDEN, "ASSIGNMENT_TEACHING_NOT_AUTHORIZED");
+            throw error("You can only create assignments for subjects and classes assigned to you.",
+                    HttpStatus.FORBIDDEN, "ASSIGNMENT_TEACHING_NOT_AUTHORIZED");
         }
     }
 
