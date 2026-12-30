@@ -10,7 +10,7 @@ import {
 import { getAcademicYears, type AcademicYear } from "../../academic/services/academicYearService";
 import { getGradesByAcademicYear, type Grade } from "../../academic/services/gradeService";
 import { getSectionsByGrade, type Section } from "../../academic/services/sectionService";
-import { getMySubjects, type Subject } from "../../courses/services/subjectService";
+import { getMyTeachingAssignments, type FacultyTeachingAssignment, type Subject } from "../../courses/services/subjectService";
 import {
     createAssignmentDraft,
     deleteAssignmentDraft,
@@ -28,8 +28,7 @@ import {
 } from "../services/assignmentService";
 import type { Assignment, AssignmentRequest, AssignmentSubmission } from "../types/assignment";
 import type { AssignmentReport } from "../services/assignmentService";
-import { getMyAssignmentClasses } from "../../timetable/services/timetableService";
-import type { Timetable } from "../../timetable/types/timetable";
+
 
 type FacultyView = "subjects" | "subject" | "assignments";
 type FormErrors = Partial<Record<keyof AssignmentRequest, string>>;
@@ -69,7 +68,7 @@ export default function FacultyAssignmentsPage() {
     const [grades, setGrades] = useState<Grade[]>([]);
     const [sections, setSections] = useState<Section[]>([]);
     const [subjects, setSubjects] = useState<Subject[]>([]);
-    const [teachingAssignments, setTeachingAssignments] = useState<Timetable[]>([]);
+    const [teachingAssignments, setTeachingAssignments] = useState<FacultyTeachingAssignment[]>([]);
     const [selectedSubjectId, setSelectedSubjectId] = useState<number | null>(null);
     const [form, setForm] = useState<AssignmentRequest>(blankForm);
     const [errors, setErrors] = useState<FormErrors>({});
@@ -116,16 +115,23 @@ export default function FacultyAssignmentsPage() {
         void refresh();
         Promise.all([
             getAcademicYears(),
-            getMySubjects(),
-            getMyAssignmentClasses(),
+            getMyTeachingAssignments(),
         ])
-            .then(([years, subjectList, timetableList]) => {
+            .then(([years, assignments]) => {
                 setAcademicYears(years.filter((year) => year.active));
-                setSubjects(subjectList.filter((subject) => subject.active));
-                setTeachingAssignments(
-                    timetableList.filter(
-                        (entry) => entry.active && entry.status === "APPROVED"
-                    )
+                setTeachingAssignments(assignments);
+                setSubjects(
+                    [...new Map(assignments.map((entry) => [
+                        entry.subjectId,
+                        {
+                            id: entry.subjectId,
+                            name: entry.subjectName,
+                            code: entry.subjectCode,
+                            description: null,
+                            active: true,
+                            assignedFaculties: [],
+                        },
+                    ])).values()]
                 );
             })
             .catch((error: any) =>
