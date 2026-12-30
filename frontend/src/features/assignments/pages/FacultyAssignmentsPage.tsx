@@ -121,7 +121,7 @@ export default function FacultyAssignmentsPage() {
                 setAcademicYears(years.filter((year) => year.active));
                 setTeachingAssignments(assignments);
                 setSubjects(
-                    [...new Map(assignments.map((entry) => [
+                    [...new Map<number, Subject>(assignments.map((entry): [number, Subject] => [
                         entry.subjectId,
                         {
                             id: entry.subjectId,
